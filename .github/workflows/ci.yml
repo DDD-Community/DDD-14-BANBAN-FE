@@ -33,6 +33,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm test:imports
+      - run: pnpm test:msw
 
       - name: 웹 빌드 및 프리렌더 결과 확인
         run: |

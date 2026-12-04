@@ -34,6 +34,7 @@ pnpm dev
 | 명령                | 설명                                                   |
 | ------------------- | ------------------------------------------------------ |
 | `pnpm dev`          | 개발 서버                                              |
+| `pnpm dev:mock`     | 브라우저에서 MSW를 활성화한 개발 서버                  |
 | `pnpm build`        | 웹 빌드 (공개 페이지 프리렌더 포함)                    |
 | `pnpm build:app`    | 앱용 SPA 셸 빌드                                       |
 | `pnpm preview`      | 웹 빌드 결과 미리보기                                  |
@@ -41,12 +42,28 @@ pnpm dev
 | `pnpm lint`         | TypeScript·React Hooks·접근성·TanStack Query 규칙 검사 |
 | `pnpm lint:fix`     | 자동 수정 가능한 ESLint 오류 수정                      |
 | `pnpm test:imports` | import 의존성 규칙의 허용·차단 회귀 테스트             |
+| `pnpm test:msw`     | Mock API의 성공·실패 상태와 JSON 응답 검사             |
 | `pnpm format`       | Prettier 포맷 적용                                     |
 | `pnpm format:check` | 포맷 검사                                              |
 | `pnpm check`        | 타입·ESLint·포맷 전체 검사                             |
 | `pnpm cap:sync`     | 앱 빌드 후 iOS·Android 프로젝트에 반영                 |
 | `pnpm cap:ios`      | 동기화 후 Xcode 열기                                   |
 | `pnpm cap:android`  | 동기화 후 Android Studio 열기                          |
+
+## Mock API 개발
+
+`pnpm dev:mock`을 실행하고 터미널에 표시된 로컬 주소에서 홈을 엽니다. 브라우저 개발자 도구 콘솔에서 아래 코드를 실행하면 검증용 엔드포인트의 두 응답을 확인할 수 있습니다.
+
+```js
+for (const path of ['/__mock/health', '/__mock/health?scenario=error']) {
+  const response = await fetch(path)
+  console.log(response.status, await response.json())
+}
+// 200 { status: 'ok' }
+// 503 { error: 'MOCK_UNAVAILABLE' }
+```
+
+이 경로는 API 명세 확정 전 MSW 동작을 확인하는 용도입니다. 브라우저와 `pnpm test:msw`는 [같은 핸들러](./src/shared/mocks/handlers.ts)를 사용합니다. 브라우저 모킹은 로컬 mock 모드에서만 활성화됩니다. SSR의 loader나 터미널의 `curl` 요청은 브라우저 서비스 워커를 거치지 않습니다.
 
 ## 폴더 구조와 개발 규칙
 
@@ -80,7 +97,7 @@ src/
 PR을 열거나 갱신할 때, 또는 `main`에 푸시할 때 GitHub Actions의 `verify` 작업이 실행됩니다. 검사에 실패하면 해당 실행의 단계별 로그에서 원인을 확인할 수 있습니다. [워크플로 설정](./.github/workflows/ci.yml)
 
 1. `.nvmrc`의 Node.js와 `package.json`의 pnpm 버전으로 `pnpm install --frozen-lockfile`을 실행합니다.
-2. `pnpm check`로 타입·ESLint·포맷을 검사하고, `pnpm test:imports`로 폴더 간 import 규칙을 검증합니다.
+2. `pnpm check`로 타입·ESLint·포맷을 검사한 뒤, `pnpm test:imports`와 `pnpm test:msw`로 import 규칙과 Mock API 응답을 검증합니다.
 3. `pnpm build` 직후 웹의 `dist/client/index.html`과 `dist/client/_shell.html`이 생성됐는지 확인합니다.
 4. 같은 `dist`를 쓰는 `pnpm build:app`을 이어서 실행하고, 앱의 `index.html`이 생성되고 웹 전용 `_shell.html`이 남지 않았는지 확인합니다.
 
