@@ -43,6 +43,8 @@ pnpm dev
 | `pnpm test`          | 단위·컴포넌트 테스트 (Vitest)                          |
 | `pnpm test:watch`    | 파일 저장할 때마다 테스트 다시 실행                    |
 | `pnpm test:coverage` | `features/**/lib` 커버리지 측정                        |
+| `pnpm test:e2e`      | 웹 빌드 후 E2E 테스트 (Playwright)                     |
+| `pnpm test:e2e:ui`   | E2E를 브라우저 UI로 보면서 실행                        |
 | `pnpm test:imports`  | import 의존성 규칙의 허용·차단 회귀 테스트             |
 | `pnpm format`        | Prettier 포맷 적용                                     |
 | `pnpm format:check`  | 포맷 검사                                              |
@@ -84,10 +86,13 @@ src/
 | -------- | ------------------------ | ------------------------- | ---------------------------------------------- |
 | 단위     | Vitest                   | 대상 파일 옆 `*.test.ts`  | `features/*/lib`의 계산·변환 함수              |
 | 컴포넌트 | Vitest + Testing Library | 대상 파일 옆 `*.test.tsx` | 상태별 화면(로딩·에러·빈 목록), 입력·클릭 결과 |
+| E2E      | Playwright               | `e2e/*.spec.ts`           | 핵심 사용자 흐름만                             |
 
 - 컴포넌트는 `@/shared/test/render`의 `renderWithProviders`로 렌더합니다. 앱과 같은 QueryClient Provider로 감싸고, 클릭·입력용 `user`도 같이 돌려줍니다.
 - 요소는 사용자가 보는 기준(`getByRole`, `getByLabelText`, `getByText`)으로 찾습니다. class나 test id는 마지막 수단입니다.
 - 테스트 이름은 한국어로 "무엇을 하면 무엇이 된다" 형태로 씁니다.
+- E2E는 개발 서버가 아니라 실제 웹 빌드 결과(`pnpm build` → `vite preview`)로 실행해서 프리렌더 HTML까지 확인합니다. Chromium과 모바일 Safari(WebKit) 두 환경에서 돕니다.
+- 처음 E2E를 실행하기 전에 브라우저를 한 번 설치합니다: `pnpm exec playwright install chromium webkit`
 - 커버리지는 전체 %를 목표로 두지 않고 `features/**/lib`만 측정합니다.
 
 ## 빌드 방식

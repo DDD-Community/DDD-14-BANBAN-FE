@@ -16,6 +16,8 @@ export default defineConfig([
     'ios/**',
     'android/**',
     'coverage/**',
+    'playwright-report/**',
+    'test-results/**',
   ]),
   {
     files: ['**/*.{js,mjs,cjs}'],
