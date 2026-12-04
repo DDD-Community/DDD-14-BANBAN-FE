@@ -75,6 +75,19 @@ src/
 - 자동 생성 라우트, 빌드 결과, iOS·Android 프로젝트는 검사와 포맷에서 제외합니다.
 - 변경 후 `pnpm check`로 확인합니다.
 
+## CI
+
+PR을 열거나 갱신할 때, 또는 `main`에 푸시할 때 GitHub Actions의 `verify` 작업이 실행됩니다. 검사에 실패하면 해당 실행의 단계별 로그에서 원인을 확인할 수 있습니다. [워크플로 설정](./.github/workflows/ci.yml)
+
+1. `.nvmrc`의 Node.js와 `package.json`의 pnpm 버전으로 `pnpm install --frozen-lockfile`을 실행합니다.
+2. `pnpm check`로 타입·ESLint·포맷을 검사하고, `pnpm test:imports`로 폴더 간 import 규칙을 검증합니다.
+3. `pnpm build` 직후 웹의 `dist/client/index.html`과 `dist/client/_shell.html`이 생성됐는지 확인합니다.
+4. 같은 `dist`를 쓰는 `pnpm build:app`을 이어서 실행하고, 앱의 `index.html`이 생성되고 웹 전용 `_shell.html`이 남지 않았는지 확인합니다.
+
+같은 PR이나 브랜치에 새 커밋이 올라오면 진행 중인 이전 실행을 취소합니다. 실행 제한 시간은 15분입니다.
+
+**권장 병합 조건** — 첫 CI 실행이 성공하면 GitHub의 `main` 브랜치 보호 규칙에서 `verify`를 필수 상태 검사로 지정합니다.
+
 ## 빌드 방식
 
 같은 코드를 두 가지로 빌드합니다.
