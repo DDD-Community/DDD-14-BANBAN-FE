@@ -6,6 +6,9 @@ dist
 .tanstack
 *.tsbuildinfo
 
+# test output
+coverage
+
 # env
 .env
 .env.*

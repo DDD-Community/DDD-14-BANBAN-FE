@@ -5,3 +5,4 @@ src/routeTree.gen.ts
 ios/
 android/
 pnpm-lock.yaml
+coverage/

@@ -9,7 +9,14 @@ import prettier from 'eslint-config-prettier/flat'
 import boundaries from 'eslint-plugin-boundaries'
 
 export default defineConfig([
-  globalIgnores(['dist/**', '.tanstack/**', 'src/routeTree.gen.ts', 'ios/**', 'android/**']),
+  globalIgnores([
+    'dist/**',
+    '.tanstack/**',
+    'src/routeTree.gen.ts',
+    'ios/**',
+    'android/**',
+    'coverage/**',
+  ]),
   {
     files: ['**/*.{js,mjs,cjs}'],
     extends: [js.configs.recommended],
