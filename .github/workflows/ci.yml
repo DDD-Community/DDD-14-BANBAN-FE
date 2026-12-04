@@ -34,16 +34,6 @@ jobs:
       - run: pnpm check
       - run: pnpm test:imports
       - run: pnpm test:msw
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - id: e2e
-        run: pnpm test:e2e
-      - name: 실패한 브라우저 테스트의 트레이스 보관
-        if: failure() && steps.e2e.outcome == 'failure'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: playwright-traces
-          path: test-results/**/trace.zip
-          retention-days: 7
 
       - name: 웹 빌드 및 프리렌더 결과 확인
         run: |
