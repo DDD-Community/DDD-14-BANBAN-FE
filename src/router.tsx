@@ -16,6 +16,17 @@ export function getRouter() {
     context: { queryClient } satisfies RouterContext,
     scrollRestoration: true,
     defaultPreload: 'intent',
+    hydrate: async () => {
+      if (import.meta.env.DEV && import.meta.env.MODE === 'mock') {
+        const { network } = await import('virtual:msw')
+        const { createMockHandlers } = await import('@/shared/mocks/handlers')
+        network.configure({
+          handlers: createMockHandlers(location.origin),
+          onUnhandledFrame: 'bypass',
+        })
+        await network.enable()
+      }
+    },
   })
 }
 
