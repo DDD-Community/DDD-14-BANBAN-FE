@@ -31,27 +31,29 @@ pnpm dev
 
 ## 스크립트
 
-| 명령                 | 설명                                                   |
-| -------------------- | ------------------------------------------------------ |
-| `pnpm dev`           | 개발 서버                                              |
-| `pnpm build`         | 웹 빌드 (공개 페이지 프리렌더 포함)                    |
-| `pnpm build:app`     | 앱용 SPA 셸 빌드                                       |
-| `pnpm preview`       | 웹 빌드 결과 미리보기                                  |
-| `pnpm typecheck`     | 타입 검사                                              |
-| `pnpm lint`          | TypeScript·React Hooks·접근성·TanStack Query 규칙 검사 |
-| `pnpm lint:fix`      | 자동 수정 가능한 ESLint 오류 수정                      |
-| `pnpm test`          | 단위·컴포넌트 테스트 (Vitest)                          |
-| `pnpm test:watch`    | 파일 저장할 때마다 테스트 다시 실행                    |
-| `pnpm test:coverage` | `features/**/lib` 커버리지 측정                        |
-| `pnpm test:e2e`      | 웹 빌드 후 E2E 테스트 (Playwright)                     |
-| `pnpm test:e2e:ui`   | E2E를 브라우저 UI로 보면서 실행                        |
-| `pnpm test:imports`  | import 의존성 규칙의 허용·차단 회귀 테스트             |
-| `pnpm format`        | Prettier 포맷 적용                                     |
-| `pnpm format:check`  | 포맷 검사                                              |
-| `pnpm check`         | 타입·ESLint·포맷 전체 검사                             |
-| `pnpm cap:sync`      | 앱 빌드 후 iOS·Android 프로젝트에 반영                 |
-| `pnpm cap:ios`       | 동기화 후 Xcode 열기                                   |
-| `pnpm cap:android`   | 동기화 후 Android Studio 열기                          |
+| 명령                   | 설명                                                   |
+| ---------------------- | ------------------------------------------------------ |
+| `pnpm dev`             | 개발 서버                                              |
+| `pnpm build`           | 웹 빌드 (공개 페이지 프리렌더 포함)                    |
+| `pnpm build:app`       | 앱용 SPA 셸 빌드                                       |
+| `pnpm preview`         | 웹 빌드 결과 미리보기                                  |
+| `pnpm typecheck`       | 타입 검사                                              |
+| `pnpm lint`            | TypeScript·React Hooks·접근성·TanStack Query 규칙 검사 |
+| `pnpm lint:fix`        | 자동 수정 가능한 ESLint 오류 수정                      |
+| `pnpm test`            | 단위·컴포넌트 테스트 (Vitest)                          |
+| `pnpm test:watch`      | 파일 저장할 때마다 테스트 다시 실행                    |
+| `pnpm test:coverage`   | `features/**/lib` 커버리지 측정                        |
+| `pnpm test:e2e`        | 웹 빌드 후 E2E 테스트 (Playwright)                     |
+| `pnpm test:e2e:ui`     | E2E를 브라우저 UI로 보면서 실행                        |
+| `pnpm test:imports`    | import 의존성 규칙의 허용·차단 회귀 테스트             |
+| `pnpm storybook`       | 공통 컴포넌트 Storybook (http://localhost:6006)        |
+| `pnpm build-storybook` | Storybook 정적 빌드 (`storybook-static/`)              |
+| `pnpm format`          | Prettier 포맷 적용                                     |
+| `pnpm format:check`    | 포맷 검사                                              |
+| `pnpm check`           | 타입·ESLint·포맷 전체 검사                             |
+| `pnpm cap:sync`        | 앱 빌드 후 iOS·Android 프로젝트에 반영                 |
+| `pnpm cap:ios`         | 동기화 후 Xcode 열기                                   |
+| `pnpm cap:android`     | 동기화 후 Android Studio 열기                          |
 
 ## 폴더 구조와 개발 규칙
 
@@ -94,6 +96,16 @@ src/
 - E2E는 개발 서버가 아니라 실제 웹 빌드 결과(`pnpm build` → `vite preview`)로 실행해서 프리렌더 HTML까지 확인합니다. Chromium과 모바일 Safari(WebKit) 두 환경에서 돕니다.
 - 처음 E2E를 실행하기 전에 브라우저를 한 번 설치합니다: `pnpm exec playwright install chromium webkit`
 - 커버리지는 전체 %를 목표로 두지 않고 `features/**/lib`만 측정합니다.
+
+## 공통 컴포넌트와 Storybook
+
+피그마 디자인 시스템의 공통 컴포넌트는 `src/shared/ui`에서 관리하고, Storybook으로 상태와 동작을 확인합니다. 다른 프로젝트에서 재사용할 필요가 생기면 그때 별도 패키지로 분리합니다.
+
+- 컴포넌트는 `src/shared/ui/<컴포넌트>/`에 두고, 같은 폴더에 `<컴포넌트>.stories.tsx`를 둡니다.
+- 피그마의 상태(기본·hover·disabled·loading·error 등)마다 스토리를 만들어 디자인과 비교합니다.
+- 클릭·입력 같은 동작은 스토리의 `play` 함수로, 접근성은 Accessibility 패널로 확인합니다.
+- 작성 규칙은 Storybook의 「소개」 문서(`.storybook/Introduction.mdx`)에도 있습니다.
+- Storybook은 `vite.config.ts`를 읽되 TanStack Start 플러그인(프리렌더·SSR용)은 빼고 실행합니다.
 
 ## 빌드 방식
 

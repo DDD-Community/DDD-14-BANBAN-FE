@@ -7,6 +7,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import query from '@tanstack/eslint-plugin-query'
 import prettier from 'eslint-config-prettier/flat'
 import boundaries from 'eslint-plugin-boundaries'
+import storybook from 'eslint-plugin-storybook'
 
 export default defineConfig([
   globalIgnores([
@@ -18,6 +19,7 @@ export default defineConfig([
     'coverage/**',
     'playwright-report/**',
     'test-results/**',
+    'storybook-static/**',
   ]),
   {
     files: ['**/*.{js,mjs,cjs}'],
@@ -96,5 +98,6 @@ export default defineConfig([
     files: ['*.ts'],
     languageOptions: { globals: globals.node },
   },
+  storybook.configs['flat/recommended'],
   prettier,
 ])
