@@ -102,6 +102,7 @@ src/
 피그마 디자인 시스템의 공통 컴포넌트는 `src/shared/ui`에서 관리하고, Storybook으로 상태와 동작을 확인합니다. 다른 프로젝트에서 재사용할 필요가 생기면 그때 별도 패키지로 분리합니다.
 
 - 컴포넌트는 `src/shared/ui/<컴포넌트>/`에 두고, 같은 폴더에 `<컴포넌트>.stories.tsx`를 둡니다.
+- 스타일은 Tailwind CSS v4로 작성합니다. 피그마 색·타이포그래피 토큰은 `src/styles/app.css`에 있습니다.
 - 피그마의 상태(기본·hover·disabled·loading·error 등)마다 스토리를 만들어 디자인과 비교합니다.
 - 클릭·입력 같은 동작은 스토리의 `play` 함수로, 접근성은 Accessibility 패널로 확인합니다.
 - 작성 규칙은 Storybook의 「소개」 문서(`.storybook/Introduction.mdx`)에도 있습니다.

@@ -1,0 +1,66 @@
+import type { ComponentProps, ReactNode } from 'react'
+import * as Dialog from '@radix-ui/react-dialog'
+import { cn } from '@/shared/lib/cn'
+
+/**
+ * 피그마 Modal — 제목·설명·버튼 두 개짜리 확인 창.
+ * 포커스 가두기, Esc로 닫기, 스크롤 잠금은 Radix Dialog가 처리한다.
+ *
+ * @example
+ * <Modal open={open} onOpenChange={setOpen}>
+ *   <ModalContent title="아이디어 삭제" description="선택한 아이디어를 삭제할까요?">
+ *     <ModalActions>
+ *       <ModalClose asChild><Button variant="tertiary" size="medium" className="flex-1">취소</Button></ModalClose>
+ *       <Button variant="black" size="medium" className="flex-1" onClick={remove}>확인</Button>
+ *     </ModalActions>
+ *   </ModalContent>
+ * </Modal>
+ */
+export const Modal = Dialog.Root
+export const ModalTrigger = Dialog.Trigger
+export const ModalClose = Dialog.Close
+
+interface ModalContentProps extends Omit<ComponentProps<typeof Dialog.Content>, 'title'> {
+  title: ReactNode
+  description?: ReactNode
+}
+
+export function ModalContent({
+  title,
+  description,
+  className,
+  children,
+  ...props
+}: ModalContentProps) {
+  return (
+    <Dialog.Portal>
+      {/* TODO(디자인 확인): 딤 배경 색은 피그마에 없어 검정 50%로 임시 지정 */}
+      <Dialog.Overlay className="fixed inset-0 z-50 bg-real-black/50" />
+      <Dialog.Content
+        className={cn(
+          'fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-40px)] max-w-80 -translate-x-1/2 -translate-y-1/2 flex-col gap-5',
+          'rounded-lg bg-real-white px-5 pt-6 pb-5 outline-none',
+          className,
+        )}
+        // 설명이 없을 때 Radix가 경고하지 않도록 aria-describedby를 비운다
+        {...(description ? {} : { 'aria-describedby': undefined })}
+        {...props}
+      >
+        <div className="flex flex-col items-center gap-1 text-center">
+          <Dialog.Title className="w-full text-head-2 text-fg-primary">{title}</Dialog.Title>
+          {description && (
+            <Dialog.Description className="w-full text-body-1 text-fg-secondary">
+              {description}
+            </Dialog.Description>
+          )}
+        </div>
+        {children}
+      </Dialog.Content>
+    </Dialog.Portal>
+  )
+}
+
+/** 모달 하단 버튼 줄. 버튼에 flex-1을 주면 피그마처럼 반반 나뉜다. */
+export function ModalActions({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn('flex w-full items-center gap-2', className)} {...props} />
+}
