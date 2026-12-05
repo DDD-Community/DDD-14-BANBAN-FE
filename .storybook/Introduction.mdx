@@ -1,0 +1,15 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="소개" />
+
+# 반반 공통 컴포넌트
+
+피그마 디자인 시스템을 코드로 옮긴 공통 컴포넌트를 모아 둔 곳입니다.
+
+## 스토리 작성 규칙
+
+- 공통 컴포넌트는 `src/shared/ui/<컴포넌트>/`에 두고, 같은 폴더에 `<컴포넌트>.stories.tsx`를 둡니다.
+- 스토리 `title`은 `shared/ui/<컴포넌트>` 형식으로 씁니다.
+- 피그마의 상태(기본·hover·disabled·loading·error 등)마다 스토리를 하나씩 만들어 디자인과 비교합니다.
+- 클릭·입력 같은 동작은 스토리의 `play` 함수로 확인합니다.
+- Addons 패널의 Accessibility 탭에서 접근성 위반이 없는지 확인합니다.
