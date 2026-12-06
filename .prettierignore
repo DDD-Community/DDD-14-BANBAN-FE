@@ -1,5 +1,4 @@
 node_modules/
-test-results/
 dist/
 .tanstack/
 src/routeTree.gen.ts

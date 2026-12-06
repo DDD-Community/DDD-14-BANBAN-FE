@@ -43,7 +43,6 @@ pnpm dev
 | `pnpm lint:fix`     | 자동 수정 가능한 ESLint 오류 수정                      |
 | `pnpm test:imports` | import 의존성 규칙의 허용·차단 회귀 테스트             |
 | `pnpm test:msw`     | Mock API의 성공·실패 상태와 JSON 응답 검사             |
-| `pnpm test:e2e`     | `tests/e2e`에 작성한 Playwright 테스트 실행            |
 | `pnpm check:cycles` | 모듈·기능 사이의 런타임 순환 참조 검사                 |
 | `pnpm format`       | Prettier 포맷 적용                                     |
 | `pnpm format:check` | 포맷 검사                                              |
@@ -94,9 +93,8 @@ src/
 - 자동 생성 라우트, 빌드 결과, iOS·Android 프로젝트는 검사와 포맷에서 제외합니다.
 - 변경 후 `pnpm check`로 확인합니다.
 
-## 브라우저 테스트와 AI 개발 도구
+## AI 개발 도구
 
-- **Playwright** — 브라우저 테스트는 `tests/e2e`에 작성합니다. 처음 실행할 때는 `pnpm exec playwright install --only-shell chromium`으로 Chromium을 설치합니다. `pnpm test:e2e`는 전용 mock 서버(4175번 포트)에서 실행합니다.
 - **TanStack Intent** — `pnpm exec intent list`로 설치된 TanStack 패키지의 공식 스킬을 찾습니다. loader와 Query를 함께 다루는 작업에서는 `pnpm exec intent load @tanstack/react-router#compositions/router-query`를 실행합니다.
 - **Chrome DevTools MCP** — Chrome이 설치된 환경에서 Codex로 이 저장소를 신뢰하고 열면 프로젝트의 `chrome-devtools` 설정을 사용할 수 있습니다. 웹 성능을 측정할 때는 `pnpm build` 후 `pnpm preview`를 실행하고, Codex에 “미리보기 URL을 열어 새로고침 트레이스를 기록하고 LCP에 가장 오래 걸린 구간을 알려줘”라고 요청합니다. 별도의 임시 Chrome 프로필을 사용합니다. [프로젝트 MCP 설정](./.codex/config.toml)
 
