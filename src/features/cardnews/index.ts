@@ -5,3 +5,11 @@ export { ideaKeys, savedIdeasQueryOptions, todayIdeasQueryOptions } from './quer
 export { useToggleSaveIdea } from './mutations'
 export { CardNewsThumbnail } from './components/CardNewsThumbnail'
 export { CardNewsSlide, cardNewsSlides } from './components/CardNewsSlide'
+
+// Storybook·테스트에서 다른 기능이 예시 카드뉴스를 쓸 때
+export {
+  devAiCardNews,
+  entertainmentCardNews,
+  foodCardNews,
+  sportsCardNews,
+} from './fixtures/cardNews'
