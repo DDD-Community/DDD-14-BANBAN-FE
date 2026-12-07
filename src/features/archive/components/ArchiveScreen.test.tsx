@@ -59,7 +59,7 @@ describe('ArchiveScreen', () => {
     expect(screen.getByText('아직 저장한 아이디어가 없어요')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '편집' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: '오늘의 아이디어 보러 가기' }))
+    await user.click(screen.getByRole('button', { name: '아이디어 둘러보기' }))
     expect(onGoHome).toHaveBeenCalledOnce()
   })
 })
