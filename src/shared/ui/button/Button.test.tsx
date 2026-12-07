@@ -42,3 +42,24 @@ describe('Button', () => {
     expect(screen.getByRole('link', { name: '보관함' })).toHaveClass('bg-lime')
   })
 })
+
+describe('Button 아이콘·너비', () => {
+  it('아이콘은 이름으로 넘기고 장식으로 숨긴다', () => {
+    const { container } = renderWithProviders(<Button leftIcon="kakao">카카오로 시작하기</Button>)
+
+    expect(screen.getByRole('button', { name: '카카오로 시작하기' })).toBeInTheDocument()
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('기본은 부모 너비를 채우고, fullWidth={false}면 내용만큼만 차지한다', () => {
+    renderWithProviders(
+      <>
+        <Button>가득</Button>
+        <Button fullWidth={false}>내용만큼</Button>
+      </>,
+    )
+
+    expect(screen.getByRole('button', { name: '가득' })).toHaveClass('w-full')
+    expect(screen.getByRole('button', { name: '내용만큼' })).toHaveClass('w-auto')
+  })
+})

@@ -11,16 +11,19 @@ const meta = {
   },
   argTypes: {
     category: { control: 'inline-radio', options: ['dev-ai', 'sports', 'food', 'entertainment'] },
+    title: { control: 'text' },
+    description: { control: 'text', description: '\\n 으로 줄바꿈' },
   },
 } satisfies Meta<typeof InsightCard>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Playground: Story = {}
+export const Playground: Story = { name: '직접 바꿔 보기' }
 
 /** 피그마 Theme Insight Card 4종 */
 export const AllCategories: Story = {
+  name: '카테고리 4종 (피그마 비교)',
   render: (args) => (
     <div className="flex gap-6">
       {(['dev-ai', 'sports', 'food', 'entertainment'] as const).map((category) => (

@@ -9,7 +9,7 @@ export const devAiCardNews: CardNews = {
   category: 'dev-ai',
   keyword: '#MCP',
   hook: '깃허브 별이 하루 만에 2천 개',
-  title: ['MCP 서버,\n', { em: '비교해주면 어때?' }],
+  title: 'MCP 서버,\n**비교해주면 어때?**',
   ideaName: 'MCP 서버 비교 보드',
   coverImage: devAiCover,
   whyNow: {
@@ -20,7 +20,7 @@ export const devAiCardNews: CardNews = {
     conclusion: '정리해주는 쪽이 이긴다',
   },
   reactions: {
-    headline: ['“너무 많아서 ', { em: '못 고름' }, '”'],
+    headline: '“너무 많아서 **못 고름**”',
     posts: [
       {
         text: 'MCP 서버 30개 써보고 정리해봤습니다',
@@ -69,7 +69,7 @@ export const foodCardNews: CardNews = {
     conclusion: '지금이 만들 타이밍',
   },
   reactions: {
-    headline: ['다들 “', { em: '못 사서' }, '” 난리'],
+    headline: '다들 “**못 사서**” 난리',
     posts: [
       {
         text: '편의점 5곳 돌았는데 두쫀쿠 하나도 없음',
@@ -92,7 +92,7 @@ export const foodCardNews: CardNews = {
     ],
   },
   actionPlan: {
-    title: ['MVP는 ', { em: '기능 3개' }, '면 충분'],
+    title: 'MVP는 **기능 3개**면 충분',
     target: '품절 때마다 헛걸음하는 디저트 덕후',
     steps: [
       { title: '재고 제보 버튼', description: '매장에서 본 재고를 3초 만에 올리기' },
@@ -115,11 +115,11 @@ export const entertainmentCardNews: CardNews = {
     metricLabel: '#연말시상식 검색 관심도',
     value: '+410%',
     source: '지난 4주 대비 · 12.01 수집',
-    description: ['시상식 시즌이 시작되면서\n', { em: '수상 예측 글' }, '이 쏟아지는 중'],
+    description: '시상식 시즌이 시작되면서\n**수상 예측 글**이 쏟아지는 중',
     conclusion: '시즌 2주 안에 열어야 함',
   },
   reactions: {
-    headline: ['“이건 ', { em: '내가 뽑을래' }, '”'],
+    headline: '“이건 **내가 뽑을래**”',
     posts: [
       {
         text: '올해 대상은 무조건 이 사람 아닌가요',
@@ -142,7 +142,7 @@ export const entertainmentCardNews: CardNews = {
     ],
   },
   actionPlan: {
-    title: ['투표판은 ', { em: '기능 3개' }, '면 끝'],
+    title: '투표판은 **기능 3개**면 끝',
     target: '시상식 시즌마다 단톡방이 뜨거운 팬',
     steps: [
       { title: '부문별 투표', description: '대상 · 신인상 등 내 1등 고르기' },
@@ -165,11 +165,11 @@ export const sportsCardNews: CardNews = {
     metricLabel: '#러닝크루 검색 관심도',
     value: '+180%',
     source: '지난 4주 대비 · 12.01 수집',
-    description: ['연말 마라톤 접수가 몰리면서 ', { em: '같이 뛸 사람' }, '을\n찾는 글이 느는 중'],
+    description: '연말 마라톤 접수가 몰리면서 **같이 뛸 사람**을\n찾는 글이 느는 중',
     conclusion: '접수 시즌이 기회',
   },
   reactions: {
-    headline: ['“', { em: '같이' }, ' 뛸 사람 구해요”'],
+    headline: '“**같이** 뛸 사람 구해요”',
     posts: [
       {
         text: '페이스 6분대 같이 뛰실 분 구해요',
@@ -192,7 +192,7 @@ export const sportsCardNews: CardNews = {
     ],
   },
   actionPlan: {
-    title: ['매칭은 ', { em: '기능 3개' }, '로 충분'],
+    title: '매칭은 **기능 3개**로 충분',
     target: '혼자 뛰다 꾸준함을 잃은 직장인',
     steps: [
       { title: '페이스 · 시간 입력', description: '내 페이스와 가능한 요일 고르기' },

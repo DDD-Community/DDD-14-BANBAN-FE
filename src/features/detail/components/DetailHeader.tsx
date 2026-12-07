@@ -36,7 +36,7 @@ export function DetailHeader({
           className="text-white"
         />
       </div>
-      <ViewToggle value={viewMode} onValueChange={onViewModeChange} tone="image" />
+      <ViewToggle value={viewMode} onValueChange={onViewModeChange} background="image" />
       <div className="flex items-center justify-end gap-4">
         <IconButton
           icon={saved ? 'bookmark-filled' : 'bookmark-line'}

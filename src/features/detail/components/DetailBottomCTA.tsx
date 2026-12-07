@@ -19,7 +19,13 @@ export function DetailBottomCTA({ saved, onToggleSave, onShare, className }: Det
       <Button variant="black" className="flex-1" aria-pressed={saved} onClick={onToggleSave}>
         {saved ? '보관함에서 빼기' : '보관함에 저장'}
       </Button>
-      <Button variant="black" className="w-14 px-0" aria-label="공유하기" onClick={onShare}>
+      <Button
+        variant="black"
+        fullWidth={false}
+        className="w-14 px-0"
+        aria-label="공유하기"
+        onClick={onShare}
+      >
         <Icon name="share" className="text-white" />
       </Button>
     </div>

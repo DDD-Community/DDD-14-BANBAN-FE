@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { cn } from '@/shared/lib/cn'
+import { Button } from '../button/Button'
 
 /**
  * 피그마 Modal — 제목·설명·버튼 두 개짜리 확인 창.
@@ -63,4 +64,54 @@ export function ModalContent({
 /** 모달 하단 버튼 줄. 버튼에 flex-1을 주면 피그마처럼 반반 나뉜다. */
 export function ModalActions({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('flex w-full items-center gap-2', className)} {...props} />
+}
+
+interface ConfirmModalProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: ReactNode
+  description?: ReactNode
+  /** 기본 '취소' */
+  cancelLabel?: string
+  /** 기본 '확인' */
+  confirmLabel?: string
+  /** 확인을 누르면 실행하고 창을 닫는다 */
+  onConfirm: () => void
+}
+
+/**
+ * 피그마 Modal 그대로의 '취소 / 확인' 확인 창. 대부분의 경우 이것만 쓰면 된다.
+ * 버튼 구성이 다르면 Modal·ModalContent·ModalActions를 직접 조합한다.
+ *
+ * @example
+ * <ConfirmModal open={open} onOpenChange={setOpen} title="아이디어 삭제"
+ *   description="선택한 아이디어를 삭제할까요?" onConfirm={remove} />
+ */
+export function ConfirmModal({
+  open,
+  onOpenChange,
+  title,
+  description,
+  cancelLabel = '취소',
+  confirmLabel = '확인',
+  onConfirm,
+}: ConfirmModalProps) {
+  return (
+    <Modal open={open} onOpenChange={onOpenChange}>
+      <ModalContent title={title} description={description}>
+        <ModalActions>
+          <ModalClose asChild>
+            <Button variant="tertiary" size="medium" className="flex-1">
+              {cancelLabel}
+            </Button>
+          </ModalClose>
+          <ModalClose asChild>
+            <Button variant="black" size="medium" className="flex-1" onClick={onConfirm}>
+              {confirmLabel}
+            </Button>
+          </ModalClose>
+        </ModalActions>
+      </ModalContent>
+    </Modal>
+  )
 }

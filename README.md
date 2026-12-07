@@ -104,7 +104,7 @@ src/
 - 컴포넌트는 `src/shared/ui/<컴포넌트>/`에 두고, 같은 폴더에 `<컴포넌트>.stories.tsx`를 둡니다.
 - 스타일은 Tailwind CSS v4로 작성합니다. 피그마 색·타이포그래피 토큰은 `src/styles/app.css`에 있습니다.
 - 카드뉴스는 카테고리마다 템플릿이 달라 `src/features/cardnews/themes/`에 테마별로 둡니다. 같은 `CardNews` 데이터를 테마가 각자 그립니다.
-- 카드뉴스 전용 글꼴 중 Gmarket Sans·Paperlogy·Ownglyph·Jalnan 2는 아직 파일이 없어 Pretendard로 대신 보입니다(`src/styles/app.css` TODO 참고).
+- 카드뉴스 전용 글꼴은 `src/styles/fonts`에 둡니다. Ownglyph 2종·Jalnan 2는 웹폰트 배포본이 없어 아직 Pretendard로 대신 보입니다(`src/styles/app.css` TODO 참고).
 - 피그마의 상태(기본·hover·disabled·loading·error 등)마다 스토리를 만들어 디자인과 비교합니다.
 - 클릭·입력 같은 동작은 스토리의 `play` 함수로, 접근성은 Accessibility 패널로 확인합니다.
 - 작성 규칙은 Storybook의 「소개」 문서(`.storybook/Introduction.mdx`)에도 있습니다.

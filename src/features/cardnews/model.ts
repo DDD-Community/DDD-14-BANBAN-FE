@@ -1,11 +1,11 @@
 import type { Category } from '@/shared/lib/category'
 
 /**
- * 강조가 섞인 문장. 문자열 조각은 그대로, { em } 조각은 테마의 강조 스타일(색·밑줄)로 보여 준다.
- * 줄바꿈은 문자열 안의 \n 으로 넣는다.
- * @example ['“너무 많아서 ', { em: '못 고름' }, '”']
+ * 강조가 섞일 수 있는 문장. `**`로 감싼 부분을 카테고리 테마의 강조 스타일(라임·보라·밑줄·빨강)로 보여 준다.
+ * 줄바꿈은 \n 으로 넣는다.
+ * @example '“너무 많아서 **못 고름**”'
  */
-export type RichText = string | (string | { em: string })[]
+export type RichText = string
 
 export interface CardNewsPost {
   text: string

@@ -41,5 +41,5 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /** 피그마 Header=상세 */
-export const Default: Story = {}
-export const Saved: Story = { args: { saved: true } }
+export const Default: Story = { name: '기본' }
+export const Saved: Story = { name: '저장됨', args: { saved: true } }

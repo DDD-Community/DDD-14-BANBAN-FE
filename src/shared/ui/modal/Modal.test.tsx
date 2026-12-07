@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/shared/test/render'
 import { Button } from '../button/Button'
-import { Modal, ModalActions, ModalClose, ModalContent, ModalTrigger } from './Modal'
+import { ConfirmModal, Modal, ModalActions, ModalClose, ModalContent, ModalTrigger } from './Modal'
 
 function DeleteModal({ onConfirm }: { onConfirm: () => void }) {
   return (
@@ -54,5 +54,21 @@ describe('Modal', () => {
     await user.keyboard('{Escape}')
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('ConfirmModal', () => {
+  it('기본 버튼 글자는 취소·확인이고, 확인을 누르면 onConfirm 후 닫기를 알린다', async () => {
+    const onConfirm = vi.fn()
+    const onOpenChange = vi.fn()
+    const { user } = renderWithProviders(
+      <ConfirmModal open onOpenChange={onOpenChange} title="아이디어 삭제" onConfirm={onConfirm} />,
+    )
+
+    expect(screen.getByRole('button', { name: '취소' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '확인' }))
+
+    expect(onConfirm).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 })

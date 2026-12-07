@@ -2,6 +2,8 @@ import '../src/styles/app.css'
 import type { Preview } from '@storybook/react-vite'
 
 const preview: Preview = {
+  // 모든 컴포넌트에 Docs 페이지(사용법·props 표)를 자동으로 만든다
+  tags: ['autodocs'],
   parameters: {
     controls: {
       matchers: {
