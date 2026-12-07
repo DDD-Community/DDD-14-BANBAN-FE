@@ -59,4 +59,13 @@ describe('CardNewsViewer', () => {
     expect(onClose).toHaveBeenCalledOnce()
     expect(onToggleSave).toHaveBeenCalledWith(true)
   })
+
+  it('저장된 상태에서 헤더 북마크를 누르면 해제하고 토스트로 알린다', async () => {
+    const { user, onToggleSave } = setup(true)
+
+    await user.click(screen.getByRole('button', { name: '보관함에서 빼기' }))
+
+    expect(onToggleSave).toHaveBeenCalledWith(false)
+    expect(await screen.findByText('보관함에서 삭제했어요')).toBeInTheDocument()
+  })
 })

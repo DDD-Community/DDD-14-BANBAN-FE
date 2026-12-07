@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import {
   ideaKeys,
+  saveToastMessage,
   todayIdeasQueryOptions,
   useToggleSaveIdea,
   type IdeaCard,
@@ -8,6 +10,7 @@ import {
 import { Header, HeaderTextButton } from '@/shared/ui/header/Header'
 import { IconButton } from '@/shared/ui/icon-button/IconButton'
 import { LoadError } from '@/shared/ui/load-error/LoadError'
+import { Toast } from '@/shared/ui/toast/Toast'
 import { keywordRankingsQueryOptions } from '../queries'
 import { IdeaDeck } from './IdeaDeck'
 import { KeywordSection, KeywordSectionSkeleton } from './KeywordSection'
@@ -29,6 +32,14 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
   const { data: today } = useSuspenseQuery(todayIdeasQueryOptions())
   const keywords = useQuery(keywordRankingsQueryOptions())
   const toggleSave = useToggleSaveIdea()
+  const [toast, setToast] = useState<string | null>(null)
+
+  // 카드뉴스 상세와 같은 토스트를 저장·해제 둘 다 띄운다
+  const handleToggleSave = (idea: IdeaCard) => {
+    const saved = !idea.saved
+    toggleSave.mutate({ id: idea.id, saved })
+    setToast(saveToastMessage(saved))
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-real-white pt-[env(safe-area-inset-top)]">
@@ -50,11 +61,7 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
             onEnd={() => void queryClient.invalidateQueries({ queryKey: ideaKeys.today() })}
           />
           {today.ideas.length > 0 ? (
-            <IdeaDeck
-              ideas={today.ideas}
-              getHref={getIdeaHref}
-              onToggleSave={(idea) => toggleSave.mutate({ id: idea.id, saved: !idea.saved })}
-            />
+            <IdeaDeck ideas={today.ideas} getHref={getIdeaHref} onToggleSave={handleToggleSave} />
           ) : (
             <p className="flex h-[400px] items-center justify-center rounded-lg bg-gray-100 text-body-2 text-fg-tertiary">
               오늘의 아이디어를 준비하고 있어요
@@ -69,6 +76,7 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
           <KeywordSectionSkeleton />
         )}
       </main>
+      <Toast message={toast} onClose={() => setToast(null)} />
     </div>
   )
 }
