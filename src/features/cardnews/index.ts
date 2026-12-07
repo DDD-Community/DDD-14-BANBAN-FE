@@ -3,6 +3,7 @@ export { IdeaNotFoundError, type IdeaCard } from './api'
 export { ideaKeys, ideaQueryOptions, todayIdeasQueryOptions } from './queries'
 export { useToggleSaveIdea } from './mutations'
 export { CardNewsThumbnail } from './components/CardNewsThumbnail'
+export { CardNewsScreen, CardNewsScreenSkeleton } from './components/CardNewsScreen'
 
 // Storybook·테스트에서 다른 기능이 예시 카드뉴스를 쓸 때
 export {

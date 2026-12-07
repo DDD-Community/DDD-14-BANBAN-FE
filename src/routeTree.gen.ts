@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as SpaShellRouteImport } from './routes/spa-shell'
+import { Route as IdeasIdeaIdRouteImport } from './routes/ideas.$ideaId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const SpaShellRoute = SpaShellRouteImport.update({
   path: '/spa-shell',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IdeasIdeaIdRoute = IdeasIdeaIdRouteImport.update({
+  id: '/ideas/$ideaId',
+  path: '/ideas/$ideaId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/spa-shell': typeof SpaShellRoute
+  '/ideas/$ideaId': typeof IdeasIdeaIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/spa-shell': typeof SpaShellRoute
+  '/ideas/$ideaId': typeof IdeasIdeaIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/spa-shell': typeof SpaShellRoute
+  '/ideas/$ideaId': typeof IdeasIdeaIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/home' | '/spa-shell'
+  fullPaths: '/' | '/home' | '/spa-shell' | '/ideas/$ideaId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/home' | '/spa-shell'
-  id: '__root__' | '/' | '/home' | '/spa-shell'
+  to: '/' | '/home' | '/spa-shell' | '/ideas/$ideaId'
+  id: '__root__' | '/' | '/home' | '/spa-shell' | '/ideas/$ideaId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HomeRoute: typeof HomeRoute
   SpaShellRoute: typeof SpaShellRoute
+  IdeasIdeaIdRoute: typeof IdeasIdeaIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpaShellRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ideas/$ideaId': {
+      id: '/ideas/$ideaId'
+      path: '/ideas/$ideaId'
+      fullPath: '/ideas/$ideaId'
+      preLoaderRoute: typeof IdeasIdeaIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HomeRoute: HomeRoute,
   SpaShellRoute: SpaShellRoute,
+  IdeasIdeaIdRoute: IdeasIdeaIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

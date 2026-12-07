@@ -23,3 +23,17 @@ export function CardNewsScreen({ ideaId, onClose, onOpenArchive }: CardNewsScree
     />
   )
 }
+
+/** loader가 카드뉴스를 받는 동안 보여 줄 자리. 진행 막대와 장 크기를 미리 잡아 둔다 */
+export function CardNewsScreenSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="불러오는 중"
+      className="flex min-h-dvh flex-col bg-real-white pt-[calc(env(safe-area-inset-top)+52px)]"
+    >
+      <div className="mx-5 h-[9px] rounded bg-gray-100" />
+      <div className="mt-6 aspect-[393/491.25] w-full bg-gray-100" />
+    </div>
+  )
+}
