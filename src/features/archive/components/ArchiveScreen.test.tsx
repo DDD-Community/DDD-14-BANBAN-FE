@@ -9,17 +9,18 @@ function setup(saved: IdeaCard[]) {
   const queryClient = createTestQueryClient()
   queryClient.setQueryData(ideaKeys.saved(), saved)
   const onGoHome = vi.fn()
+  const onBack = vi.fn()
   const utils = renderWithProviders(
     <Suspense>
       <ArchiveScreen
         getIdeaHref={(idea) => `/ideas/${idea.id}`}
-        onBack={vi.fn()}
+        onBack={onBack}
         onGoHome={onGoHome}
       />
     </Suspense>,
     { queryClient },
   )
-  return { ...utils, onGoHome }
+  return { ...utils, onGoHome, onBack }
 }
 
 const saved: IdeaCard[] = [
@@ -41,16 +42,26 @@ describe('ArchiveScreen', () => {
     const { user } = setup(saved)
 
     await user.click(screen.getByRole('button', { name: '편집' }))
-    expect(screen.getByRole('button', { name: '삭제하기' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '0개 삭제' })).toBeDisabled()
 
     await user.click(screen.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' }))
-    await user.click(screen.getByRole('button', { name: '삭제하기' }))
+    await user.click(screen.getByRole('button', { name: '1개 삭제' }))
     expect(screen.getByRole('dialog', { name: '아이디어 1개를 삭제할까요?' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: '삭제' }))
+    await user.click(screen.getByRole('button', { name: '확인' }))
 
     expect(await screen.findByRole('dialog', { name: '삭제되었습니다.' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /MCP 서버 비교 보드/ })).not.toBeInTheDocument()
+  })
+
+  it('편집 중에 뒤로 가기를 누르면 화면을 나가지 않고 편집만 끝낸다', async () => {
+    const { user, onBack } = setup(saved)
+
+    await user.click(screen.getByRole('button', { name: '편집' }))
+    await user.click(screen.getByRole('button', { name: '뒤로 가기' }))
+
+    expect(onBack).not.toHaveBeenCalled()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
   it('비어 있으면 안내와 홈으로 가는 버튼만 보여 준다', async () => {

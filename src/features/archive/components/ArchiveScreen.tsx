@@ -14,7 +14,8 @@ interface ArchiveScreenProps {
 }
 
 /**
- * 피그마 보관함 흐름: 목록 → 편집 → 선택 → 삭제 확인 → '삭제되었습니다.'(3초)
+ * 피그마 보관함 흐름: 목록 → 편집 → 선택 → 'N개 삭제' → 삭제 확인 → '삭제되었습니다.'(3초)
+ * 편집은 헤더의 '편집'을 다시 누르거나 뒤로 가기로 끝낸다.
  * 저장한 게 없으면 빈 화면과 홈으로 가는 버튼을 보여 준다.
  */
 export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenProps) {
@@ -48,10 +49,17 @@ export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenPr
       <Header
         title="보관함"
         align="center"
-        onBack={onBack}
+        // 편집 중에 뒤로 가기를 누르면 화면을 나가지 않고 편집만 끝낸다
+        onBack={editing ? toggleEditing : onBack}
         actions={
           !isEmpty && (
-            <HeaderTextButton onClick={toggleEditing}>{editing ? '완료' : '편집'}</HeaderTextButton>
+            <HeaderTextButton
+              aria-pressed={editing}
+              onClick={toggleEditing}
+              className="text-fg-tertiary"
+            >
+              편집
+            </HeaderTextButton>
           )
         }
       />
@@ -74,8 +82,12 @@ export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenPr
       )}
       {editing && (
         <div className="sticky bottom-0 bg-real-white px-5 pt-3 pb-[max(env(safe-area-inset-bottom),24px)]">
-          <Button disabled={selectedIds.length === 0} onClick={() => setConfirmOpen(true)}>
-            삭제하기
+          <Button
+            variant="outline"
+            disabled={selectedIds.length === 0}
+            onClick={() => setConfirmOpen(true)}
+          >
+            {selectedIds.length}개 삭제
           </Button>
         </div>
       )}
@@ -83,8 +95,7 @@ export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenPr
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title={`아이디어 ${selectedIds.length}개를 삭제할까요?`}
-        description="삭제하면 보관함에서 사라져요"
-        confirmLabel="삭제"
+        description="삭제하면 복구할 수 없어요."
         onConfirm={remove}
       />
       <NoticeModal open={noticeOpen} onOpenChange={setNoticeOpen} title="삭제되었습니다." />

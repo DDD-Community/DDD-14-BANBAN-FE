@@ -1,5 +1,6 @@
 import { CardNewsThumbnail, type IdeaCard } from '@/features/cardnews'
 import { cn } from '@/shared/lib/cn'
+import { CheckCircle } from '@/shared/ui/check-circle/CheckCircle'
 
 interface ArchiveGridProps {
   ideas: IdeaCard[]
@@ -41,10 +42,7 @@ export function ArchiveGrid({
   )
 }
 
-/**
- * 카드 전체를 덮는 선택 영역과 오른쪽 위 원형 체크박스(22px).
- * TODO(디자인 확인): 피그마 체크 아이콘을 MCP 사용 한도로 받지 못해 체크 표시는 CSS로 비슷하게 그렸다. 받으면 Icon으로 바꾼다.
- */
+/** 카드 전체를 덮는 선택 영역과 오른쪽 위 원형 체크(피그마 Check, 22px). */
 function SelectOverlay({
   label,
   checked,
@@ -55,25 +53,15 @@ function SelectOverlay({
   onChange: () => void
 }) {
   return (
-    <label className="absolute inset-0 z-20 cursor-pointer rounded-[4px] has-focus-visible:ring-2 has-focus-visible:ring-gray-900">
+    <label className="absolute inset-0 z-20 cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-gray-900">
       <input
         type="checkbox"
         checked={checked}
         onChange={onChange}
         aria-label={`${label} 선택`}
-        className="peer sr-only"
+        className="sr-only"
       />
-      <span
-        aria-hidden
-        className={cn(
-          'absolute top-3 right-4 flex size-[22px] items-center justify-center rounded-full border-2',
-          checked ? 'border-lime bg-lime' : 'border-real-white bg-real-black/20',
-        )}
-      >
-        {checked && (
-          <span className="mb-0.5 h-2.5 w-1.5 rotate-45 border-r-2 border-b-2 border-fg-primary" />
-        )}
-      </span>
+      <CheckCircle checked={checked} className="absolute top-[13px] right-[15.5px]" />
     </label>
   )
 }
