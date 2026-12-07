@@ -8,13 +8,16 @@ const sizes = {
   default: 1,
   /** 피그마 0.8 썸네일 256×320 */
   small: 0.8,
+  /** 보관함 2열 167.5×209.4 */
+  archive: 167.5 / 320,
 } as const
 
 interface CardNewsThumbnailProps {
   data: CardNews
   href: string
-  saved: boolean
-  onToggleSave: () => void
+  saved?: boolean
+  /** 넘기지 않으면 저장 버튼을 그리지 않는다(보관함) */
+  onToggleSave?: () => void
   size?: keyof typeof sizes
   className?: string
 }
@@ -27,7 +30,7 @@ interface CardNewsThumbnailProps {
 export function CardNewsThumbnail({
   data,
   href,
-  saved,
+  saved = false,
   onToggleSave,
   size = 'default',
   className,
