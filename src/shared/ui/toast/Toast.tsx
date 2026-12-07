@@ -13,9 +13,9 @@ interface ToastProps {
 }
 
 /**
- * 피그마 Toast — 화면 아래에 잠깐 떴다 사라지는 안내 (예: '보관함에 저장했어요').
+ * 피그마 Toast — 화면 아래에 잠깐 떴다 사라지는 안내 (예: '✅ 보관함에 저장했어요').
+ * 문구 앞에 체크 이모지(✅)가 붙는다. 스크린 리더에는 문구만 읽힌다.
  * 스크린 리더 안내, 일정 시간 뒤 닫기, 밀어서 닫기는 Radix Toast가 처리한다.
- * TODO(디자인 확인): 피그마 Toast의 아이콘·세부 값은 MCP 사용 한도로 확인하지 못해 모양만 맞춰 두었다.
  *
  * @example
  * const [toast, setToast] = useState<string | null>(null)
@@ -34,6 +34,9 @@ export function Toast({ message, onClose, duration = 3000, className }: ToastPro
           'flex h-[46px] items-center rounded-full bg-gray-900 px-5 text-body-2 text-fg-white shadow-drop-2',
         )}
       >
+        <span aria-hidden className="mr-1.5">
+          ✅
+        </span>
         <ToastPrimitive.Title>{message}</ToastPrimitive.Title>
       </ToastPrimitive.Root>
       <ToastPrimitive.Viewport
