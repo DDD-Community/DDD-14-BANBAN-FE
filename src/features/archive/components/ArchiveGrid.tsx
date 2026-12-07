@@ -42,8 +42,8 @@ export function ArchiveGrid({
 }
 
 /**
- * 카드 전체를 덮는 선택 영역과 오른쪽 위 체크박스(22px).
- * TODO(디자인 확인): 피그마 체크 아이콘을 MCP 사용 한도로 받지 못해 CSS로 비슷하게 그렸다. 받으면 Icon으로 바꾼다.
+ * 카드 전체를 덮는 선택 영역과 오른쪽 위 원형 체크박스(22px).
+ * TODO(디자인 확인): 피그마 체크 아이콘을 MCP 사용 한도로 받지 못해 체크 표시는 CSS로 비슷하게 그렸다. 받으면 Icon으로 바꾼다.
  */
 function SelectOverlay({
   label,
@@ -66,7 +66,7 @@ function SelectOverlay({
       <span
         aria-hidden
         className={cn(
-          'absolute top-3 right-4 flex size-[22px] items-center justify-center rounded-[4px] border-2',
+          'absolute top-3 right-4 flex size-[22px] items-center justify-center rounded-full border-2',
           checked ? 'border-lime bg-lime' : 'border-real-white bg-real-black/20',
         )}
       >
