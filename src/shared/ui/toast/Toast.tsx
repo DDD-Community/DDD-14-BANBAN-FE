@@ -1,5 +1,6 @@
 import * as ToastPrimitive from '@radix-ui/react-toast'
 import { cn } from '@/shared/lib/cn'
+import { CheckCircle } from '../check-circle/CheckCircle'
 
 interface ToastProps {
   /** 보여 줄 문구. null이면 닫힌 상태 */
@@ -13,8 +14,8 @@ interface ToastProps {
 }
 
 /**
- * 피그마 Toast — 화면 아래에 잠깐 떴다 사라지는 안내 (예: '✅ 보관함에 저장했어요').
- * 문구 앞에 체크 이모지(✅)가 붙는다. 스크린 리더에는 문구만 읽힌다.
+ * 피그마 Toast — 화면 아래에 잠깐 떴다 사라지는 안내 (예: '보관함에 저장했어요').
+ * 검정 상자(모서리 8px) 안에 라임 원형 체크(CheckCircle)와 문구가 들어간다.
  * 스크린 리더 안내, 일정 시간 뒤 닫기, 밀어서 닫기는 Radix Toast가 처리한다.
  *
  * @example
@@ -30,13 +31,9 @@ export function Toast({ message, onClose, duration = 3000, className }: ToastPro
         key={message ?? 'closed'}
         open={message !== null}
         onOpenChange={(open) => !open && onClose()}
-        className={cn(
-          'flex h-[46px] items-center rounded-full bg-gray-900 px-5 text-body-2 text-fg-white shadow-drop-2',
-        )}
+        className="flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-3 text-body-2 whitespace-nowrap text-fg-white"
       >
-        <span aria-hidden className="mr-1.5">
-          ✅
-        </span>
+        <CheckCircle checked />
         <ToastPrimitive.Title>{message}</ToastPrimitive.Title>
       </ToastPrimitive.Root>
       <ToastPrimitive.Viewport
