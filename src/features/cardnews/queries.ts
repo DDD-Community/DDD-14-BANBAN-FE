@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { fetchIdea, fetchTodayIdeas } from './api'
+import { fetchIdea, fetchSavedIdeas, fetchTodayIdeas } from './api'
 
 export const ideaKeys = {
   all: ['ideas'] as const,
@@ -10,6 +10,10 @@ export const ideaKeys = {
 
 export function todayIdeasQueryOptions() {
   return queryOptions({ queryKey: ideaKeys.today(), queryFn: fetchTodayIdeas })
+}
+
+export function savedIdeasQueryOptions() {
+  return queryOptions({ queryKey: ideaKeys.saved(), queryFn: fetchSavedIdeas })
 }
 
 export function ideaQueryOptions(id: string) {

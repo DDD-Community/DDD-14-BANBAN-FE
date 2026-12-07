@@ -58,6 +58,16 @@ export async function fetchTodayIdeas(): Promise<TodayIdeas> {
   }
 }
 
+/** 보관함 목록. 최근에 저장한 것부터 */
+export async function fetchSavedIdeas(): Promise<IdeaCard[]> {
+  await wait()
+  return [...savedIds]
+    .reverse()
+    .map((id) => todayCards.find((card) => card.id === id))
+    .filter((card) => card !== undefined)
+    .map(withSaved)
+}
+
 /** 아이디어 하나(카드뉴스 넘겨보기). 없는 id면 IdeaNotFoundError */
 export async function fetchIdea(id: string): Promise<IdeaCard> {
   await wait()
@@ -82,4 +92,13 @@ export async function unsaveIdea(id: string): Promise<void> {
   await wait()
   const index = savedIds.indexOf(id)
   if (index !== -1) savedIds.splice(index, 1)
+}
+
+/** 보관함에서 여러 개를 한 번에 뺀다(편집 → 선택 삭제) */
+export async function unsaveIdeas(ids: string[]): Promise<void> {
+  await wait()
+  for (const id of ids) {
+    const index = savedIds.indexOf(id)
+    if (index !== -1) savedIds.splice(index, 1)
+  }
 }
