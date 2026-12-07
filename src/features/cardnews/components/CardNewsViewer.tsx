@@ -31,7 +31,8 @@ interface CardNewsViewerProps {
 /**
  * 피그마 카드뉴스 상세화면 1~5 — 표지 + 3장을 넘겨 본다.
  * 옆으로 밀어도 되고 아래 이전·다음 버튼으로도 넘긴다(스크롤 스냅 + useSnapIndex).
- * 마지막 장 버튼은 '보관함에 저장'이고, 저장하면 '보관함으로 이동'으로 바뀌며 토스트가 뜬다.
+ * 마지막 장 버튼은 '보관함에 저장'이고, 저장하면 '보관함에서 보기'(누르면 보관함으로 이동)로 바뀌며 토스트가 뜬다.
+ * 상세 화면 하단 버튼(DetailBottomCTA)과 같은 문구다. 저장 해제는 헤더 북마크에서 한다.
  */
 export function CardNewsViewer({
   idea,
@@ -114,7 +115,7 @@ export function CardNewsViewer({
           </Button>
         ) : idea.saved ? (
           <Button className="flex-1" onClick={onOpenArchive}>
-            보관함으로 이동
+            보관함에서 보기
           </Button>
         ) : (
           <Button className="flex-1" onClick={() => toggleSave(true)}>

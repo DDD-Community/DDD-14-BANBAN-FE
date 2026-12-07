@@ -39,13 +39,13 @@ describe('CardNewsViewer', () => {
     expect(await screen.findByText('보관함에 저장했어요')).toBeInTheDocument()
   })
 
-  it('이미 저장했으면 마지막 장 버튼이 보관함으로 이동이다', async () => {
+  it('이미 저장했으면 마지막 장 버튼이 보관함에서 보기이고 누르면 보관함으로 간다', async () => {
     const { user, onOpenArchive } = setup(true)
     for (let i = 0; i < 3; i += 1) {
       await user.click(screen.getByRole('button', { name: '다음' }))
     }
 
-    await user.click(screen.getByRole('button', { name: '보관함으로 이동' }))
+    await user.click(screen.getByRole('button', { name: '보관함에서 보기' }))
 
     expect(onOpenArchive).toHaveBeenCalledOnce()
   })
