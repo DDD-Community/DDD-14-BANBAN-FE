@@ -33,10 +33,11 @@ const meta = {
     rightIcon: iconControl,
     asChild: { table: { disable: true } },
   },
+  // 기본 틀: 실제 화면 폭(393) - 좌우 여백 20씩. 스토리에서 parameters.frameWidth로 바꾼다
+  parameters: { frameWidth: 353 },
   decorators: [
-    (Story) => (
-      // 실제 화면 폭(393) - 좌우 여백 20씩
-      <div className="w-[353px]">
+    (Story, { parameters }) => (
+      <div style={{ width: parameters.frameWidth as number | 'auto' }}>
         <Story />
       </div>
     ),
@@ -54,11 +55,12 @@ const variants = ['primary', 'black', 'tertiary', 'outline', 'kakao'] as const
 /** 피그마 Button Large·Medium과 같은 배치(너비 293px). 마지막 줄은 Disabled. */
 export const AllVariants: Story = {
   name: '전체 종류 (피그마 비교)',
-  decorators: [(Story) => <Story />],
+  // 스토리 데코레이터는 meta 것을 덮지 않고 겹치므로, 틀 너비를 끄는 방식으로 넓힌다
+  parameters: { frameWidth: 'auto' },
   render: (args) => (
     <div className="flex gap-10">
       {(['large', 'medium'] as const).map((size) => (
-        <div key={size} className="flex w-[293px] flex-col gap-5">
+        <div key={size} className="flex w-[293px] shrink-0 flex-col gap-5">
           {variants.map((variant) => (
             <Button key={variant} {...args} variant={variant} size={size} disabled={false} />
           ))}
