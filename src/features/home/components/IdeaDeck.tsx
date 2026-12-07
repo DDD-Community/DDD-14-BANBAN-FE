@@ -3,7 +3,10 @@ import { CardNewsThumbnail, type IdeaCard } from '@/features/cardnews'
 import { cn } from '@/shared/lib/cn'
 import { Indicator } from '@/shared/ui/indicator/Indicator'
 
-/** 카드 한 장 너비 + 카드 사이 간격. 스크롤 위치로 지금 몇 번째 카드인지 계산할 때 쓴다 */
+/**
+ * 카드 한 장 너비 + 카드 사이 간격. 스크롤 위치로 지금 몇 번째 카드인지 계산할 때 쓴다.
+ * 가운데 카드는 왼쪽 정렬보다 조금 덜 넘어간 자리에서 멈추지만, 반올림하면 같은 번호가 나온다.
+ */
 const STEP = 320 + 12
 
 interface IdeaDeckProps {
@@ -21,6 +24,7 @@ interface IdeaDeckProps {
  * 지금 카드는 320×400, 나머지는 0.8배(256×320)로 보인다. 크기 자체를 바꾸면 스크롤 중에
  * 레이아웃이 흔들려서, 자리는 320px로 두고 scale로만 줄인다.
  * 화면 가장자리까지 넘어가 보이도록 부모의 좌우 여백(20px)만큼 바깥으로 넓혔다.
+ * 멈추는 위치는 첫 카드는 왼쪽, 마지막 카드는 오른쪽, 그 사이 카드는 화면 가운데다.
  */
 export function IdeaDeck({ ideas, getHref, onToggleSave, className }: IdeaDeckProps) {
   const [current, setCurrent] = useState(0)
@@ -41,7 +45,13 @@ export function IdeaDeck({ ideas, getHref, onToggleSave, className }: IdeaDeckPr
         )}
       >
         {ideas.map((idea, index) => (
-          <li key={idea.id} className="shrink-0 snap-start">
+          <li
+            key={idea.id}
+            className={cn(
+              'shrink-0',
+              index === 0 ? 'snap-start' : index === ideas.length - 1 ? 'snap-end' : 'snap-center',
+            )}
+          >
             <div
               className={cn(
                 'transition-[scale] duration-200 ease-out motion-reduce:transition-none',

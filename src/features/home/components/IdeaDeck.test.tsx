@@ -43,7 +43,8 @@ describe('IdeaDeck', () => {
     expect(screen.getByRole('img', { name: '3장 중 1번째' })).toBeInTheDocument()
 
     const list = screen.getByRole('list', { name: '오늘의 아이디어' })
-    fireEvent.scroll(list, { target: { scrollLeft: 332 } })
+    // 393px 화면에서 2번째 카드가 가운데에 멈추는 위치(20 + 332 + 160 - 196.5)
+    fireEvent.scroll(list, { target: { scrollLeft: 315.5 } })
     expect(screen.getByRole('img', { name: '3장 중 2번째' })).toBeInTheDocument()
 
     // 마지막 카드는 끝에 붙어서 멈추므로 한 칸이 다 안 넘어가도 마지막으로 본다
