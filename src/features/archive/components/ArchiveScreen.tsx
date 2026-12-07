@@ -1,0 +1,109 @@
+import { useState } from 'react'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { savedIdeasQueryOptions, useDeleteSavedIdeas, type IdeaCard } from '@/features/cardnews'
+import { Button } from '@/shared/ui/button/Button'
+import { Header, HeaderTextButton } from '@/shared/ui/header/Header'
+import { ConfirmModal, NoticeModal } from '@/shared/ui/modal/Modal'
+import { ArchiveEmpty } from './ArchiveEmpty'
+import { ArchiveGrid } from './ArchiveGrid'
+
+interface ArchiveScreenProps {
+  getIdeaHref: (idea: IdeaCard) => string
+  onBack: () => void
+  onGoHome: () => void
+}
+
+/**
+ * 피그마 보관함 흐름: 목록 → 편집 → 선택 → 삭제 확인 → '삭제되었습니다.'(3초)
+ * 저장한 게 없으면 빈 화면과 홈으로 가는 버튼을 보여 준다.
+ */
+export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenProps) {
+  const { data: ideas } = useSuspenseQuery(savedIdeasQueryOptions())
+  const deleteIdeas = useDeleteSavedIdeas()
+  const [editing, setEditing] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [noticeOpen, setNoticeOpen] = useState(false)
+
+  const isEmpty = ideas.length === 0
+
+  const toggleEditing = () => {
+    setEditing((value) => !value)
+    setSelectedIds([])
+  }
+
+  const toggleSelect = (id: string) =>
+    setSelectedIds((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]))
+
+  const remove = () => {
+    deleteIdeas.mutate(selectedIds, { onSuccess: () => setNoticeOpen(true) })
+    setEditing(false)
+    setSelectedIds([])
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-real-white pt-[env(safe-area-inset-top)]">
+      <Header
+        title="보관함"
+        align="center"
+        onBack={onBack}
+        actions={
+          !isEmpty && (
+            <HeaderTextButton onClick={toggleEditing}>{editing ? '완료' : '편집'}</HeaderTextButton>
+          )
+        }
+      />
+      {isEmpty ? (
+        <main className="flex flex-1 items-center justify-center pb-20">
+          <ArchiveEmpty onGoHome={onGoHome} />
+        </main>
+      ) : (
+        <main className="flex flex-1 flex-col px-5 pt-2 pb-10">
+          <p className="text-body-3 text-fg-tertiary">저장한 아이디어 {ideas.length}개</p>
+          <ArchiveGrid
+            ideas={ideas}
+            getHref={getIdeaHref}
+            editing={editing}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelect}
+            className="mt-6"
+          />
+        </main>
+      )}
+      {editing && (
+        <div className="sticky bottom-0 bg-real-white px-5 pt-3 pb-[max(env(safe-area-inset-bottom),24px)]">
+          <Button disabled={selectedIds.length === 0} onClick={() => setConfirmOpen(true)}>
+            삭제하기
+          </Button>
+        </div>
+      )}
+      <ConfirmModal
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={`아이디어 ${selectedIds.length}개를 삭제할까요?`}
+        description="삭제하면 보관함에서 사라져요"
+        confirmLabel="삭제"
+        onConfirm={remove}
+      />
+      <NoticeModal open={noticeOpen} onOpenChange={setNoticeOpen} title="삭제되었습니다." />
+    </div>
+  )
+}
+
+/** loader가 보관함을 받는 동안 보여 줄 자리 */
+export function ArchiveScreenSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="불러오는 중"
+      className="flex min-h-dvh flex-col bg-real-white px-5 pt-[calc(env(safe-area-inset-top)+52px)]"
+    >
+      <div className="h-4 w-24 rounded bg-gray-100" />
+      <div className="mt-6 grid grid-cols-2 gap-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="aspect-[4/5] rounded bg-gray-100" />
+        ))}
+      </div>
+    </div>
+  )
+}

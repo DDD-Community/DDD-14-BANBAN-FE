@@ -1,0 +1,65 @@
+import { Suspense } from 'react'
+import { screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { devAiCardNews, foodCardNews, ideaKeys, type IdeaCard } from '@/features/cardnews'
+import { createTestQueryClient, renderWithProviders } from '@/shared/test/render'
+import { ArchiveScreen } from './ArchiveScreen'
+
+function setup(saved: IdeaCard[]) {
+  const queryClient = createTestQueryClient()
+  queryClient.setQueryData(ideaKeys.saved(), saved)
+  const onGoHome = vi.fn()
+  const utils = renderWithProviders(
+    <Suspense>
+      <ArchiveScreen
+        getIdeaHref={(idea) => `/ideas/${idea.id}`}
+        onBack={vi.fn()}
+        onGoHome={onGoHome}
+      />
+    </Suspense>,
+    { queryClient },
+  )
+  return { ...utils, onGoHome }
+}
+
+const saved: IdeaCard[] = [
+  { ...devAiCardNews, saved: true },
+  { ...foodCardNews, saved: true },
+]
+
+describe('ArchiveScreen', () => {
+  it('저장한 아이디어를 개수와 함께 보여 준다', () => {
+    setup(saved)
+
+    expect(screen.getByText('저장한 아이디어 2개')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('list', { name: '저장한 아이디어' })).getAllByRole('listitem'),
+    ).toHaveLength(2)
+  })
+
+  it('편집에서 고른 것만 삭제하고 알림을 띄운다', async () => {
+    const { user } = setup(saved)
+
+    await user.click(screen.getByRole('button', { name: '편집' }))
+    expect(screen.getByRole('button', { name: '삭제하기' })).toBeDisabled()
+
+    await user.click(screen.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' }))
+    await user.click(screen.getByRole('button', { name: '삭제하기' }))
+    expect(screen.getByRole('dialog', { name: '아이디어 1개를 삭제할까요?' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '삭제' }))
+
+    expect(await screen.findByRole('dialog', { name: '삭제되었습니다.' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /MCP 서버 비교 보드/ })).not.toBeInTheDocument()
+  })
+
+  it('비어 있으면 안내와 홈으로 가는 버튼만 보여 준다', async () => {
+    const { user, onGoHome } = setup([])
+
+    expect(screen.getByText('아직 저장한 아이디어가 없어요')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '편집' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '오늘의 아이디어 보러 가기' }))
+    expect(onGoHome).toHaveBeenCalledOnce()
+  })
+})
