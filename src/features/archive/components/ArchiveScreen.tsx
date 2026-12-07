@@ -36,7 +36,9 @@ export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenPr
     setSelectedIds((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]))
 
   const remove = () => {
-    deleteIdeas.mutate(selectedIds, { onSuccess: () => setNoticeOpen(true) })
+    // 목록에서 바로 빠지므로(낙관적 삭제) 알림도 기다리지 않고 바로 띄운다
+    deleteIdeas.mutate(selectedIds)
+    setNoticeOpen(true)
     setEditing(false)
     setSelectedIds([])
   }
