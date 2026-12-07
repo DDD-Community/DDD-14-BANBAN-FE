@@ -9,6 +9,8 @@ import { Icon, type IconName } from '../icon/Icon'
  * 화면에서는 대부분 부모 너비를 꽉 채우므로 기본값이 fullWidth다. 글자만큼만 차지하려면 fullWidth={false}.
  * 피그마의 Hover·Focus는 Default와 모양이 같아서 따로 두지 않고, 키보드 포커스 링만 더했다.
  * Disabled는 variant와 상관없이 같은 회색이라 disabled 속성으로 처리한다.
+ * 소셜 로그인: 카카오 variant="kakao", 네이버 variant="naver", 애플 variant="black", 구글 variant="outline" + 같은 이름의 leftIcon.
+ * 네이버·애플·구글 버튼은 아직 시안이 없어 각 회사 로그인 가이드 색을 따랐다. 시안이 나오면 맞춘다.
  */
 export const buttonVariants = cva(
   [
@@ -24,6 +26,7 @@ export const buttonVariants = cva(
         tertiary: 'bg-gray-200 text-fg-tertiary',
         outline: 'border border-gray-300 bg-real-white text-fg-primary',
         kakao: 'bg-kakao text-fg-primary',
+        naver: 'bg-naver text-real-white',
       },
       size: {
         large: 'h-14',

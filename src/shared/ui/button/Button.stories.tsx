@@ -26,7 +26,7 @@ const meta = {
     children: { control: 'text', description: '버튼 글자' },
     variant: {
       control: 'inline-radio',
-      options: ['primary', 'black', 'tertiary', 'outline', 'kakao'],
+      options: ['primary', 'black', 'tertiary', 'outline', 'kakao', 'naver'],
     },
     size: { control: 'inline-radio', options: ['large', 'medium'] },
     leftIcon: iconControl,
@@ -50,7 +50,7 @@ type Story = StoryObj<typeof meta>
 /** Controls에서 종류·크기·아이콘·글자를 바꿔 보세요. */
 export const Playground: Story = { name: '직접 바꿔 보기' }
 
-const variants = ['primary', 'black', 'tertiary', 'outline', 'kakao'] as const
+const variants = ['primary', 'black', 'tertiary', 'outline', 'kakao', 'naver'] as const
 
 /** 피그마 Button Large·Medium과 같은 배치(너비 293px). 마지막 줄은 Disabled. */
 export const AllVariants: Story = {
@@ -77,9 +77,28 @@ export const Disabled: Story = { name: '비활성화', args: { disabled: true } 
 /** 글자만큼만 차지하는 버튼 */
 export const Hug: Story = { name: '내용 너비 (fullWidth 끔)', args: { fullWidth: false } }
 
-export const KakaoLogin: Story = {
-  name: '카카오로 시작하기',
-  args: { variant: 'kakao', children: '카카오로 시작하기', leftIcon: 'kakao' },
+/**
+ * 로그인 화면에서 쓰는 소셜 로그인 버튼 4종. 코드 그대로 복사해 쓰면 된다.
+ * 네이버·애플·구글은 시안이 나오기 전이라 각 회사 로그인 가이드 색을 따랐다.
+ */
+export const SocialLogin: Story = {
+  name: '소셜 로그인',
+  render: (args) => (
+    <div className="flex flex-col gap-3">
+      <Button {...args} variant="kakao" leftIcon="kakao">
+        카카오로 시작하기
+      </Button>
+      <Button {...args} variant="naver" leftIcon="naver">
+        네이버로 시작하기
+      </Button>
+      <Button {...args} variant="black" leftIcon="apple">
+        Apple로 시작하기
+      </Button>
+      <Button {...args} variant="outline" leftIcon="google">
+        Google로 시작하기
+      </Button>
+    </div>
+  ),
 }
 
 /** 링크(<a>)에 버튼 모양을 입힐 때 asChild를 쓴다. */
