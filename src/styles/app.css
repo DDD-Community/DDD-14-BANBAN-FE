@@ -1,5 +1,23 @@
 @import 'tailwindcss';
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+/* 카드뉴스(연예·쇼핑 테마) 전용 글꼴 — 글꼴 파일은 실제로 쓰는 글자가 화면에 나올 때만 내려받는다 */
+@import '@fontsource/nanum-myeongjo/700.css';
+@import '@fontsource/nanum-myeongjo/800.css';
+
+@font-face {
+  font-family: 'SUIT';
+  font-weight: 500;
+  font-display: swap;
+  src: url('../../node_modules/@sun-typeface/suit/fonts/static/woff2/SUIT-Medium.woff2')
+    format('woff2');
+}
+
+/*
+ * TODO(글꼴 파일 필요): 아래 글꼴은 npm 공식 배포본이 없어 파일을 받으면 src/styles/fonts/에 넣고
+ * @font-face를 추가한다. 그 전까지는 각 --font-* 의 다음 글꼴(Pretendard 등)로 보인다.
+ *   Gmarket Sans Bold(개발·AI), Paperlogy 500·600·700·800(음식·스포츠),
+ *   Ownglyph BERRY RW·Ownglyph Jeong Jiwoo(스포츠), Jalnan 2(상세 제목)
+ */
 
 /*
  * 디자인 토큰 — 피그마 '뜰각' 디자인 시스템 섹션 기준.
@@ -44,14 +62,29 @@
   --color-fg-white: #fafafa;
   --color-line-default: #f5f5f5;
 
+  /* 카테고리 대표색 — 인사이트 카드·상세 상단 배경 */
+  --color-theme-dev-ai: #8670ff;
+  --color-theme-sports: #70a0ff;
+  --color-theme-food: #ffb070;
+  --color-theme-entertainment: #ff7073;
+
   --font-sans:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
     'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --font-gmarket: 'GmarketSans', 'Gmarket Sans', 'Pretendard Variable', Pretendard, sans-serif;
+  --font-paperlogy: 'Paperlogy', 'Pretendard Variable', Pretendard, sans-serif;
+  --font-myeongjo: 'Nanum Myeongjo', serif;
+  --font-suit: 'SUIT', 'Pretendard Variable', Pretendard, sans-serif;
+  --font-berry:
+    'Ownglyph BERRY RW', 'Ownglyph_BERRY-Rg', 'Pretendard Variable', Pretendard, sans-serif;
+  --font-jiwoo:
+    'Ownglyph Jeong Jiwoo', 'Ownglyph_jeongjiwoo-Rg', 'Pretendard Variable', Pretendard, sans-serif;
+  --font-jalnan: 'Jalnan 2', 'Jalnan2', 'Pretendard Variable', Pretendard, sans-serif;
 
   /*
    * 타이포그래피 — text-<이름> 하나로 크기·행간·자간·굵기를 함께 적용한다.
    * 자간은 피그마 텍스트 스타일이 실제로 렌더하는 값을 따랐다(퍼센트 단위는 em으로 옮김).
-   * TODO(디자인 확인): big·head-1·caption 자간(1px·1px·2px)과 body-2-b 자간 단위는 표와 스타일이 달라 확인 필요.
+   * TODO(디자인 확인): body-1 자간이 화면마다 -0.25px / -0.25% 로 다르게 렌더된다. 표 값(-0.25px)을 따랐다.
    */
   --text-*: initial;
   --text-big: 32px;

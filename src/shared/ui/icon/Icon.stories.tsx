@@ -27,11 +27,11 @@ export const AllIcons: Story = {
   ),
 }
 
-/** 채워진 북마크는 이미지 위에서 쓰는 흰색 아이콘 */
+/** 채워진 북마크(라임)는 이미지 위에서 쓴다 */
 export const OnImage: Story = {
   render: () => (
     <div className="flex size-24 items-center justify-center bg-gray-500 text-real-white">
-      <Icon name="bookmark-filled" className="drop-shadow-[0_1px_1px_rgb(0_0_0/0.25)]" />
+      <Icon name="bookmark-filled" className="text-lime drop-shadow-[0_1px_1px_rgb(0_0_0/0.25)]" />
     </div>
   ),
 }
