@@ -6,8 +6,10 @@ interface HeaderProps extends Omit<ComponentProps<'header'>, 'title'> {
   title: ReactNode
   /** left: 뒤로 가기 옆에 제목(피그마 Default) / center: 가운데 제목(피그마 Middle Align) */
   align?: 'left' | 'center'
-  /** 넘기면 뒤로 가기 버튼을 보여 준다 */
+  /** 넘기면 왼쪽에 뒤로 가기 버튼을 보여 준다 */
   onBack?: () => void
+  /** 왼쪽 버튼 모양. 카드뉴스 넘겨보기처럼 화면을 닫는 경우 close(X) */
+  backIcon?: 'back' | 'close'
   /** 오른쪽 영역. HeaderTextButton·IconButton을 넣는다 */
   actions?: ReactNode
   /** 제목 태그. 한 화면에 h1이 이미 있으면 바꾼다 */
@@ -19,12 +21,19 @@ export function Header({
   title,
   align = 'left',
   onBack,
+  backIcon = 'back',
   actions,
   titleAs: Title = 'h1',
   className,
   ...props
 }: HeaderProps) {
-  const back = onBack && <IconButton icon="chevron-backward" label="뒤로 가기" onClick={onBack} />
+  const back = onBack && (
+    <IconButton
+      icon={backIcon === 'close' ? 'close' : 'chevron-backward'}
+      label={backIcon === 'close' ? '닫기' : '뒤로 가기'}
+      onClick={onBack}
+    />
+  )
 
   if (align === 'center') {
     return (
