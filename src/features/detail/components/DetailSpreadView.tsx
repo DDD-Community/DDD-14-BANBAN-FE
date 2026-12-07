@@ -24,6 +24,7 @@ interface DetailSpreadViewProps {
   idea: IdeaDetail
   saved: boolean
   onToggleSave: () => void
+  onOpenArchive: () => void
   onShare: () => void
   onBack: () => void
   onViewModeChange: (mode: ViewMode) => void
@@ -38,6 +39,7 @@ export function DetailSpreadView({
   idea,
   saved,
   onToggleSave,
+  onOpenArchive,
   onShare,
   onBack,
   onViewModeChange,
@@ -121,7 +123,8 @@ export function DetailSpreadView({
 
       <DetailBottomCTA
         saved={saved}
-        onToggleSave={onToggleSave}
+        onSave={onToggleSave}
+        onOpenArchive={onOpenArchive}
         onShare={onShare}
         className="fixed inset-x-0 bottom-0 bg-real-white pb-[max(24px,env(safe-area-inset-bottom))]"
       />

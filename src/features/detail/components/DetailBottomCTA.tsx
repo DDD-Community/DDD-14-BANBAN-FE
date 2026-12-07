@@ -4,20 +4,29 @@ import { Icon } from '@/shared/ui/icon/Icon'
 
 interface DetailBottomCTAProps {
   saved: boolean
-  onToggleSave: () => void
+  /** 아직 저장하지 않았을 때 누르면 저장한다. */
+  onSave: () => void
+  /** 저장한 뒤에는 버튼이 '보관함에서 보기'로 바뀌고, 누르면 보관함으로 이동한다. */
+  onOpenArchive: () => void
   onShare: () => void
   className?: string
 }
 
 /**
  * 피그마 BottomCTA — 상세 화면 하단 고정 버튼. 저장(넓게) + 공유(정사각형).
- * TODO(디자인 확인): 이미 저장한 상태의 문구가 시안에 없어 '보관함에서 빼기'로 임시 지정.
+ * 저장 전 '보관함에 저장' → 저장 후 '보관함에서 보기'(보관함으로 이동). 저장 해제는 헤더 북마크에서 한다.
  */
-export function DetailBottomCTA({ saved, onToggleSave, onShare, className }: DetailBottomCTAProps) {
+export function DetailBottomCTA({
+  saved,
+  onSave,
+  onOpenArchive,
+  onShare,
+  className,
+}: DetailBottomCTAProps) {
   return (
     <div className={cn('flex gap-2.5 px-5 pt-3 pb-6', className)}>
-      <Button variant="black" className="flex-1" aria-pressed={saved} onClick={onToggleSave}>
-        {saved ? '보관함에서 빼기' : '보관함에 저장'}
+      <Button variant="black" className="flex-1" onClick={saved ? onOpenArchive : onSave}>
+        {saved ? '보관함에서 보기' : '보관함에 저장'}
       </Button>
       <Button
         variant="black"

@@ -9,7 +9,7 @@ interface KeywordRowProps extends ComponentProps<'li'> {
 /**
  * 피그마 Home > KeywordRow — 실시간 키워드 순위 한 줄.
  * <ol> 안에 넣어 쓴다.
- * TODO(디자인 확인): 피그마 설명에 순위 변동(▲n / ▼n / NEW / –)이 있지만 시안에 아직 없어서 넣지 않았다.
+ * 순위 변동(▲n / ▼n / NEW) 표시는 하지 않는다 — 최신 시안은 왼쪽 순위만 보여 준다(디자인 확인 완료).
  */
 export function KeywordRow({ rank, keyword, className, ...props }: KeywordRowProps) {
   return (

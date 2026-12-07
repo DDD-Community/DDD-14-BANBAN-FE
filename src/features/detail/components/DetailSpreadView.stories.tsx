@@ -16,6 +16,7 @@ const meta = {
     idea: devAiIdea,
     saved: false,
     onToggleSave: fn(),
+    onOpenArchive: fn(),
     onShare: fn(),
     onBack: fn(),
     onViewModeChange: fn(),

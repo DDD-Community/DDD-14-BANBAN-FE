@@ -15,7 +15,7 @@ interface DetailHeaderProps {
 /**
  * 피그마 Header=상세 — 상세 화면 이미지 위에 올라가는 헤더.
  * 왼쪽 뒤로 가기, 가운데 보기 방식 토글, 오른쪽 저장·공유.
- * TODO(디자인 확인): 저장된 상태 아이콘이 시안에 없어 아이콘 세트의 'Bookmark fill'(라임)로 바꿔 보여 준다.
+ * 저장된 상태는 홈과 같은 'Bookmark fill'(라임) 아이콘으로 보여 준다(디자인 확인 완료).
  */
 export function DetailHeader({
   viewMode,

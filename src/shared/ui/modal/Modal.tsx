@@ -35,7 +35,7 @@ export function ModalContent({
 }: ModalContentProps) {
   return (
     <Dialog.Portal>
-      {/* TODO(디자인 확인): 딤 배경 색은 피그마에 없어 검정 50%로 임시 지정 */}
+      {/* 딤 배경: 검정 50%(디자인 확인 완료) */}
       <Dialog.Overlay className="fixed inset-0 z-50 bg-real-black/50" />
       <Dialog.Content
         className={cn(

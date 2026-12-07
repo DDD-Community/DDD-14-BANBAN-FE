@@ -130,5 +130,7 @@ export const BottomCTA: StoryObj<{ saved: boolean }> = {
       </div>
     ),
   ],
-  render: ({ saved }) => <DetailBottomCTA saved={saved} onToggleSave={fn()} onShare={fn()} />,
+  render: ({ saved }) => (
+    <DetailBottomCTA saved={saved} onSave={fn()} onOpenArchive={fn()} onShare={fn()} />
+  ),
 }
