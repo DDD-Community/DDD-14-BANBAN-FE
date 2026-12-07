@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import { useEffect, type ComponentProps, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '../button/Button'
@@ -112,6 +112,32 @@ export function ConfirmModal({
           </ModalClose>
         </ModalActions>
       </ModalContent>
+    </Modal>
+  )
+}
+
+interface NoticeModalProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: ReactNode
+  /** 저절로 닫히기까지의 시간(ms). 피그마 메모 기준 3초 */
+  duration?: number
+}
+
+/**
+ * 버튼 없이 문구만 잠깐 보여 주고 저절로 닫히는 창 (예: 보관함 '삭제되었습니다.').
+ * 모양은 Modal과 같고 제목만 있다. 바깥을 누르거나 Esc로 먼저 닫을 수도 있다.
+ */
+export function NoticeModal({ open, onOpenChange, title, duration = 3000 }: NoticeModalProps) {
+  useEffect(() => {
+    if (!open) return
+    const timer = setTimeout(() => onOpenChange(false), duration)
+    return () => clearTimeout(timer)
+  }, [open, duration, onOpenChange])
+
+  return (
+    <Modal open={open} onOpenChange={onOpenChange}>
+      <ModalContent title={title} />
     </Modal>
   )
 }

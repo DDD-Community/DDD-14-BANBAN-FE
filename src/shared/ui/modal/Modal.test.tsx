@@ -1,8 +1,16 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/shared/test/render'
 import { Button } from '../button/Button'
-import { ConfirmModal, Modal, ModalActions, ModalClose, ModalContent, ModalTrigger } from './Modal'
+import {
+  ConfirmModal,
+  Modal,
+  ModalActions,
+  ModalClose,
+  ModalContent,
+  ModalTrigger,
+  NoticeModal,
+} from './Modal'
 
 function DeleteModal({ onConfirm }: { onConfirm: () => void }) {
   return (
@@ -70,5 +78,20 @@ describe('ConfirmModal', () => {
 
     expect(onConfirm).toHaveBeenCalledOnce()
     expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('NoticeModal', () => {
+  it('문구를 보여 주고 정한 시간이 지나면 닫힌다', () => {
+    vi.useFakeTimers()
+    const onOpenChange = vi.fn()
+    renderWithProviders(<NoticeModal open onOpenChange={onOpenChange} title="삭제되었습니다." />)
+
+    expect(screen.getByRole('dialog', { name: '삭제되었습니다.' })).toBeInTheDocument()
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    vi.useRealTimers()
   })
 })
