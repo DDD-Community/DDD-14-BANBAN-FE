@@ -5,9 +5,9 @@ import {
   useToggleSaveIdea,
   type IdeaCard,
 } from '@/features/cardnews'
-import { Button } from '@/shared/ui/button/Button'
 import { Header, HeaderTextButton } from '@/shared/ui/header/Header'
 import { IconButton } from '@/shared/ui/icon-button/IconButton'
+import { LoadError } from '@/shared/ui/load-error/LoadError'
 import { keywordRankingsQueryOptions } from '../queries'
 import { IdeaDeck } from './IdeaDeck'
 import { KeywordSection, KeywordSectionSkeleton } from './KeywordSection'
@@ -69,21 +69,6 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
           <KeywordSectionSkeleton />
         )}
       </main>
-    </div>
-  )
-}
-
-/**
- * 받기 실패 안내와 다시 시도 버튼.
- * TODO(디자인 확인): 실패 상태 시안이 없어 문구와 배치는 임시다.
- */
-export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div role="alert" className="flex flex-col items-center gap-3 py-10">
-      <p className="text-body-2 text-fg-tertiary">{message}</p>
-      <Button variant="outline" size="medium" fullWidth={false} onClick={onRetry}>
-        다시 시도
-      </Button>
     </div>
   )
 }
