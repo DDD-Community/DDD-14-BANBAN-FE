@@ -20,7 +20,7 @@ function withoutTanstackStart(plugins: PluginOption[] = []): PluginOption[] {
 
 const config: StorybookConfig = {
   stories: ['./*.mdx', '../src/**/*.mdx', '../src/**/*.stories.@(ts|tsx)'],
-  addons: ['@storybook/addon-docs', '@storybook/addon-a11y'],
+  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-mcp'],
   framework: '@storybook/react-vite',
   viteFinal: (viteConfig) => ({
     ...viteConfig,

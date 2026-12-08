@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { renderWithProviders } from './render'
+import { createTestQueryClient, renderWithProviders } from './render'
 
 function Greeting() {
   const { data, isPending, isError } = useQuery({
@@ -53,5 +53,14 @@ describe('renderWithProviders', () => {
     await user.click(screen.getByRole('button', { name: '0번 눌림' }))
 
     expect(screen.getByRole('button', { name: '1번 눌림' })).toBeInTheDocument()
+  })
+
+  it('미리 데이터를 넣어 둔 QueryClient를 넘기면 요청 없이 바로 보여준다', () => {
+    const queryClient = createTestQueryClient()
+    queryClient.setQueryData(['greeting'], '미리 넣은 인사')
+
+    renderWithProviders(<Greeting />, { queryClient })
+
+    expect(screen.getByText('미리 넣은 인사')).toBeInTheDocument()
   })
 })
