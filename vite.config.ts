@@ -32,7 +32,11 @@ export default defineConfig(({ mode }) => {
               // 셸을 기본 경로('/')에 두면 랜딩 페이지가 프리렌더에서 빠지므로 전용 경로를 쓴다
               spa: { enabled: true, maskPath: '/spa-shell' },
               prerender: { enabled: true, crawlLinks: true },
-              pages: [{ path: '/' }],
+              pages: [
+                { path: '/' },
+                // 로그인 뒤 화면은 프리렌더하지 않는다. 호스팅에서 _shell.html 로 대체된다
+                { path: '/home', prerender: { enabled: false } },
+              ],
             },
       ),
       react(),

@@ -1,0 +1,54 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { describe, expect, it, vi } from 'vitest'
+import { createTestQueryClient } from '@/shared/test/render'
+import * as api from './api'
+import { devAiCardNews } from './fixtures/cardNews'
+import { useToggleSaveIdea } from './mutations'
+import { ideaKeys } from './queries'
+
+const today: api.TodayIdeas = {
+  date: '2026-11-24',
+  interest: 'dev-ai',
+  nextIdeaAt: '2026-11-25T00:00:00+09:00',
+  ideas: [{ ...devAiCardNews, saved: false }],
+}
+
+function setup() {
+  const queryClient = createTestQueryClient()
+  queryClient.setQueryData(ideaKeys.today(), today)
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  )
+  const { result } = renderHook(() => useToggleSaveIdea(), { wrapper })
+  const savedOf = () => queryClient.getQueryData<api.TodayIdeas>(ideaKeys.today())?.ideas[0]?.saved
+  return { result, savedOf }
+}
+
+describe('useToggleSaveIdea', () => {
+  it('요청이 끝나기 전에 홈 카드의 저장 상태를 먼저 바꾼다', async () => {
+    let finish = () => {}
+    vi.spyOn(api, 'saveIdea').mockImplementation(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    )
+    vi.spyOn(api, 'fetchTodayIdeas').mockResolvedValue(today)
+    const { result, savedOf } = setup()
+
+    act(() => result.current.mutate({ id: devAiCardNews.id, saved: true }))
+
+    await waitFor(() => expect(savedOf()).toBe(true))
+    act(() => finish())
+  })
+
+  it('저장 요청이 실패하면 원래 상태로 되돌린다', async () => {
+    vi.spyOn(api, 'saveIdea').mockRejectedValue(new Error('network'))
+    vi.spyOn(api, 'fetchTodayIdeas').mockResolvedValue(today)
+    const { result, savedOf } = setup()
+
+    act(() => result.current.mutate({ id: devAiCardNews.id, saved: true }))
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(savedOf()).toBe(false)
+  })
+})
