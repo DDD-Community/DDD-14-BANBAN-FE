@@ -20,9 +20,8 @@ export interface TodayIdeas {
 }
 
 /*
- * TODO(API 연결): 백엔드 명세가 나오면 아래 임시 구현을 실제 요청으로 바꾼다.
- * 지금은 화면 흐름(홈 → 카드뉴스 → 저장 → 보관함)을 먼저 맞추려고 예시 데이터와
- * 메모리 저장소로 응답을 흉내 낸다. 새로고침하면 저장 목록이 비워진다.
+ * TODO(API 연결): 백엔드 명세가 나오면 아래를 실제 요청으로 바꾼다.
+ * 지금은 예시 데이터와 메모리에 둔 저장 목록을 돌려준다. 새로고침하면 저장 목록이 비워진다.
  */
 const todayCards = [devAiCardNews, foodCardNews, sportsCardNews]
 const savedIds: string[] = []

@@ -23,6 +23,8 @@ export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenPr
   const deleteIdeas = useDeleteSavedIdeas()
   const [editing, setEditing] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  // 확인 창이 사라지는 동안에도 열 때의 개수를 보여 주려고 따로 둔다
+  const [deleteCount, setDeleteCount] = useState(0)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [noticeOpen, setNoticeOpen] = useState(false)
 
@@ -85,7 +87,10 @@ export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenPr
           <Button
             variant="outline"
             disabled={selectedIds.length === 0}
-            onClick={() => setConfirmOpen(true)}
+            onClick={() => {
+              setDeleteCount(selectedIds.length)
+              setConfirmOpen(true)
+            }}
           >
             {selectedIds.length}개 삭제
           </Button>
@@ -94,7 +99,7 @@ export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenPr
       <ConfirmModal
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`아이디어 ${selectedIds.length}개를 삭제할까요?`}
+        title={`아이디어 ${deleteCount}개를 삭제할까요?`}
         description="삭제하면 복구할 수 없어요."
         onConfirm={remove}
       />
