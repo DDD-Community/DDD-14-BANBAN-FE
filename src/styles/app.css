@@ -1,0 +1,200 @@
+@import 'tailwindcss';
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+/* 카드뉴스(연예·쇼핑 테마) 전용 글꼴 — 글꼴 파일은 실제로 쓰는 글자가 화면에 나올 때만 내려받는다 */
+@import '@fontsource/nanum-myeongjo/700.css';
+@import '@fontsource/nanum-myeongjo/800.css';
+
+@font-face {
+  font-family: 'SUIT';
+  font-weight: 500;
+  font-display: swap;
+  src: url('../../node_modules/@sun-typeface/suit/fonts/static/woff2/SUIT-Medium.woff2')
+    format('woff2');
+}
+
+/* Gmarket Sans(G마켓, 무료·웹 임베딩 허용)·Paperlogy(OFL) — 눈누 배포본을 받아 src/styles/fonts 에 둔다 */
+@font-face {
+  font-family: 'GmarketSans';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/GmarketSansBold.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Paperlogy';
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/Paperlogy-5Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Paperlogy';
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/Paperlogy-6SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Paperlogy';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/Paperlogy-7Bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Paperlogy';
+  font-weight: 800;
+  font-display: swap;
+  src: url('./fonts/Paperlogy-8ExtraBold.woff2') format('woff2');
+}
+
+/*
+ * 손글씨·제목 글꼴 — 출처와 라이선스는 src/styles/fonts/LICENSES.md.
+ * 온글잎·잘난체는 파일 수정/개작이 금지라 공식 배포 파일을 그대로 둔다(woff2 변환·서브셋 금지).
+ */
+@font-face {
+  font-family: 'Ownglyph BERRY RW';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/Ownglyph_BERRY_RW-Rg.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Ownglyph Jeong Jiwoo';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/Ownglyph_Jeong_Jiwoo-Rg.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Jalnan 2';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/Jalnan2.otf') format('opentype');
+}
+
+/*
+ * 디자인 토큰 — 피그마 '뜰각' 디자인 시스템 섹션 기준.
+ *
+ * 디자인에 없는 색을 실수로 쓰지 않도록 Tailwind 기본 색은 모두 지우고 피그마 색만 둔다.
+ * 피그마 변수 이름과 코드 클래스 대응:
+ *   gray/50~900      → gray-50~900        (bg-gray-100, text-gray-400 …)
+ *   primary/lime     → lime               (bg-lime)
+ *   base/white       → white   (#FAFAFA)  base/real white → real-white (#FFFFFF)
+ *   base/black       → black   (#0A0B0A)  base/real black → real-black (#000000)
+ *   text/primary 등  → fg-primary 등      (text-fg-primary)
+ *   border/default   → line-default       (border-line-default)
+ */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f5f5f5;
+  --color-gray-200: #e5e5e5;
+  --color-gray-300: #d4d4d4;
+  --color-gray-400: #a3a3a3;
+  --color-gray-500: #737373;
+  --color-gray-600: #525252;
+  --color-gray-700: #404040;
+  --color-gray-800: #262626;
+  --color-gray-900: #171717;
+
+  --color-lime: #d1ff5f;
+  --color-white: #fafafa;
+  --color-real-white: #ffffff;
+  --color-black: #0a0b0a;
+  --color-real-black: #000000;
+  --color-red: #ff383c;
+  --color-kakao: #fee502;
+  --color-naver: #03c75a;
+
+  --color-fg-primary: #171717;
+  --color-fg-secondary: #404040;
+  --color-fg-tertiary: #737373;
+  --color-fg-disabled: #d4d4d4;
+  --color-fg-white: #fafafa;
+  --color-line-default: #f5f5f5;
+
+  /* 카테고리 대표색 — 인사이트 카드·상세 상단 배경 */
+  --color-theme-dev-ai: #8670ff;
+  --color-theme-sports: #70a0ff;
+  --color-theme-food: #ffb070;
+  --color-theme-entertainment: #ff7073;
+
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --font-gmarket: 'GmarketSans', 'Gmarket Sans', 'Pretendard Variable', Pretendard, sans-serif;
+  --font-paperlogy: 'Paperlogy', 'Pretendard Variable', Pretendard, sans-serif;
+  --font-myeongjo: 'Nanum Myeongjo', serif;
+  --font-suit: 'SUIT', 'Pretendard Variable', Pretendard, sans-serif;
+  --font-berry: 'Ownglyph BERRY RW', 'Pretendard Variable', Pretendard, sans-serif;
+  --font-jiwoo: 'Ownglyph Jeong Jiwoo', 'Pretendard Variable', Pretendard, sans-serif;
+  --font-jalnan: 'Jalnan 2', 'Pretendard Variable', Pretendard, sans-serif;
+
+  /*
+   * 타이포그래피 — text-<이름> 하나로 크기·행간·자간·굵기를 함께 적용한다.
+   * 자간은 피그마 텍스트 스타일이 실제로 렌더하는 값을 따랐다(퍼센트 단위는 em으로 옮김).
+   * body-1 자간은 타이포 표 값 -0.25px로 통일한다(일부 화면의 -0.25%는 디자인 확인 후 표 값으로 정리).
+   */
+  --text-*: initial;
+  --text-big: 32px;
+  --text-big--line-height: 38px;
+  --text-big--letter-spacing: 1px;
+  --text-big--font-weight: 700;
+  --text-head-1: 24px;
+  --text-head-1--line-height: 28px;
+  --text-head-1--letter-spacing: 1px;
+  --text-head-1--font-weight: 600;
+  --text-head-2: 20px;
+  --text-head-2--line-height: 24px;
+  --text-head-2--letter-spacing: -0.005em;
+  --text-head-2--font-weight: 600;
+  --text-head-2-b: 20px;
+  --text-head-2-b--line-height: 24px;
+  --text-head-2-b--letter-spacing: -0.005em;
+  --text-head-2-b--font-weight: 700;
+  --text-head-3: 16px;
+  --text-head-3--line-height: 20px;
+  --text-head-3--letter-spacing: -0.01em;
+  --text-head-3--font-weight: 600;
+  --text-body-1: 16px;
+  --text-body-1--line-height: 24px;
+  --text-body-1--letter-spacing: -0.25px;
+  --text-body-1--font-weight: 500;
+  --text-body-2: 14px;
+  --text-body-2--line-height: 20px;
+  --text-body-2--letter-spacing: -0.25px;
+  --text-body-2--font-weight: 500;
+  --text-body-2-b: 14px;
+  --text-body-2-b--line-height: 20px;
+  --text-body-2-b--letter-spacing: -0.5px;
+  --text-body-2-b--font-weight: 700;
+  --text-body-3: 12px;
+  --text-body-3--line-height: 16px;
+  --text-body-3--letter-spacing: 0;
+  --text-body-3--font-weight: 500;
+  --text-button: 16px;
+  --text-button--line-height: 20px;
+  --text-button--letter-spacing: -0.002em;
+  --text-button--font-weight: 700;
+  --text-chips: 12px;
+  --text-chips--line-height: 16px;
+  --text-chips--letter-spacing: -0.005em;
+  --text-chips--font-weight: 700;
+  --text-caption: 10px;
+  --text-caption--line-height: 12px;
+  --text-caption--letter-spacing: 2px;
+  --text-caption--font-weight: 500;
+
+  /* 피그마 Drop Shadow/2 */
+  --shadow-drop-2: 0 2px 4px 0 rgb(39 39 39 / 0.1);
+}
+
+@layer base {
+  body {
+    @apply font-sans text-fg-primary antialiased;
+  }
+}
