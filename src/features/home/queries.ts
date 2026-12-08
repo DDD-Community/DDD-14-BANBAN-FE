@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { fetchKeywordRankings } from './api'
 
-export const keywordKeys = {
+const keywordKeys = {
   rankings: () => ['keywords', 'rankings'] as const,
 }
 

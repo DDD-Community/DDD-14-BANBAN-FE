@@ -58,16 +58,6 @@ export async function fetchTodayIdeas(): Promise<TodayIdeas> {
   }
 }
 
-/** 보관함 목록. 최근에 저장한 것부터 */
-export async function fetchSavedIdeas(): Promise<IdeaCard[]> {
-  await wait()
-  return [...savedIds]
-    .reverse()
-    .map((id) => todayCards.find((card) => card.id === id))
-    .filter((card) => card !== undefined)
-    .map(withSaved)
-}
-
 export async function saveIdea(id: string): Promise<void> {
   await wait()
   if (!savedIds.includes(id)) savedIds.push(id)
