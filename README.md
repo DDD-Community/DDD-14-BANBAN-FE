@@ -43,9 +43,11 @@ pnpm dev
 | `pnpm lint:fix`     | 자동 수정 가능한 ESLint 오류 수정                      |
 | `pnpm test:imports` | import 의존성 규칙의 허용·차단 회귀 테스트             |
 | `pnpm test:msw`     | Mock API의 성공·실패 상태와 JSON 응답 검사             |
+| `pnpm check:cycles` | 모듈·기능 사이의 런타임 순환 참조 검사                 |
+| `pnpm check:unused` | Knip으로 미사용 파일·export·의존성 검사                |
 | `pnpm format`       | Prettier 포맷 적용                                     |
 | `pnpm format:check` | 포맷 검사                                              |
-| `pnpm check`        | 타입·ESLint·포맷 전체 검사                             |
+| `pnpm check`        | 타입·ESLint·순환 참조·포맷 전체 검사                   |
 | `pnpm cap:sync`     | 앱 빌드 후 iOS·Android 프로젝트에 반영                 |
 | `pnpm cap:ios`      | 동기화 후 Xcode 열기                                   |
 | `pnpm cap:android`  | 동기화 후 Android Studio 열기                          |
@@ -87,17 +89,22 @@ src/
 - ESLint 설정은 `eslint.config.mjs`, 포맷 설정은 `.prettierrc.json`에서 관리합니다.
 - ESLint는 타입 기반 검사와 React Hooks·접근성·TanStack Query 권장 규칙을 적용합니다.
 - import 의존성도 검사합니다. `shared → features/routes/앱 초기화 코드`, `features → routes/앱 초기화 코드`는 금지하고, 다른 feature는 기능 루트의 `index.ts(x)`·`public.ts(x)`를 통해서만 참조합니다. `src` 아래에서 routes·features·shared·styles에 속하지 않는 코드는 앱 초기화 계층으로 분류합니다. alias와 상대 경로, 타입 import·재내보내기·문자열 리터럴 동적 import에 적용합니다.
-- 순환 의존과 공개 인터페이스의 설계 적절성은 코드 리뷰로 확인합니다.
+- dependency-cruiser는 `src`의 모듈과 `features/<기능>` 폴더 사이의 런타임 순환 참조를 검사합니다. 공개 인터페이스에 어떤 코드를 노출할지는 리뷰에서 확인합니다.
 - Prettier는 세미콜론 없이 작은따옴표, 들여쓰기 2칸, 줄 길이 100을 사용합니다.
 - 자동 생성 라우트, 빌드 결과, iOS·Android 프로젝트는 검사와 포맷에서 제외합니다.
 - 변경 후 `pnpm check`로 확인합니다.
+
+## AI 개발 도구
+
+- **TanStack Intent** — `pnpm intent list`로 설치된 TanStack 패키지의 공식 스킬을 찾습니다. loader와 Query를 함께 다루는 작업에서는 `pnpm intent load @tanstack/react-router#compositions/router-query`를 실행합니다.
+- **Chrome DevTools MCP** — Chrome이 설치된 환경에서 Codex로 이 저장소를 신뢰하고 열면 프로젝트의 `chrome-devtools` 설정을 사용할 수 있습니다. 웹 성능을 측정할 때는 `pnpm build` 후 `pnpm preview`를 실행하고, Codex에 “미리보기 URL을 열어 새로고침 트레이스를 기록하고 LCP에 가장 오래 걸린 구간을 알려줘”라고 요청합니다. 별도의 임시 Chrome 프로필을 사용합니다. [프로젝트 MCP 설정](./.codex/config.toml)
 
 ## CI
 
 PR을 열거나 갱신할 때, 또는 `main`에 푸시할 때 GitHub Actions의 `verify` 작업이 실행됩니다. 검사에 실패하면 해당 실행의 단계별 로그에서 원인을 확인할 수 있습니다. [워크플로 설정](./.github/workflows/ci.yml)
 
 1. `.nvmrc`의 Node.js와 `package.json`의 pnpm 버전으로 `pnpm install --frozen-lockfile`을 실행합니다.
-2. `pnpm check`로 타입·ESLint·포맷을 검사한 뒤, `pnpm test:imports`와 `pnpm test:msw`로 import 규칙과 Mock API 응답을 검증합니다.
+2. `pnpm check`로 타입·ESLint·순환 참조·포맷을 검사합니다. 이어서 `pnpm check:unused`로 미사용 파일·export·의존성을 검사한 뒤 `pnpm test:imports`와 `pnpm test:msw`를 실행합니다.
 3. `pnpm build` 직후 웹의 `dist/client/index.html`과 `dist/client/_shell.html`이 생성됐는지 확인합니다.
 4. 같은 `dist`를 쓰는 `pnpm build:app`을 이어서 실행하고, 앱의 `index.html`이 생성되고 웹 전용 `_shell.html`이 남지 않았는지 확인합니다.
 
