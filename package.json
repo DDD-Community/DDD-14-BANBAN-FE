@@ -30,7 +30,8 @@
     "check": "pnpm typecheck && pnpm lint && pnpm check:cycles && pnpm format:check",
     "cap:sync": "pnpm build:app && cap sync",
     "cap:ios": "pnpm cap:sync && cap open ios",
-    "cap:android": "pnpm cap:sync && cap open android"
+    "cap:android": "pnpm cap:sync && cap open android",
+    "ios:testflight": "bash scripts/ios-testflight.sh"
   },
   "dependencies": {
     "@capacitor/core": "8.6.2",
