@@ -5,7 +5,12 @@ import { devAiCardNews } from '../fixtures/cardNews'
 import { CardNewsViewer } from './CardNewsViewer'
 
 function setup(saved = false) {
-  const handlers = { onClose: vi.fn(), onToggleSave: vi.fn(), onOpenArchive: vi.fn() }
+  const handlers = {
+    onClose: vi.fn(),
+    onToggleSave: vi.fn(),
+    onOpenArchive: vi.fn(),
+    onViewModeChange: vi.fn(),
+  }
   const utils = renderWithProviders(
     <CardNewsViewer idea={{ ...devAiCardNews, saved }} {...handlers} />,
   )
@@ -67,5 +72,14 @@ describe('CardNewsViewer', () => {
 
     expect(onToggleSave).toHaveBeenCalledWith(false)
     expect(await screen.findByText('보관함에서 삭제했어요')).toBeInTheDocument()
+  })
+
+  it('헤더에서 펼쳐보기를 누르면 보기 방식을 바꾼다', async () => {
+    const { user, onViewModeChange } = setup()
+    expect(screen.getByRole('radio', { name: '넘겨보기' })).toHaveAttribute('aria-checked', 'true')
+
+    await user.click(screen.getByRole('radio', { name: '펼쳐보기' }))
+
+    expect(onViewModeChange).toHaveBeenCalledWith('spread')
   })
 })
