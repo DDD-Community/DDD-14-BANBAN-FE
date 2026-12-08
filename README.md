@@ -31,33 +31,34 @@ pnpm dev
 
 ## 스크립트
 
-| 명령                   | 설명                                                   |
-| ---------------------- | ------------------------------------------------------ |
-| `pnpm dev`             | 개발 서버                                              |
-| `pnpm dev:mock`        | 브라우저에서 MSW를 활성화한 개발 서버                  |
-| `pnpm build`           | 웹 빌드 (공개 페이지 프리렌더 포함)                    |
-| `pnpm build:app`       | 앱용 SPA 셸 빌드                                       |
-| `pnpm preview`         | 웹 빌드 결과 미리보기                                  |
-| `pnpm typecheck`       | 타입 검사                                              |
-| `pnpm lint`            | TypeScript·React Hooks·접근성·TanStack Query 규칙 검사 |
-| `pnpm lint:fix`        | 자동 수정 가능한 ESLint 오류 수정                      |
-| `pnpm test`            | 단위·컴포넌트 테스트 (Vitest)                          |
-| `pnpm test:watch`      | 파일 저장할 때마다 테스트 다시 실행                    |
-| `pnpm test:coverage`   | `features/**/lib` 커버리지 측정                        |
-| `pnpm test:e2e`        | 웹 빌드 후 E2E 테스트 (Playwright)                     |
-| `pnpm test:e2e:ui`     | E2E를 브라우저 UI로 보면서 실행                        |
-| `pnpm test:imports`    | import 의존성 규칙의 허용·차단 회귀 테스트             |
-| `pnpm test:msw`        | Mock API의 성공·실패 상태와 JSON 응답 검사             |
-| `pnpm check:cycles`    | 모듈·기능 사이의 런타임 순환 참조 검사                 |
-| `pnpm check:unused`    | Knip으로 미사용 파일·export·의존성 검사                |
-| `pnpm storybook`       | 공통 컴포넌트 Storybook (http://localhost:6006)        |
-| `pnpm build-storybook` | Storybook 정적 빌드 (`storybook-static/`)              |
-| `pnpm format`          | Prettier 포맷 적용                                     |
-| `pnpm format:check`    | 포맷 검사                                              |
-| `pnpm check`           | 타입·ESLint·순환 참조·포맷 전체 검사                   |
-| `pnpm cap:sync`        | 앱 빌드 후 iOS·Android 프로젝트에 반영                 |
-| `pnpm cap:ios`         | 동기화 후 Xcode 열기                                   |
-| `pnpm cap:android`     | 동기화 후 Android Studio 열기                          |
+| 명령                              | 설명                                                   |
+| --------------------------------- | ------------------------------------------------------ |
+| `pnpm dev`                        | 개발 서버                                              |
+| `pnpm dev:mock`                   | 브라우저에서 MSW를 활성화한 개발 서버                  |
+| `pnpm build`                      | 웹 빌드 (공개 페이지 프리렌더 포함)                    |
+| `pnpm build:app`                  | 앱용 SPA 셸 빌드                                       |
+| `pnpm preview`                    | 웹 빌드 결과 미리보기                                  |
+| `pnpm typecheck`                  | 타입 검사                                              |
+| `pnpm lint`                       | TypeScript·React Hooks·접근성·TanStack Query 규칙 검사 |
+| `pnpm lint:fix`                   | 자동 수정 가능한 ESLint 오류 수정                      |
+| `pnpm test`                       | 단위·컴포넌트 테스트 (Vitest)                          |
+| `pnpm test:watch`                 | 파일 저장할 때마다 테스트 다시 실행                    |
+| `pnpm test:coverage`              | `features/**/lib` 커버리지 측정                        |
+| `pnpm test:e2e`                   | 웹 빌드 후 E2E 테스트 (Playwright)                     |
+| `pnpm test:e2e:ui`                | E2E를 브라우저 UI로 보면서 실행                        |
+| `pnpm test:imports`               | import 의존성 규칙의 허용·차단 회귀 테스트             |
+| `pnpm test:msw`                   | Mock API의 성공·실패 상태와 JSON 응답 검사             |
+| `pnpm check:cycles`               | 모듈·기능 사이의 런타임 순환 참조 검사                 |
+| `pnpm check:unused`               | Knip으로 미사용 파일·export·의존성 검사                |
+| `pnpm storybook`                  | 공통 컴포넌트 Storybook (http://localhost:6006)        |
+| `pnpm build-storybook`            | Storybook 정적 빌드 (`storybook-static/`)              |
+| `pnpm format`                     | Prettier 포맷 적용                                     |
+| `pnpm format:check`               | 포맷 검사                                              |
+| `pnpm check`                      | 타입·ESLint·순환 참조·포맷 전체 검사                   |
+| `pnpm cap:sync`                   | 앱 빌드 후 iOS·Android 프로젝트에 반영                 |
+| `pnpm cap:ios`                    | 동기화 후 Xcode 열기                                   |
+| `pnpm cap:android`                | 동기화 후 Android Studio 열기                          |
+| `pnpm ios:testflight <빌드 번호>` | iOS 앱을 아카이브해서 TestFlight에 업로드              |
 
 ## Mock API 개발
 
@@ -100,6 +101,20 @@ src/
 - Prettier는 세미콜론 없이 작은따옴표, 들여쓰기 2칸, 줄 길이 100을 사용합니다.
 - 자동 생성 라우트, 빌드 결과, iOS·Android 프로젝트는 검사와 포맷에서 제외합니다.
 - 변경 후 `pnpm check`로 확인합니다.
+
+## iOS TestFlight 배포
+
+맥에서 실행합니다. Xcode > Settings > Accounts에 팀 Apple 계정이 로그인되어 있어야 합니다.
+
+```bash
+pnpm ios:testflight 2   # 2 = 이번 빌드 번호
+```
+
+- 웹 앱을 `pnpm build:app`으로 빌드하고 `cap sync ios`로 복사한 뒤, Release로 아카이브해서 App Store Connect에 바로 올립니다.
+- 빌드 번호는 같은 버전(`MARKETING_VERSION`) 안에서 올릴 때마다 1씩 늘립니다. 마지막 번호는 App Store Connect > TestFlight에서 확인합니다.
+- 서명은 Xcode 자동 서명을 사용합니다. 팀 ID는 `ios/App/App.xcodeproj`와 `ios/ExportOptions.plist`에 있습니다.
+- 앱은 표준 HTTPS 외의 암호화를 쓰지 않으므로 `Info.plist`에 `ITSAppUsesNonExemptEncryption = false`를 두어, 업로드할 때마다 수출 규정 질문에 답하지 않아도 되게 했습니다. 자체 암호화 기능을 넣으면 이 값을 다시 확인해야 합니다.
+- 업로드 후 처리가 끝나면 TestFlight에서 테스터 그룹에 빌드를 추가합니다.
 
 ## AI 개발 도구
 
