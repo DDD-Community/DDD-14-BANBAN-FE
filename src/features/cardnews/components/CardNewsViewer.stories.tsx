@@ -46,6 +46,7 @@ const meta = {
         idea={{ ...samples[category], saved }}
         onClose={fn()}
         onOpenArchive={fn()}
+        onViewModeChange={fn()}
         onToggleSave={setSaved}
       />
     )
