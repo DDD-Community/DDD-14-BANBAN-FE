@@ -6,13 +6,20 @@ export const sessionOptions = queryOptions({
   queryFn: getSession,
   retry: false,
 })
-export function useAccountMutation<T>(mutationFn: (input: T) => Promise<Session>) {
+export function useAccountMutation<T>(
+  mutationFn: (input: T) => Promise<Session>,
+  beforeSessionChange?: () => void | Promise<void>,
+) {
   const client = useQueryClient()
   return useMutation({
     mutationFn,
     onSuccess: async (session) => {
       await client.cancelQueries({ queryKey: sessionOptions.queryKey })
-      client.setQueryData(sessionOptions.queryKey, session)
+      try {
+        await beforeSessionChange?.()
+      } finally {
+        client.setQueryData(sessionOptions.queryKey, session)
+      }
     },
   })
 }

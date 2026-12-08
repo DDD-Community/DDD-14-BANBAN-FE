@@ -2,18 +2,12 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/shared/ui/button/Button'
 import { Header } from '@/shared/ui/header/Header'
 import { Icon } from '@/shared/ui/icon/Icon'
-import {
-  ConfirmModal,
-  Modal,
-  ModalActions,
-  ModalClose,
-  ModalContent,
-} from '@/shared/ui/modal/Modal'
+import { ConfirmModal } from '@/shared/ui/modal/Modal'
 import { AccountLayout, FormFooter } from './AccountLayout'
 import { TopicField, PurposeField } from './PreferenceFields'
 import { TimePicker } from './TimePicker'
 import { topics, purposes, displayHour, type Preferences } from './model'
-import { endSession, savePreferences } from './api'
+import { signOut, savePreferences } from './api'
 import { useAccountMutation } from './queries'
 import { InfoDialog, type InfoPage } from './InfoDialog'
 import { changeMessage, nextDeliveryDate, editLabels, type EditField } from './settings-copy'
@@ -101,6 +95,7 @@ export function SettingsScreen({
   edit,
   onEdit,
   onHome,
+  onWithdraw,
   onExit,
   persist = savePreferences,
 }: {
@@ -108,15 +103,15 @@ export function SettingsScreen({
   edit?: EditField
   onEdit: (value?: EditField) => void
   onHome: () => void
+  onWithdraw: () => void
   onExit: () => void
   persist?: typeof savePreferences
 }) {
-  const [action, setAction] = useState<'logout' | 'withdraw' | null>(null)
-  const [agreed, setAgreed] = useState(false)
+  const [logoutOpen, setLogoutOpen] = useState(false)
   const [info, setInfo] = useState<InfoPage | null>(null)
   const [notice, setNotice] = useState('')
   const save = useAccountMutation(persist)
-  const end = useAccountMutation(endSession)
+  const end = useAccountMutation(signOut)
   useEffect(() => {
     if (!notice) return
     const timer = setTimeout(() => setNotice(''), 3000)
@@ -184,17 +179,14 @@ export function SettingsScreen({
         <button
           className="block min-h-11 text-body-1 text-fg-secondary"
           disabled={end.isPending}
-          onClick={() => setAction('logout')}
+          onClick={() => setLogoutOpen(true)}
         >
           로그아웃
         </button>
         <button
           className="block min-h-11 text-body-3 text-fg-tertiary underline"
           disabled={end.isPending}
-          onClick={() => {
-            setAgreed(false)
-            setAction('withdraw')
-          }}
+          onClick={onWithdraw}
         >
           탈퇴하기
         </button>
@@ -220,49 +212,13 @@ export function SettingsScreen({
       )}
       <InfoDialog page={info} onClose={() => setInfo(null)} />
       <ConfirmModal
-        open={action === 'logout'}
-        onOpenChange={(open) => {
-          if (!open) setAction(null)
-        }}
+        open={logoutOpen}
+        onOpenChange={setLogoutOpen}
         title="로그아웃할까요?"
         cancelLabel="취소"
         confirmLabel="로그아웃"
-        onConfirm={() => end.mutate(false, { onSuccess: onExit })}
+        onConfirm={() => end.mutate(undefined, { onSuccess: onExit })}
       />
-      <Modal
-        open={action === 'withdraw'}
-        onOpenChange={(open) => {
-          if (!open) setAction(null)
-        }}
-      >
-        <ModalContent title="탈퇴하기" description="탈퇴하면 저장한 정보가 삭제됩니다.">
-          <label className="flex items-center gap-3 text-body-2-b">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(e) => setAgreed(e.target.checked)}
-              className="size-5 shrink-0 accent-lime"
-            />
-            탈퇴하면 활동 내역이 삭제되며 복구할 수 없다는 점을 확인하고 동의합니다.
-          </label>
-          {end.isError && <p role="alert">{end.error.message}</p>}
-          <ModalActions>
-            <ModalClose asChild>
-              <Button variant="tertiary" size="medium">
-                취소
-              </Button>
-            </ModalClose>
-            <Button
-              variant="black"
-              size="medium"
-              disabled={!agreed || end.isPending}
-              onClick={() => end.mutate(true, { onSuccess: onExit })}
-            >
-              탈퇴하기
-            </Button>
-          </ModalActions>
-        </ModalContent>
-      </Modal>
     </AccountLayout>
   )
 }

@@ -1,4 +1,5 @@
 import type { Account, Preferences, Provider, Session } from './model'
+import type { WithdrawalSurvey } from './withdrawal'
 const base = '/__mock/account'
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!(import.meta.env.DEV && import.meta.env.MODE === 'mock')) {
@@ -21,5 +22,10 @@ export const savePreferences = (preferences: Preferences) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(preferences),
   })
-export const endSession = (withdraw: boolean) =>
-  request<null>(withdraw ? '' : '/session', { method: 'DELETE' })
+export const signOut = () => request<null>('/session', { method: 'DELETE' })
+export const withdrawAccount = (survey: WithdrawalSurvey) =>
+  request<null>('', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(survey),
+  })

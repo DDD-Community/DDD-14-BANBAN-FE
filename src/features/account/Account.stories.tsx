@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { expect, fn } from 'storybook/test'
 import { OnboardingScreen } from './OnboardingScreen'
+import { WithdrawalScreen } from './WithdrawalScreen'
 import { SettingsScreen } from './SettingsScreen'
 import { LoginScreen } from './LoginScreen'
 import type { Preferences } from './model'
@@ -41,11 +42,22 @@ export const Onboarding: Story = {
 function SettingsPreview({ initialEdit }: { initialEdit?: EditField }) {
   const [values, setValues] = useState(preferences)
   const [edit, setEdit] = useState(initialEdit)
+  const [withdraw, setWithdraw] = useState<'notice' | 'survey'>()
+  if (withdraw)
+    return (
+      <WithdrawalScreen
+        step={withdraw}
+        onBack={() => setWithdraw(withdraw === 'survey' ? 'notice' : undefined)}
+        onNext={() => setWithdraw('survey')}
+        onComplete={fn()}
+      />
+    )
   return (
     <SettingsScreen
       preferences={values}
       edit={edit}
       onEdit={setEdit}
+      onWithdraw={() => setWithdraw('notice')}
       onExit={fn()}
       onHome={fn()}
       persist={(next) => {
@@ -78,4 +90,13 @@ export const LogoutDialog: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: '로그아웃' }))
   },
+}
+
+export const WithdrawalNotice: Story = {
+  name: '탈퇴 안내',
+  render: () => <WithdrawalScreen step="notice" onBack={fn()} onNext={fn()} onComplete={fn()} />,
+}
+export const WithdrawalSurvey: Story = {
+  name: '탈퇴 설문',
+  render: () => <WithdrawalScreen step="survey" onBack={fn()} onNext={fn()} onComplete={fn()} />,
 }

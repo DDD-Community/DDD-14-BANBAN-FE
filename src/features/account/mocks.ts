@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw/http'
+import { isWithdrawalSurvey } from './withdrawal'
 import { isPreferences } from './model'
 import type { Account, Preferences, Provider } from './model'
 const sessionKey = 'banban.mock.account.provider'
@@ -45,9 +46,12 @@ export function accountHandlers(origin: string) {
       sessionStorage.removeItem(sessionKey)
       return HttpResponse.json(null)
     }),
-    http.delete(base, () => {
+    http.delete(base, async ({ request }) => {
       const account = current()
       if (!account) return HttpResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })
+      const survey: unknown = await request.json().catch(() => null)
+      if (!isWithdrawalSurvey(survey))
+        return HttpResponse.json({ error: 'INVALID_SURVEY' }, { status: 400 })
       localStorage.removeItem(prefsKey(account.provider))
       sessionStorage.removeItem(sessionKey)
       return HttpResponse.json(null)

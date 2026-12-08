@@ -5,11 +5,31 @@ import { InfoDialog, type InfoPage } from './InfoDialog'
 import { signIn } from './api'
 import { useAccountMutation } from './queries'
 
-export function LoginScreen({ onLogin }: { onLogin: (onboarded: boolean) => void }) {
+export function LoginScreen({
+  onLogin,
+  withdrawn = false,
+}: {
+  onLogin: (onboarded: boolean) => void
+  withdrawn?: boolean
+}) {
   const login = useAccountMutation(signIn)
   const [info, setInfo] = useState<InfoPage | null>(null)
   return (
     <AccountLayout>
+      {withdrawn && (
+        <div
+          role="status"
+          className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+1rem)] mx-auto flex w-fit max-w-full items-center gap-2 rounded-lg bg-gray-900 px-4 py-3 text-body-2 text-real-white"
+        >
+          <span
+            aria-hidden="true"
+            className="grid size-5 place-items-center rounded-full bg-lime text-fg-primary"
+          >
+            ✓
+          </span>
+          탈퇴가 완료되었어요. 그동안 고마웠어요
+        </div>
+      )}
       <div className="flex flex-1 flex-col px-5">
         <div className="pt-[clamp(5rem,24dvh,14rem)]">
           <h1 className="font-sans text-[clamp(54px,15vw,64px)] leading-none font-black tracking-[-0.09em] text-real-black">
