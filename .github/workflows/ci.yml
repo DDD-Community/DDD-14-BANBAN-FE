@@ -35,10 +35,13 @@ jobs:
       - run: pnpm check:unused
       - run: pnpm test:imports
       - run: pnpm test:msw
+      - run: pnpm test
 
-      - name: 웹 빌드 및 프리렌더 결과 확인
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm test:e2e
+
+      - name: E2E에서 빌드한 웹 프리렌더 결과 확인
         run: |
-          pnpm build
           test -s dist/client/index.html
           test -s dist/client/_shell.html
 

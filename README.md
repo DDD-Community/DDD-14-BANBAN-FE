@@ -126,8 +126,8 @@ pnpm ios:testflight 2   # 2 = 이번 빌드 번호
 PR을 열거나 갱신할 때, 또는 `main`에 푸시할 때 GitHub Actions의 `verify` 작업이 실행됩니다. 검사에 실패하면 해당 실행의 단계별 로그에서 원인을 확인할 수 있습니다. [워크플로 설정](./.github/workflows/ci.yml)
 
 1. `.nvmrc`의 Node.js와 `package.json`의 pnpm 버전으로 `pnpm install --frozen-lockfile`을 실행합니다.
-2. `pnpm check`로 타입·ESLint·순환 참조·포맷을 검사합니다. 이어서 `pnpm check:unused`로 미사용 파일·export·의존성을 검사한 뒤 `pnpm test:imports`와 `pnpm test:msw`를 실행합니다.
-3. `pnpm build` 직후 웹의 `dist/client/index.html`과 `dist/client/_shell.html`이 생성됐는지 확인합니다.
+2. `pnpm check`로 타입·ESLint·순환 참조·포맷을 검사합니다. `pnpm check:unused`, `pnpm test:imports`, `pnpm test:msw`에 이어 `pnpm test`로 Vitest 단위·컴포넌트 테스트를 실행합니다.
+3. Chromium과 WebKit을 설치하고 `pnpm test:e2e`를 실행합니다. Playwright가 웹을 빌드하고 두 브라우저에서 테스트한 뒤, CI가 해당 빌드의 `dist/client/index.html`과 `dist/client/_shell.html`을 확인합니다.
 4. 같은 `dist`를 쓰는 `pnpm build:app`을 이어서 실행하고, 앱의 `index.html`이 생성되고 웹 전용 `_shell.html`이 남지 않았는지 확인합니다.
 
 같은 PR이나 브랜치에 새 커밋이 올라오면 진행 중인 이전 실행을 취소합니다. 실행 제한 시간은 15분입니다.
