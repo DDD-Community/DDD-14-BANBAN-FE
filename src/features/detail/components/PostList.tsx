@@ -10,7 +10,7 @@ export interface Post {
 }
 
 /** 피그마 insight card/Post — 라임 세로줄 + 인용문 + 출처·원문 보기 링크. */
-export function PostItem({ post, className }: { post: Post; className?: string }) {
+function PostItem({ post, className }: { post: Post; className?: string }) {
   return (
     <li className={cn('flex gap-3.5', className)}>
       <span aria-hidden className="w-1 shrink-0 rounded-[2px] bg-lime" />

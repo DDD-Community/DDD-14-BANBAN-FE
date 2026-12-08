@@ -31,7 +31,7 @@ export interface IdeaDetail {
   howToBuild: { title: string; target: string; steps: Step[] }
 }
 
-export interface StatData {
+interface StatData {
   label: string
   value: string
   icon: IconName

@@ -4,7 +4,7 @@ import { COVER, SLIDE } from './parts'
 
 /** 상세 넘겨보기의 장 순서. 피그마 이름(상세1~4) 순서를 따른다. */
 export const cardNewsSlides = ['cover', 'whyNow', 'peopleSay', 'actionPlan'] as const
-export type CardNewsSlideKind = (typeof cardNewsSlides)[number]
+type CardNewsSlideKind = (typeof cardNewsSlides)[number]
 
 interface CardNewsSlideProps {
   data: CardNews

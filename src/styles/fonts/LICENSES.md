@@ -2,13 +2,13 @@
 
 이 폴더의 글꼴은 모두 상업적 사용과 웹 임베딩이 허용된 무료 글꼴입니다. 아래 조건을 바꾸는 작업(서브셋, 형식 변환 등)을 하기 전에 해당 글꼴의 조건을 먼저 확인해 주세요.
 
-| 파일 | 글꼴 | 받은 곳 | 조건 요약 |
-| --- | --- | --- | --- |
-| `GmarketSansBold.woff` | G마켓 산스 Bold | 눈누 CDN (`projectnoonnu/noonfonts_2001`) | 상업 사용·임베딩 가능 |
-| `Paperlogy-*.woff2` | 페이퍼로지 | 눈누 CDN (`projectnoonnu/2408-3`) | 상업 사용·임베딩 가능 |
-| `Ownglyph_BERRY_RW-Rg.ttf` | 온글잎 베리려원 | 온글잎 공식 사이트 https://www.ownglyph.com/font | 임베딩·웹폰트·배포 가능, **파일 수정 금지**, 판매 금지 |
-| `Ownglyph_Jeong_Jiwoo-Rg.ttf` | 온글잎 정지우 | 온글잎 공식 사이트 https://www.ownglyph.com/font | 임베딩·웹폰트·배포 가능, **파일 수정 금지**, 판매 금지 |
-| `Jalnan2.otf` | 여기어때 잘난체 2 | 여기어때컴퍼니 공식 배포 https://gccompany.co.kr/font | 임베딩 가능(저작권 안내 포함 조건), **수정·개작 금지**, 판매 금지 |
+| 파일                          | 글꼴              | 받은 곳                                               | 조건 요약                                                         |
+| ----------------------------- | ----------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
+| `GmarketSansBold.woff`        | G마켓 산스 Bold   | 눈누 CDN (`projectnoonnu/noonfonts_2001`)             | 상업 사용·임베딩 가능                                             |
+| `Paperlogy-*.woff2`           | 페이퍼로지        | 눈누 CDN (`projectnoonnu/2408-3`)                     | 상업 사용·임베딩 가능                                             |
+| `Ownglyph_BERRY_RW-Rg.ttf`    | 온글잎 베리려원   | 온글잎 공식 사이트 https://www.ownglyph.com/font      | 임베딩·웹폰트·배포 가능, **파일 수정 금지**, 판매 금지            |
+| `Ownglyph_Jeong_Jiwoo-Rg.ttf` | 온글잎 정지우     | 온글잎 공식 사이트 https://www.ownglyph.com/font      | 임베딩·웹폰트·배포 가능, **파일 수정 금지**, 판매 금지            |
+| `Jalnan2.otf`                 | 여기어때 잘난체 2 | 여기어때컴퍼니 공식 배포 https://gccompany.co.kr/font | 임베딩 가능(저작권 안내 포함 조건), **수정·개작 금지**, 판매 금지 |
 
 ## 온글잎
 

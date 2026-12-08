@@ -12,7 +12,7 @@ import { Icon, type IconName } from '../icon/Icon'
  * 소셜 로그인: 카카오 variant="kakao", 네이버 variant="naver", 애플 variant="black", 구글 variant="outline" + 같은 이름의 leftIcon.
  * 네이버·애플·구글 버튼은 아직 시안이 없어 각 회사 로그인 가이드 색을 따랐다. 시안이 나오면 맞춘다.
  */
-export const buttonVariants = cva(
+const buttonVariants = cva(
   [
     'inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3.5 text-button whitespace-nowrap',
     'outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2',

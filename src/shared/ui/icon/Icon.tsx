@@ -53,7 +53,12 @@ const icons = {
   },
   naver: {
     size: 24,
-    body: <path d="M14.56 12.42 9.24 4.8H4.8v14.4h4.64v-7.62l5.32 7.62h4.44V4.8h-4.64v7.62Z" fill="currentColor" />,
+    body: (
+      <path
+        d="M14.56 12.42 9.24 4.8H4.8v14.4h4.64v-7.62l5.32 7.62h4.44V4.8h-4.64v7.62Z"
+        fill="currentColor"
+      />
+    ),
   },
   google: {
     size: 24,
