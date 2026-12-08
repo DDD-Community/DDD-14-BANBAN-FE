@@ -1,0 +1,20 @@
+.wheel {
+  flex: 1;
+  min-width: 0;
+  height: var(--wheel-height);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, black 32%, black 68%, transparent);
+}
+
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel:focus-visible {
+  outline: 2px solid var(--color-fg-primary);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
