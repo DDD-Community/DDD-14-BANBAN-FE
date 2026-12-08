@@ -3,10 +3,7 @@ import { cn } from '@/shared/lib/cn'
 import { useSnapIndex } from '@/shared/lib/useSnapIndex'
 import { Indicator } from '@/shared/ui/indicator/Indicator'
 
-/**
- * 카드 한 장 너비 + 카드 사이 간격. 스크롤 위치로 지금 몇 번째 카드인지 계산할 때 쓴다.
- * 가운데 카드는 왼쪽 정렬보다 조금 덜 넘어간 자리에서 멈추지만, 반올림하면 같은 번호가 나온다.
- */
+/** 카드 너비 + 간격. 스크롤 위치를 이 값으로 나눠 반올림하면 지금 카드 번호가 된다 */
 const STEP = 320 + 12
 
 interface IdeaDeckProps {
@@ -18,13 +15,9 @@ interface IdeaDeckProps {
 }
 
 /**
- * 피그마 홈 IdeaCard — 오늘의 아이디어를 옆으로 넘겨 보는 카드 묶음.
- *
- * 넘기기와 멈춤 위치는 CSS 스크롤 스냅이 처리하고, 지금 카드 번호는 useSnapIndex가 계산한다.
- * 지금 카드는 320×400, 나머지는 0.8배(256×320)로 보인다. 크기 자체를 바꾸면 스크롤 중에
- * 레이아웃이 흔들려서, 자리는 320px로 두고 scale로만 줄인다.
- * 화면 가장자리까지 넘어가 보이도록 부모의 좌우 여백(20px)만큼 바깥으로 넓혔다.
- * 멈추는 위치는 첫 카드는 왼쪽, 마지막 카드는 오른쪽, 그 사이 카드는 화면 가운데다.
+ * 피그마 홈 IdeaCard. 오늘의 아이디어를 옆으로 넘겨 본다.
+ * 지금 카드 말고는 0.8배로 보이는데, 크기를 바꾸면 스크롤 중에 흔들려서 scale로만 줄인다.
+ * 첫 카드는 왼쪽, 마지막 카드는 오른쪽, 사이 카드는 가운데에 멈춘다.
  */
 export function IdeaDeck({ ideas, getHref, onToggleSave, className }: IdeaDeckProps) {
   const { index: current, onScroll } = useSnapIndex(ideas.length, () => STEP)

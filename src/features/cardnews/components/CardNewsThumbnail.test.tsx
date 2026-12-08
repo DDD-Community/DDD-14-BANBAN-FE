@@ -28,6 +28,14 @@ describe('CardNewsThumbnail', () => {
     },
   )
 
+  it('onToggleSave가 없으면 저장 버튼 없이 링크만 그린다(보관함)', () => {
+    renderWithProviders(<CardNewsThumbnail data={devAiCardNews} href="/" size="archive" />)
+
+    expect(screen.getByRole('link', { name: /MCP 서버 비교 보드/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByRole('article')).toHaveStyle({ width: '167.5px' })
+  })
+
   it('저장한 카드는 눌린 상태로 표시한다', () => {
     renderWithProviders(
       <CardNewsThumbnail data={devAiCardNews} href="/" saved onToggleSave={vi.fn()} />,

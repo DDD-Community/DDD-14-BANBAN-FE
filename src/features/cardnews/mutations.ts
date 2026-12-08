@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { saveIdea, unsaveIdea, type IdeaCard, type TodayIdeas } from './api'
+import { saveIdea, unsaveIdea, unsaveIdeas, type IdeaCard, type TodayIdeas } from './api'
 import { ideaKeys } from './queries'
 
 interface ToggleSaveInput {
@@ -40,6 +40,31 @@ export function useToggleSaveIdea() {
         queryClient.setQueryData(ideaKeys.detail(id), context.previousDetail)
       }
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ideaKeys.all }),
+  })
+}
+
+/**
+ * 보관함에서 선택한 아이디어 삭제(저장 해제).
+ * 목록에서 먼저 빼서 바로 사라지게 하고, 실패하면 목록을 되돌린다.
+ */
+export function useDeleteSavedIdeas() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (ids: string[]) => unsaveIdeas(ids),
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: ideaKeys.all })
+      const previous = queryClient.getQueryData<IdeaCard[]>(ideaKeys.saved())
+      queryClient.setQueryData<IdeaCard[]>(ideaKeys.saved(), (list) =>
+        list?.filter((idea) => !ids.includes(idea.id)),
+      )
+      return { previous }
+    },
+    onError: (_error, _ids, context) => {
+      if (context?.previous) queryClient.setQueryData(ideaKeys.saved(), context.previous)
+    },
+    // 홈 카드·카드뉴스의 북마크도 풀려야 하므로 아이디어 캐시 전체를 다시 받는다
     onSettled: () => queryClient.invalidateQueries({ queryKey: ideaKeys.all }),
   })
 }

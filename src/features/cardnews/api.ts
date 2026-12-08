@@ -20,9 +20,8 @@ export interface TodayIdeas {
 }
 
 /*
- * TODO(API 연결): 백엔드 명세가 나오면 아래 임시 구현을 실제 요청으로 바꾼다.
- * 지금은 화면 흐름(홈 → 카드뉴스 → 저장 → 보관함)을 먼저 맞추려고 예시 데이터와
- * 메모리 저장소로 응답을 흉내 낸다. 새로고침하면 저장 목록이 비워진다.
+ * TODO(API 연결): 백엔드 명세가 나오면 아래를 실제 요청으로 바꾼다.
+ * 지금은 예시 데이터와 메모리에 둔 저장 목록을 돌려준다. 새로고침하면 저장 목록이 비워진다.
  */
 const todayCards = [devAiCardNews, foodCardNews, sportsCardNews]
 const savedIds: string[] = []
@@ -58,6 +57,16 @@ export async function fetchTodayIdeas(): Promise<TodayIdeas> {
   }
 }
 
+/** 보관함 목록. 최근에 저장한 것부터 */
+export async function fetchSavedIdeas(): Promise<IdeaCard[]> {
+  await wait()
+  return [...savedIds]
+    .reverse()
+    .map((id) => todayCards.find((card) => card.id === id))
+    .filter((card) => card !== undefined)
+    .map(withSaved)
+}
+
 /** 아이디어 하나(카드뉴스 넘겨보기). 없는 id면 IdeaNotFoundError */
 export async function fetchIdea(id: string): Promise<IdeaCard> {
   await wait()
@@ -82,4 +91,13 @@ export async function unsaveIdea(id: string): Promise<void> {
   await wait()
   const index = savedIds.indexOf(id)
   if (index !== -1) savedIds.splice(index, 1)
+}
+
+/** 보관함에서 여러 개를 한 번에 뺀다(편집 → 선택 삭제) */
+export async function unsaveIdeas(ids: string[]): Promise<void> {
+  await wait()
+  for (const id of ids) {
+    const index = savedIds.indexOf(id)
+    if (index !== -1) savedIds.splice(index, 1)
+  }
 }
