@@ -31,26 +31,34 @@ pnpm dev
 
 ## 스크립트
 
-| 명령                | 설명                                                   |
-| ------------------- | ------------------------------------------------------ |
-| `pnpm dev`          | 개발 서버                                              |
-| `pnpm dev:mock`     | 브라우저에서 MSW를 활성화한 개발 서버                  |
-| `pnpm build`        | 웹 빌드 (공개 페이지 프리렌더 포함)                    |
-| `pnpm build:app`    | 앱용 SPA 셸 빌드                                       |
-| `pnpm preview`      | 웹 빌드 결과 미리보기                                  |
-| `pnpm typecheck`    | 타입 검사                                              |
-| `pnpm lint`         | TypeScript·React Hooks·접근성·TanStack Query 규칙 검사 |
-| `pnpm lint:fix`     | 자동 수정 가능한 ESLint 오류 수정                      |
-| `pnpm test:imports` | import 의존성 규칙의 허용·차단 회귀 테스트             |
-| `pnpm test:msw`     | Mock API의 성공·실패 상태와 JSON 응답 검사             |
-| `pnpm check:cycles` | 모듈·기능 사이의 런타임 순환 참조 검사                 |
-| `pnpm check:unused` | Knip으로 미사용 파일·export·의존성 검사                |
-| `pnpm format`       | Prettier 포맷 적용                                     |
-| `pnpm format:check` | 포맷 검사                                              |
-| `pnpm check`        | 타입·ESLint·순환 참조·포맷 전체 검사                   |
-| `pnpm cap:sync`     | 앱 빌드 후 iOS·Android 프로젝트에 반영                 |
-| `pnpm cap:ios`      | 동기화 후 Xcode 열기                                   |
-| `pnpm cap:android`  | 동기화 후 Android Studio 열기                          |
+| 명령                              | 설명                                                   |
+| --------------------------------- | ------------------------------------------------------ |
+| `pnpm dev`                        | 개발 서버                                              |
+| `pnpm dev:mock`                   | 브라우저에서 MSW를 활성화한 개발 서버                  |
+| `pnpm build`                      | 웹 빌드 (공개 페이지 프리렌더 포함)                    |
+| `pnpm build:app`                  | 앱용 SPA 셸 빌드                                       |
+| `pnpm preview`                    | 웹 빌드 결과 미리보기                                  |
+| `pnpm typecheck`                  | 타입 검사                                              |
+| `pnpm lint`                       | TypeScript·React Hooks·접근성·TanStack Query 규칙 검사 |
+| `pnpm lint:fix`                   | 자동 수정 가능한 ESLint 오류 수정                      |
+| `pnpm test`                       | 단위·컴포넌트 테스트 (Vitest)                          |
+| `pnpm test:watch`                 | 파일 저장할 때마다 테스트 다시 실행                    |
+| `pnpm test:coverage`              | `features/**/lib` 커버리지 측정                        |
+| `pnpm test:e2e`                   | 웹 빌드 후 E2E 테스트 (Playwright)                     |
+| `pnpm test:e2e:ui`                | E2E를 브라우저 UI로 보면서 실행                        |
+| `pnpm test:imports`               | import 의존성 규칙의 허용·차단 회귀 테스트             |
+| `pnpm test:msw`                   | Mock API의 성공·실패 상태와 JSON 응답 검사             |
+| `pnpm check:cycles`               | 모듈·기능 사이의 런타임 순환 참조 검사                 |
+| `pnpm check:unused`               | Knip으로 미사용 파일·export·의존성 검사                |
+| `pnpm storybook`                  | 공통 컴포넌트 Storybook (http://localhost:6006)        |
+| `pnpm build-storybook`            | Storybook 정적 빌드 (`storybook-static/`)              |
+| `pnpm format`                     | Prettier 포맷 적용                                     |
+| `pnpm format:check`               | 포맷 검사                                              |
+| `pnpm check`                      | 타입·ESLint·순환 참조·포맷 전체 검사                   |
+| `pnpm cap:sync`                   | 앱 빌드 후 iOS·Android 프로젝트에 반영                 |
+| `pnpm cap:ios`                    | 동기화 후 Xcode 열기                                   |
+| `pnpm cap:android`                | 동기화 후 Android Studio 열기                          |
+| `pnpm ios:testflight <빌드 번호>` | iOS 앱을 아카이브해서 TestFlight에 업로드              |
 
 ## Mock API 개발
 
@@ -94,6 +102,20 @@ src/
 - 자동 생성 라우트, 빌드 결과, iOS·Android 프로젝트는 검사와 포맷에서 제외합니다.
 - 변경 후 `pnpm check`로 확인합니다.
 
+## iOS TestFlight 배포
+
+맥에서 실행합니다. Xcode > Settings > Accounts에 팀 Apple 계정이 로그인되어 있어야 합니다.
+
+```bash
+pnpm ios:testflight 2   # 2 = 이번 빌드 번호
+```
+
+- 웹 앱을 `pnpm build:app`으로 빌드하고 `cap sync ios`로 복사한 뒤, Release로 아카이브해서 App Store Connect에 바로 올립니다.
+- 빌드 번호는 같은 버전(`MARKETING_VERSION`) 안에서 올릴 때마다 1씩 늘립니다. 마지막 번호는 App Store Connect > TestFlight에서 확인합니다.
+- 서명은 Xcode 자동 서명을 사용합니다. 팀 ID는 `ios/App/App.xcodeproj`와 `ios/ExportOptions.plist`에 있습니다.
+- 앱은 표준 HTTPS 외의 암호화를 쓰지 않으므로 `Info.plist`에 `ITSAppUsesNonExemptEncryption = false`를 두어, 업로드할 때마다 수출 규정 질문에 답하지 않아도 되게 했습니다. 자체 암호화 기능을 넣으면 이 값을 다시 확인해야 합니다.
+- 업로드 후 처리가 끝나면 TestFlight에서 테스터 그룹에 빌드를 추가합니다.
+
 ## AI 개발 도구
 
 - **TanStack Intent** — `pnpm intent list`로 설치된 TanStack 패키지의 공식 스킬을 찾습니다. loader와 Query를 함께 다루는 작업에서는 `pnpm intent load @tanstack/react-router#compositions/router-query`를 실행합니다.
@@ -104,13 +126,39 @@ src/
 PR을 열거나 갱신할 때, 또는 `main`에 푸시할 때 GitHub Actions의 `verify` 작업이 실행됩니다. 검사에 실패하면 해당 실행의 단계별 로그에서 원인을 확인할 수 있습니다. [워크플로 설정](./.github/workflows/ci.yml)
 
 1. `.nvmrc`의 Node.js와 `package.json`의 pnpm 버전으로 `pnpm install --frozen-lockfile`을 실행합니다.
-2. `pnpm check`로 타입·ESLint·순환 참조·포맷을 검사합니다. 이어서 `pnpm check:unused`로 미사용 파일·export·의존성을 검사한 뒤 `pnpm test:imports`와 `pnpm test:msw`를 실행합니다.
-3. `pnpm build` 직후 웹의 `dist/client/index.html`과 `dist/client/_shell.html`이 생성됐는지 확인합니다.
+2. `pnpm check`로 타입·ESLint·순환 참조·포맷을 검사합니다. `pnpm check:unused`, `pnpm test:imports`, `pnpm test:msw`에 이어 `pnpm test`로 Vitest 단위·컴포넌트 테스트를 실행합니다.
+3. Chromium과 WebKit을 설치하고 `pnpm test:e2e`를 실행합니다. Playwright가 웹을 빌드하고 두 브라우저에서 테스트한 뒤, CI가 해당 빌드의 `dist/client/index.html`과 `dist/client/_shell.html`을 확인합니다.
 4. 같은 `dist`를 쓰는 `pnpm build:app`을 이어서 실행하고, 앱의 `index.html`이 생성되고 웹 전용 `_shell.html`이 남지 않았는지 확인합니다.
 
 같은 PR이나 브랜치에 새 커밋이 올라오면 진행 중인 이전 실행을 취소합니다. 실행 제한 시간은 15분입니다.
 
 **권장 병합 조건** — 첫 CI 실행이 성공하면 GitHub의 `main` 브랜치 보호 규칙에서 `verify`를 필수 상태 검사로 지정합니다.
+
+## 테스트
+
+| 종류     | 도구                     | 위치                      | 대상                                           |
+| -------- | ------------------------ | ------------------------- | ---------------------------------------------- |
+| 단위     | Vitest                   | 대상 파일 옆 `*.test.ts`  | `features/*/lib`의 계산·변환 함수              |
+| 컴포넌트 | Vitest + Testing Library | 대상 파일 옆 `*.test.tsx` | 상태별 화면(로딩·에러·빈 목록), 입력·클릭 결과 |
+| E2E      | Playwright               | `e2e/*.spec.ts`           | 핵심 사용자 흐름만                             |
+
+- 컴포넌트는 `@/shared/test/render`의 `renderWithProviders`로 렌더합니다. 앱과 같은 QueryClient Provider로 감싸고, 클릭·입력용 `user`도 같이 돌려줍니다.
+- 요소는 사용자가 보는 기준(`getByRole`, `getByLabelText`, `getByText`)으로 찾습니다. class나 test id는 마지막 수단입니다.
+- 테스트 이름은 한국어로 "무엇을 하면 무엇이 된다" 형태로 씁니다.
+- E2E는 개발 서버가 아니라 실제 웹 빌드 결과(`pnpm build` → `vite preview`)로 실행해서 프리렌더 HTML까지 확인합니다. Chromium과 모바일 Safari(WebKit) 두 환경에서 돕니다.
+- 처음 E2E를 실행하기 전에 브라우저를 한 번 설치합니다: `pnpm exec playwright install chromium webkit`
+- 커버리지는 전체 %를 목표로 두지 않고 `features/**/lib`만 측정합니다.
+
+## 공통 컴포넌트와 Storybook
+
+피그마 디자인 시스템의 공통 컴포넌트는 `src/shared/ui`에서 관리하고, Storybook으로 상태와 동작을 확인합니다. 다른 프로젝트에서 재사용할 필요가 생기면 그때 별도 패키지로 분리합니다.
+
+- 컴포넌트는 `src/shared/ui/<컴포넌트>/`에 두고, 같은 폴더에 `<컴포넌트>.stories.tsx`를 둡니다.
+- 피그마의 상태(기본·hover·disabled·loading·error 등)마다 스토리를 만들어 디자인과 비교합니다.
+- 클릭·입력 같은 동작은 스토리의 `play` 함수로, 접근성은 Accessibility 패널로 확인합니다.
+- `pnpm storybook`으로 개발 서버를 켜면 MCP 주소는 `http://localhost:6006/mcp`입니다. 연결한 AI 도구에서 등록된 컴포넌트와 스토리 문서를 조회할 수 있습니다.
+- 작성 규칙은 Storybook의 「소개」 문서(`.storybook/Introduction.mdx`)에도 있습니다.
+- Storybook은 `vite.config.ts`를 읽되 TanStack Start 플러그인(프리렌더·SSR용)은 빼고 실행합니다.
 
 ## 빌드 방식
 
