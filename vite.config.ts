@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
+import { msw } from 'msw/vite'
 
 /**
  * 같은 코드를 두 방식으로 빌드한다.
@@ -20,6 +21,7 @@ export default defineConfig(({ mode }) => {
   return {
     resolve: { tsconfigPaths: true },
     plugins: [
+      msw(),
       tanstackStart(
         isApp
           ? {

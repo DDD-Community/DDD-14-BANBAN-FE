@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+
+      - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1
+        with:
+          cache: true
+          install: false
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm check:unused
+      - run: pnpm test:imports
+      - run: pnpm test:msw
+
+      - name: 웹 빌드 및 프리렌더 결과 확인
+        run: |
+          pnpm build
+          test -s dist/client/index.html
+          test -s dist/client/_shell.html
+
+      - name: 앱 빌드 및 SPA 셸 확인
+        run: |
+          pnpm build:app
+          test -s dist/client/index.html
+          test ! -e dist/client/_shell.html
