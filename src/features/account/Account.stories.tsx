@@ -7,6 +7,7 @@ import { OnboardingScreen } from './OnboardingScreen'
 import { SettingsScreen } from './SettingsScreen'
 import { LoginScreen } from './LoginScreen'
 import type { Preferences } from './model'
+import type { EditField } from './settings-copy'
 
 function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient())
@@ -37,11 +38,39 @@ export const Onboarding: Story = {
     await expect(next).toBeEnabled()
   },
 }
+function SettingsPreview({ initialEdit }: { initialEdit?: EditField }) {
+  const [values, setValues] = useState(preferences)
+  const [edit, setEdit] = useState(initialEdit)
+  return (
+    <SettingsScreen
+      preferences={values}
+      edit={edit}
+      onEdit={setEdit}
+      onExit={fn()}
+      onHome={fn()}
+      persist={(next) => {
+        setValues(next)
+        return Promise.resolve({ provider: 'kakao', preferences: next })
+      }}
+    />
+  )
+}
+
 export const Settings: Story = {
   name: '설정',
-  render: () => (
-    <SettingsScreen preferences={preferences} onEdit={fn()} onExit={fn()} onHome={fn()} />
-  ),
+  render: () => <SettingsPreview />,
+}
+export const Topic: Story = {
+  name: '관심 분야 변경',
+  render: () => <SettingsPreview initialEdit="topic" />,
+}
+export const Purpose: Story = {
+  name: '관심 유형 변경',
+  render: () => <SettingsPreview initialEdit="purpose" />,
+}
+export const Time: Story = {
+  name: '알림 시간 변경',
+  render: () => <SettingsPreview initialEdit="hour" />,
 }
 export const LogoutDialog: Story = {
   ...Settings,
@@ -49,16 +78,4 @@ export const LogoutDialog: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: '로그아웃' }))
   },
-}
-export const Time: Story = {
-  name: '알림 시간 변경',
-  render: () => (
-    <SettingsScreen
-      edit="hour"
-      preferences={preferences}
-      onEdit={fn()}
-      onHome={fn()}
-      onExit={fn()}
-    />
-  ),
 }
