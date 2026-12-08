@@ -17,6 +17,7 @@
 
 - 서버 데이터는 TanStack Query, 화면 내부 상태와 편집 중인 폼 값은 React state로 관리한다. 공유·복원할 검색·필터·페이지는 검증된 Router search params에 둔다.
 - 기능별 요청 함수는 `api.ts`, query key와 `queryOptions`는 `queries.ts`에 둔다. loader와 컴포넌트는 같은 Query 옵션을 재사용한다.
+- loader와 Query를 연결할 때는 `pnpm intent load @tanstack/react-router#compositions/router-query`, 프리렌더·클라이언트 초기화를 변경할 때는 `pnpm intent load @tanstack/react-start#react-start`로 설치된 버전의 공식 가이드를 확인한다.
 - QueryClient는 기존 `getRouter()` 생성 범위와 루트 Provider를 유지한다. 모듈 전역 싱글턴이나 화면별 QueryClient를 추가하지 않는다.
 
 ## 웹 프리렌더와 Capacitor
@@ -46,6 +47,7 @@
 
 - 테스트 명령은 `package.json`을 기준으로 한다. 단위·컴포넌트 테스트는 대상 파일 옆 `*.test.ts(x)`에 두고 `@/shared/test/render`의 `renderWithProviders`로 렌더한다. E2E는 `e2e/`에 핵심 흐름만 둔다. 공통 UI는 `src/shared/ui/<컴포넌트>/`에 두고 같은 폴더의 `*.stories.tsx`로 피그마 상태별 화면을 확인한다. 기능은 정상·로딩·빈 결과·실패 상태, 로직은 경계값, 버그 수정은 재현 조건을 확인한다. 테스트 환경이 없으면 검증하지 못한 범위를 보고한다.
 - 각 빌드 직후 웹의 공개 페이지 HTML·`_shell.html`, 앱의 `index.html` 생성을 확인한다.
+- `pnpm check`에 모듈 및 기능 폴더 간 런타임 순환 참조 검사가 포함된다. PR 및 `main` 푸시 CI에서는 이어서 `pnpm check:unused`로 미사용 파일·export·의존성을 검사하고, `pnpm test:imports`, `pnpm test:msw`, 웹·앱 빌드를 순서대로 검증한다.
 - 결과에는 변경 내용·검증 결과·미검증 범위를 남긴다. 검사 실패를 규칙 비활성화나 제외 대상 확대로 숨기지 않는다.
 
 ## 문서 관리
