@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { requestNotificationOptIn } from '@/shared/platform/notification-permission'
 import { Button } from '@/shared/ui/button/Button'
 import { Header } from '@/shared/ui/header/Header'
 import { ProgressBar } from '@/shared/ui/progress-bar/ProgressBar'
@@ -24,7 +25,12 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   const [purpose, setPurpose] = useState<Preferences['purpose'] | null>(null)
   const [hour, setHour] = useState(8)
   const [notice, setNotice] = useState(false)
-  const save = useAccountMutation(savePreferences)
+  const save = useAccountMutation(async (preferences: Preferences) =>
+    savePreferences({
+      ...preferences,
+      notifications: preferences.notifications && (await requestNotificationOptIn()),
+    }),
+  )
   function finish(notifications: boolean) {
     if (!topic || !purpose || save.isPending) return
     save.mutate({ topic, purpose, hour, notifications }, { onSuccess: onDone })
