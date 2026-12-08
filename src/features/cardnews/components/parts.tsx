@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import { useRouter } from '@tanstack/react-router'
 import { cn } from '@/shared/lib/cn'
 import { Icon } from '@/shared/ui/icon/Icon'
 import type { CardNewsPost } from '../model'
@@ -55,6 +56,8 @@ export function CoverBookmark({
 /**
  * 표지의 '자세히 보기' 링크. 카드 전체를 누를 수 있도록 링크의 누르는 영역을 카드 크기로 넓힌다.
  * 저장 버튼은 z-10으로 그 위에 둔다.
+ * 앱(Capacitor)에서는 페이지를 새로 불러오면 안 되므로 라우터로 이동한다.
+ * 라우터가 없는 곳(Storybook·단위 테스트)에서는 일반 링크로 동작한다.
  */
 export function DetailLink({
   href,
@@ -66,9 +69,19 @@ export function DetailLink({
   title: string
   className?: string
 }) {
+  const router = useRouter({ warn: false })
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    // 새 탭 열기(⌘·Ctrl 클릭 등)는 브라우저 기본 동작에 맡긴다
+    if (!router || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+    event.preventDefault()
+    void router.navigate({ href })
+  }
+
   return (
     <a
       href={href}
+      onClick={handleClick}
       className={cn(
         'flex items-center justify-end gap-1 text-chips outline-none',
         'after:absolute after:inset-0 after:rounded-[inherit] after:content-[""] focus-visible:after:ring-2 focus-visible:after:ring-lime',

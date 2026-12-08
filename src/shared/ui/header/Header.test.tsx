@@ -19,4 +19,14 @@ describe('Header', () => {
     expect(screen.queryByRole('button', { name: '뒤로 가기' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '제목' })).toBeInTheDocument()
   })
+
+  it('backIcon="close"면 같은 자리에 닫기 버튼을 그린다', async () => {
+    const onBack = vi.fn()
+    const { user } = renderWithProviders(<Header title="" onBack={onBack} backIcon="close" />)
+
+    await user.click(screen.getByRole('button', { name: '닫기' }))
+
+    expect(onBack).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('button', { name: '뒤로 가기' })).not.toBeInTheDocument()
+  })
 })
