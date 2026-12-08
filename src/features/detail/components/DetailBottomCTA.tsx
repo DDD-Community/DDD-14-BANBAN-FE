@@ -1,0 +1,42 @@
+import { cn } from '@/shared/lib/cn'
+import { Button } from '@/shared/ui/button/Button'
+import { Icon } from '@/shared/ui/icon/Icon'
+
+interface DetailBottomCTAProps {
+  saved: boolean
+  /** 아직 저장하지 않았을 때 누르면 저장한다. */
+  onSave: () => void
+  /** 저장한 뒤에는 버튼이 '보관함에서 보기'로 바뀌고, 누르면 보관함으로 이동한다. */
+  onOpenArchive: () => void
+  onShare: () => void
+  className?: string
+}
+
+/**
+ * 피그마 BottomCTA — 상세 화면 하단 고정 버튼. 저장(넓게) + 공유(정사각형).
+ * 저장 전 '보관함에 저장' → 저장 후 '보관함에서 보기'(보관함으로 이동). 저장 해제는 헤더 북마크에서 한다.
+ */
+export function DetailBottomCTA({
+  saved,
+  onSave,
+  onOpenArchive,
+  onShare,
+  className,
+}: DetailBottomCTAProps) {
+  return (
+    <div className={cn('flex gap-2.5 px-5 pt-3 pb-6', className)}>
+      <Button variant="black" className="flex-1" onClick={saved ? onOpenArchive : onSave}>
+        {saved ? '보관함에서 보기' : '보관함에 저장'}
+      </Button>
+      <Button
+        variant="black"
+        fullWidth={false}
+        className="w-14 px-0"
+        aria-label="공유하기"
+        onClick={onShare}
+      >
+        <Icon name="share" className="text-white" />
+      </Button>
+    </div>
+  )
+}

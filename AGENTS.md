@@ -13,6 +13,12 @@
 - 한 기능에서만 쓰는 코드는 해당 기능에 둔다. 실제로 공유하고 기능 의존성을 제거할 수 있을 때 `shared`로 옮긴다.
 - 같은 폴더에서는 상대 경로, 폴더 경계를 넘으면 `@/` 경로를 사용한다.
 
+## 스타일
+
+- 스타일은 Tailwind 클래스로 작성하고, 색·글꼴·타이포그래피는 `src/styles/app.css`의 피그마 토큰만 쓴다(`text-head-2`, `bg-lime`, `text-fg-primary` 등). Tailwind 기본 색은 지워 두었으니 토큰에 없는 값이 필요하면 임의 값을 쓰지 말고 디자인을 먼저 확인한다.
+- 클래스 합치기는 `@/shared/lib/cn`을 쓴다. variant가 있는 컴포넌트는 `class-variance-authority`로 정의한다.
+- 화면을 만들기 전에 `src/shared/ui`에 같은 컴포넌트가 있는지 먼저 확인한다. 동작이 있는 UI(모달·토글 등)는 Radix로 만들고, 아이콘은 `Icon` 목록에 SVG를 추가해 글자 색(currentColor)을 따르게 한다.
+
 ## 데이터와 상태
 
 - 서버 데이터는 TanStack Query, 화면 내부 상태와 편집 중인 폼 값은 React state로 관리한다. 공유·복원할 검색·필터·페이지는 검증된 Router search params에 둔다.
@@ -45,7 +51,7 @@
 | 라우팅·빌드 설정·의존성·프리렌더·플랫폼 코드 | `pnpm check` + `pnpm build` → `pnpm build:app`                  |
 | Capacitor 네이티브                           | 해당하는 위 검증 + `pnpm cap:sync` 후 변경 플랫폼에서 실행 확인 |
 
-- 테스트 명령은 `package.json`을 기준으로 한다. 기능은 정상·로딩·빈 결과·실패 상태, 로직은 경계값, 버그 수정은 재현 조건을 확인한다. 테스트 환경이 없으면 검증하지 못한 범위를 보고한다.
+- 테스트 명령은 `package.json`을 기준으로 한다. 단위·컴포넌트 테스트는 대상 파일 옆 `*.test.ts(x)`에 두고 `@/shared/test/render`의 `renderWithProviders`로 렌더한다. E2E는 `e2e/`에 핵심 흐름만 둔다. 공통 UI는 `src/shared/ui/<컴포넌트>/`에 두고 같은 폴더의 `*.stories.tsx`로 피그마 상태별 화면을 확인한다. 기능은 정상·로딩·빈 결과·실패 상태, 로직은 경계값, 버그 수정은 재현 조건을 확인한다. 테스트 환경이 없으면 검증하지 못한 범위를 보고한다.
 - 각 빌드 직후 웹의 공개 페이지 HTML·`_shell.html`, 앱의 `index.html` 생성을 확인한다.
 - `pnpm check`에 모듈 및 기능 폴더 간 런타임 순환 참조 검사가 포함된다. PR 및 `main` 푸시 CI에서는 이어서 `pnpm check:unused`로 미사용 파일·export·의존성을 검사하고, `pnpm test:imports`, `pnpm test:msw`, 웹·앱 빌드를 순서대로 검증한다.
 - 결과에는 변경 내용·검증 결과·미검증 범위를 남긴다. 검사 실패를 규칙 비활성화나 제외 대상 확대로 숨기지 않는다.
