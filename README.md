@@ -104,6 +104,7 @@ src/
 - 컴포넌트는 `src/shared/ui/<컴포넌트>/`에 두고, 같은 폴더에 `<컴포넌트>.stories.tsx`를 둡니다.
 - 피그마의 상태(기본·hover·disabled·loading·error 등)마다 스토리를 만들어 디자인과 비교합니다.
 - 클릭·입력 같은 동작은 스토리의 `play` 함수로, 접근성은 Accessibility 패널로 확인합니다.
+- `pnpm storybook`으로 개발 서버를 켜면 MCP 주소는 `http://localhost:6006/mcp`입니다. 연결한 AI 도구에서 등록된 컴포넌트와 스토리 문서를 조회할 수 있습니다.
 - 작성 규칙은 Storybook의 「소개」 문서(`.storybook/Introduction.mdx`)에도 있습니다.
 - Storybook은 `vite.config.ts`를 읽되 TanStack Start 플러그인(프리렌더·SSR용)은 빼고 실행합니다.
 
