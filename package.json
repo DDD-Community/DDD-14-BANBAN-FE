@@ -3,11 +3,17 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.23.0",
+  "intent": {
+    "skills": [
+      "@tanstack/*"
+    ]
+  },
   "engines": {
     "node": ">=26.0.0"
   },
   "scripts": {
     "dev": "vite",
+    "dev:mock": "vite --mode mock",
     "build": "vite build",
     "build:app": "vite build --mode app",
     "preview": "vite preview",
@@ -15,9 +21,13 @@
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "test:imports": "node --test tests/import-boundaries.test.mjs",
+    "test:msw": "node --test tests/mock-api.test.mjs",
+    "check:cycles": "depcruise --config .dependency-cruiser.mjs src",
+    "check:unused": "knip",
+    "intent": "intent",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check",
+    "check": "pnpm typecheck && pnpm lint && pnpm check:cycles && pnpm format:check",
     "cap:sync": "pnpm build:app && cap sync",
     "cap:ios": "pnpm cap:sync && cap open ios",
     "cap:android": "pnpm cap:sync && cap open android",
@@ -37,10 +47,13 @@
     "@capacitor/ios": "8.6.2",
     "@eslint/js": "9.39.5",
     "@tanstack/eslint-plugin-query": "5.108.4",
+    "@tanstack/intent": "0.5.6",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "chrome-devtools-mcp": "1.15.0",
+    "dependency-cruiser": "18.9.0",
     "eslint": "9.39.5",
     "eslint-config-prettier": "10.1.8",
     "eslint-import-resolver-typescript": "4.4.5",
@@ -48,6 +61,8 @@
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
+    "knip": "6.52.0",
+    "msw": "3.0.8",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
