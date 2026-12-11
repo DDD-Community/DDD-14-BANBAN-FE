@@ -1,8 +1,9 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import { msw } from 'msw/vite'
+import apiConfig from './src/shared/api/config.json' with { type: 'json' }
 
 /**
  * 같은 코드를 두 방식으로 빌드한다.
@@ -15,11 +16,35 @@ import { msw } from 'msw/vite'
  *   Capacitor WebView는 항상 index.html 하나를 연다.
  *   그래서 SPA 셸만 index.html 로 출력하고 하위 경로 프리렌더는 끈다.
  */
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const isApp = mode === 'app'
+  const env = loadEnv(mode, process.cwd(), ['VITE_API_BASE_URL', 'API_DEV_ACCESS_TOKEN'])
+  const devToken = env.API_DEV_ACCESS_TOKEN
 
   return {
     resolve: { tsconfigPaths: true },
+    server:
+      command === 'serve' && mode !== 'mock'
+        ? {
+            proxy: {
+              '/api/v1': {
+                target: env.VITE_API_BASE_URL?.trim() || apiConfig.defaultApiBaseUrl,
+                changeOrigin: true,
+                configure(proxy) {
+                  proxy.on('proxyReq', (outgoing, incoming) => {
+                    if (
+                      devToken &&
+                      !incoming.headers.authorization &&
+                      !incoming.url?.startsWith('/api/v1/auth/')
+                    ) {
+                      outgoing.setHeader('Authorization', `Bearer ${devToken}`)
+                    }
+                  })
+                },
+              },
+            },
+          }
+        : undefined,
     plugins: [
       msw(),
       tanstackStart(
