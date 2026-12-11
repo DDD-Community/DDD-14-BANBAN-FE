@@ -70,10 +70,10 @@ export function DetailSpreadView({
                   <Tag>{idea.keyword}</Tag>
                 </li>
                 <li>
-                  <Tag>{categoryLabel[idea.category]}</Tag>
+                  <Tag>{idea.categoryName ?? categoryLabel[idea.category]}</Tag>
                 </li>
               </ul>
-              <p className="text-body-2 text-real-white">{idea.hook}</p>
+              {idea.hook && <p className="text-body-2 text-real-white">{idea.hook}</p>}
             </div>
             <div className="flex flex-col gap-7">
               <div className="flex flex-col gap-2 text-real-white">
@@ -81,8 +81,12 @@ export function DetailSpreadView({
                   {idea.title}
                 </h1>
                 <p className="text-body-1">
-                  {idea.ideaName}
-                  <br />
+                  {idea.ideaName !== idea.title && (
+                    <>
+                      {idea.ideaName}
+                      <br />
+                    </>
+                  )}
                   {idea.summary}
                 </p>
               </div>
@@ -115,7 +119,7 @@ export function DetailSpreadView({
           <SectionGap />
 
           <DetailSection label="이렇게 만들어 보세요" title={idea.howToBuild.title}>
-            <TargetBox>{idea.howToBuild.target}</TargetBox>
+            {idea.howToBuild.target && <TargetBox>{idea.howToBuild.target}</TargetBox>}
             <StepList steps={idea.howToBuild.steps} />
           </DetailSection>
 

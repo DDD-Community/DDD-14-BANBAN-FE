@@ -45,7 +45,11 @@ export function CardNewsSlide({ data, kind, width = SLIDE.width }: CardNewsSlide
       style={{ width, height: SLIDE.height * scale }}
     >
       <div
-        className="absolute top-0 left-0 origin-top-left"
+        className={
+          kind === 'cover'
+            ? 'absolute top-0 left-0 origin-top-left'
+            : 'absolute top-0 left-0 origin-top-left overflow-y-auto [scrollbar-width:none]'
+        }
         style={{ width: SLIDE.width, height: SLIDE.height, scale }}
       >
         {content}

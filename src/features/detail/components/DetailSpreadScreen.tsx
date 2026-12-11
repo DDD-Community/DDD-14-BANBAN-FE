@@ -25,8 +25,13 @@ export function DetailSpreadScreen({
   const [toast, setToast] = useState<string | null>(null)
 
   const save = (saved: boolean) => {
-    toggleSave.mutate({ id: idea.id, saved })
-    setToast(saveToastMessage(saved))
+    toggleSave.mutate(
+      { id: idea.id, saved },
+      {
+        onSuccess: () => setToast(saveToastMessage(saved)),
+        onError: () => setToast(saveToastMessage(saved, true)),
+      },
+    )
   }
 
   return (

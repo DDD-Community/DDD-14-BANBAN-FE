@@ -1,78 +1,78 @@
-import type { Category } from '@/shared/lib/category'
-import { devAiCardNews, foodCardNews, sportsCardNews } from './fixtures/cardNews'
+import { ApiError, apiRequest } from '@/shared/api/client'
+import type {
+  BookmarksResponse,
+  SaveBookmarkResponse,
+  TrendIdeasResponse,
+  UserPreferenceResponse,
+} from '@/shared/api/ideas-contract'
+import {
+  categoryForId,
+  categoryForInterest,
+  categoryIdForInterest,
+  type Category,
+} from '@/shared/lib/category'
 import type { CardNews } from './model'
+import { parseIdeaId, toCardNews } from './response'
 
-/** 저장 여부가 붙은 카드뉴스. 홈 카드·보관함 썸네일이 북마크 상태를 그릴 때 쓴다. */
 export interface IdeaCard extends CardNews {
   saved: boolean
+  bookmarkId?: string
 }
 
-/** 홈 '오늘의 뜰각'에 필요한 값 */
 export interface TodayIdeas {
-  /** 오늘 날짜(YYYY-MM-DD, 한국 시간) */
   date: string
-  /** 온보딩에서 고른 관심 분야 */
   interest: Category
-  /** 다음 아이디어가 공개되는 시각(ISO 8601). 홈 카운트다운이 여기까지 센다 */
-  nextIdeaAt: string
-  /** 하루 3개 */
+  nextIdeaAt: string | null
   ideas: IdeaCard[]
 }
 
-/*
- * TODO(API 연결): 백엔드 명세가 나오면 아래를 실제 요청으로 바꾼다.
- * 지금은 예시 데이터와 메모리에 둔 저장 목록을 돌려준다. 새로고침하면 저장 목록이 비워진다.
- */
-const todayCards = [devAiCardNews, foodCardNews, sportsCardNews]
-const savedIds: string[] = []
-const LATENCY_MS = 300
+export async function fetchTodayIdeas(
+  getSavedIdeas: () => Promise<IdeaCard[]>,
+  signal?: AbortSignal,
+): Promise<TodayIdeas> {
+  const { interestCategory } = await apiRequest<UserPreferenceResponse>('/users/me/preferences', {
+    signal,
+  })
+  const categoryId = categoryIdForInterest(interestCategory)
+  const interest = categoryForInterest(interestCategory)
+  const response = await apiRequest<TrendIdeasResponse>(`/trend-ideas?categoryId=${categoryId}`, {
+    signal,
+  })
+  const saved = new Map((await getSavedIdeas()).map((idea) => [idea.id, idea.bookmarkId]))
 
-function wait() {
-  return new Promise((resolve) => setTimeout(resolve, LATENCY_MS))
-}
-
-function withSaved(card: CardNews): IdeaCard {
-  return { ...card, saved: savedIds.includes(card.id) }
-}
-
-/** 다음 날 0시(한국 시간). 아이디어가 매일 0시에 바뀐다고 가정한 임시 값이다 */
-function nextMidnightInSeoul(now: Date) {
-  const seoul = new Date(now.getTime() + 9 * 60 * 60 * 1000)
-  seoul.setUTCHours(24, 0, 0, 0)
-  return new Date(seoul.getTime() - 9 * 60 * 60 * 1000)
-}
-
-function todayInSeoul(now: Date) {
-  return new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
-}
-
-export async function fetchTodayIdeas(): Promise<TodayIdeas> {
-  await wait()
-  const now = new Date()
   return {
-    date: todayInSeoul(now),
-    interest: 'dev-ai',
-    nextIdeaAt: nextMidnightInSeoul(now).toISOString(),
-    ideas: todayCards.map(withSaved),
+    date: response.date,
+    interest,
+    nextIdeaAt: null,
+    ideas: response.cards.map((card) => {
+      const idea = toCardNews(card, response, interest)
+      const bookmarkId = saved.get(idea.id)
+      return { ...idea, saved: saved.has(idea.id), bookmarkId }
+    }),
   }
 }
 
-/** 보관함 목록. 최근에 저장한 것부터 */
-export async function fetchSavedIdeas(): Promise<IdeaCard[]> {
-  await wait()
-  return [...savedIds]
-    .reverse()
-    .map((id) => todayCards.find((card) => card.id === id))
-    .filter((card) => card !== undefined)
-    .map(withSaved)
+export async function fetchSavedIdeas(signal?: AbortSignal): Promise<IdeaCard[]> {
+  const { items } = await apiRequest<BookmarksResponse>('/bookmarks', { signal })
+  return items.map((item) => ({
+    ...toCardNews(item.card, item, categoryForId(item.categoryId)),
+    saved: true,
+    bookmarkId: item.id,
+  }))
 }
 
-/** 아이디어 하나(카드뉴스 넘겨보기). 없는 id면 IdeaNotFoundError */
-export async function fetchIdea(id: string): Promise<IdeaCard> {
-  await wait()
-  const card = todayCards.find((item) => item.id === id)
-  if (!card) throw new IdeaNotFoundError(id)
-  return withSaved(card)
+export async function fetchIdea(
+  id: string,
+  today: TodayIdeas | undefined,
+  getSavedIdeas: () => Promise<IdeaCard[]>,
+): Promise<IdeaCard> {
+  const current = today?.ideas.find((idea) => idea.id === id)
+  if (current) return current
+  if (parseIdeaId(id)) {
+    const saved = (await getSavedIdeas()).find((idea) => idea.id === id)
+    if (saved) return saved
+  }
+  throw new IdeaNotFoundError(id)
 }
 
 export class IdeaNotFoundError extends Error {
@@ -82,22 +82,35 @@ export class IdeaNotFoundError extends Error {
   }
 }
 
-export async function saveIdea(id: string): Promise<void> {
-  await wait()
-  if (!savedIds.includes(id)) savedIds.push(id)
-}
-
-export async function unsaveIdea(id: string): Promise<void> {
-  await wait()
-  const index = savedIds.indexOf(id)
-  if (index !== -1) savedIds.splice(index, 1)
-}
-
-/** 보관함에서 여러 개를 한 번에 뺀다(편집 → 선택 삭제) */
-export async function unsaveIdeas(ids: string[]): Promise<void> {
-  await wait()
-  for (const id of ids) {
-    const index = savedIds.indexOf(id)
-    if (index !== -1) savedIds.splice(index, 1)
+export async function saveIdea(id: string): Promise<string | undefined> {
+  const body = parseIdeaId(id)
+  if (!body) throw new IdeaNotFoundError(id)
+  try {
+    const bookmark = await apiRequest<SaveBookmarkResponse>('/bookmarks', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+    return bookmark.id
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 409) throw error
   }
+}
+
+export function unsaveIdea(id: string, known?: IdeaCard[]) {
+  return unsaveIdeas([id], known)
+}
+
+export async function unsaveIdeas(ids: string[], known: IdeaCard[] = []): Promise<void> {
+  if (ids.length === 0) return
+  const bookmarkIdByIdea = new Map(
+    known.filter((idea) => idea.bookmarkId).map((idea) => [idea.id, idea.bookmarkId]),
+  )
+  if (ids.some((id) => !bookmarkIdByIdea.get(id))) {
+    for (const idea of await fetchSavedIdeas()) bookmarkIdByIdea.set(idea.id, idea.bookmarkId)
+  }
+  const query = new URLSearchParams()
+  for (const id of new Set(ids.map((id) => bookmarkIdByIdea.get(id)))) {
+    if (id) query.append('ids', id)
+  }
+  if (query.size) await apiRequest(`/bookmarks?${query}`, { method: 'DELETE' })
 }
