@@ -1,5 +1,9 @@
 # 프로젝트 작업 규칙
 
+## 테스트 계정 빌드
+
+- `pnpm dev:test`, `pnpm build:app:test`, `pnpm cap:sync:test`, `pnpm ios:testflight:test`는 `VITE_ACCOUNT_DEMO=true`로 기기 내 테스트 계정을 활성화한다. 실제 소셜 인증으로 설명하지 않는다. 기본 배포 빌드에는 이 값을 활성화하지 않는다.
+
 ## 실행 기준
 
 - 기술 스택·실행 명령은 `package.json`, Node.js 버전은 `.nvmrc`를 기준으로 한다. 실행·배포 안내는 `README.md`를 확인한다.

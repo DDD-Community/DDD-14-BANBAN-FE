@@ -7,6 +7,7 @@ interface ProgressBarProps {
   current: number
   /** 스크린 리더가 읽을 이름 */
   label?: string
+  valueText?: string
   className?: string
 }
 
@@ -18,6 +19,7 @@ export function ProgressBar({
   total,
   current,
   label = '카드뉴스 진행',
+  valueText = `${total}장 중 ${current}번째`,
   className,
 }: ProgressBarProps) {
   return (
@@ -27,7 +29,7 @@ export function ProgressBar({
       aria-valuemin={1}
       aria-valuemax={total}
       aria-valuenow={current}
-      aria-valuetext={`${total}장 중 ${current}번째`}
+      aria-valuetext={valueText}
       className={cn('flex gap-1.5 pt-1', className)}
     >
       {Array.from({ length: total }, (_, index) => (
