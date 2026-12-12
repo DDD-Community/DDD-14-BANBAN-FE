@@ -50,6 +50,8 @@
 - `pnpm check`에 모듈 및 기능 폴더 간 런타임 순환 참조 검사가 포함된다. PR 및 `main` 푸시 CI에서는 이어서 `pnpm check:unused`로 미사용 파일·export·의존성을 검사하고, `pnpm test:imports`, `pnpm test:msw`, 웹·앱 빌드를 순서대로 검증한다.
 - 결과에는 변경 내용·검증 결과·미검증 범위를 남긴다. 검사 실패를 규칙 비활성화나 제외 대상 확대로 숨기지 않는다.
 
+- CI 캐시는 pnpm 준비 후 `actions/setup-node`의 `cache: pnpm`과 `pnpm-lock.yaml` 키를 사용한다. `node_modules` 캐시나 pnpm 준비 단계의 중복 캐시를 추가하지 않는다.
+
 ## 문서 관리
 
 - 아키텍처·빌드 방식·검증 절차 변경 시 같은 PR에서 이 문서의 관련 규칙을 검토하고 갱신한다.
