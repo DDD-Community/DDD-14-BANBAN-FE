@@ -108,6 +108,8 @@ PR을 열거나 갱신할 때, 또는 `main`에 푸시할 때 GitHub Actions의 
 3. `pnpm build` 직후 웹의 `dist/client/index.html`과 `dist/client/_shell.html`이 생성됐는지 확인합니다.
 4. 같은 `dist`를 쓰는 `pnpm build:app`을 이어서 실행하고, 앱의 `index.html`이 생성되고 웹 전용 `_shell.html`이 남지 않았는지 확인합니다.
 
+`pnpm/setup`으로 `package.json`의 pnpm을 먼저 준비하고, [setup-node 공식 문서](https://github.com/actions/setup-node#caching-global-packages-data)에 따라 `cache: pnpm`과 `cache-dependency-path: pnpm-lock.yaml`로 저장소를 캐시합니다. `node_modules`는 캐시하지 않습니다.
+
 같은 PR이나 브랜치에 새 커밋이 올라오면 진행 중인 이전 실행을 취소합니다. 실행 제한 시간은 15분입니다.
 
 **권장 병합 조건** — 첫 CI 실행이 성공하면 GitHub의 `main` 브랜치 보호 규칙에서 `verify`를 필수 상태 검사로 지정합니다.
