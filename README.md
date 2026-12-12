@@ -112,7 +112,9 @@ PR을 열거나 갱신할 때, 또는 `main`에 푸시할 때 GitHub Actions의 
 
 같은 PR이나 브랜치에 새 커밋이 올라오면 진행 중인 이전 실행을 취소합니다. 실행 제한 시간은 15분입니다.
 
-**권장 병합 조건** — 첫 CI 실행이 성공하면 GitHub의 `main` 브랜치 보호 규칙에서 `verify`를 필수 상태 검사로 지정합니다.
+**병합 조건 설정** — 저장소 관리자가 Settings → Branches → Add classic branch protection rule에서 `main`을 지정하고, Require status checks to pass before merging에서 `verify`를 필수 검사로 선택합니다. 직접 푸시도 막으려면 Require a pull request before merging을 함께 적용합니다. 워크플로 파일만 추가해도 브랜치 보호가 자동으로 설정되지는 않습니다.
+
+실제 PR의 lint 실패·정상 복구 검증 결과는 [CI 검증 보고서](./docs/ci-verification.md)에 기록했습니다.
 
 ## 빌드 방식
 
