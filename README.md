@@ -60,6 +60,12 @@ pnpm dev
 | `pnpm cap:android`                | 동기화 후 Android Studio 열기                          |
 | `pnpm ios:testflight <빌드 번호>` | iOS 앱을 아카이브해서 TestFlight에 업로드              |
 
+## 계정 화면 미리보기
+
+`pnpm dev:mock`을 실행한 뒤 `/login`에서 카카오 또는 Apple 모의 계정을 선택합니다. 관심 분야·관심 유형·시간과 알림 여부를 설정하면 홈으로 이동합니다. 홈의 **설정**에서 값을 바꾸거나 로그아웃·탈퇴를 확인할 수 있습니다. 개발용 세션은 탭 단위로, 선택한 값은 이 브라우저에서 모의 계정별로 보관합니다.
+
+`pnpm storybook`의 **features → account → 화면**에서 개별 상태를 확인할 수 있습니다. `pnpm test:e2e`는 웹 빌드와 mock 개발 서버를 각각 띄워 홈 프리렌더와 계정 흐름을 검증합니다.
+
 ## Mock API 개발
 
 `pnpm dev:mock`을 실행하고 터미널에 표시된 로컬 주소에서 홈을 엽니다. 브라우저 개발자 도구 콘솔에서 아래 코드를 실행하면 검증용 엔드포인트의 두 응답을 확인할 수 있습니다.

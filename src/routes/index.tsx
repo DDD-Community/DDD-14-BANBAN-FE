@@ -1,5 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
-
+import { createFileRoute, Link } from '@tanstack/react-router'
 export const Route = createFileRoute('/')({
   head: () => ({
     meta: [
@@ -9,11 +8,14 @@ export const Route = createFileRoute('/')({
   }),
   component: HomePage,
 })
-
 function HomePage() {
   return (
-    <main>
-      <h1>반반</h1>
+    <main className="mx-auto max-w-[480px] px-5 py-6">
+      <h1 className="text-head-1">반반</h1>
+      <nav aria-label="계정 메뉴" className="mt-4 flex gap-5 text-body-1">
+        <Link to="/login">로그인</Link>
+        <Link to="/settings">설정</Link>
+      </nav>
     </main>
   )
 }
