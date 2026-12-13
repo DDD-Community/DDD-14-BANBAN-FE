@@ -16,12 +16,8 @@ import { topics, purposes, displayHour, type Preferences } from './model'
 import { endSession, savePreferences } from './api'
 import { useAccountMutation } from './queries'
 import { InfoDialog, type InfoPage } from './InfoDialog'
+import { changeMessage, nextDeliveryDate, editLabels, type EditField } from './settings-copy'
 
-const editLabels = { topic: '관심 분야', purpose: '관심 유형', hour: '알림 시간' } as const
-export type EditField = keyof typeof editLabels
-export function isEditField(value: unknown): value is EditField {
-  return typeof value === 'string' && Object.hasOwn(editLabels, value)
-}
 function Row({ label, value, onClick }: { label: string; value?: string; onClick: () => void }) {
   return (
     <button
@@ -41,26 +37,21 @@ function Editor({
   preferences,
   onBack,
   onSaved,
+  persist,
 }: {
   field: EditField
   preferences: Preferences
   onBack: () => void
   onSaved: (text: string) => void
+  persist: typeof savePreferences
 }) {
   const [draft, setDraft] = useState(preferences)
-  const save = useAccountMutation(savePreferences)
-  const selected =
-    field === 'topic'
-      ? topics[draft.topic]
-      : field === 'purpose'
-        ? purposes[draft.purpose]
-        : displayHour(draft.hour)
+  const save = useAccountMutation(persist)
+  const [nextDate] = useState(() => nextDeliveryDate(new Date()))
   return (
     <AccountLayout>
       <Header title={editLabels[field] + ' 변경'} align="center" onBack={onBack} />
-      <div
-        className={field === 'hour' ? 'flex flex-1 items-center justify-center px-5' : 'mt-6 px-5'}
-      >
+      <div className="mt-2 px-5">
         {field === 'topic' ? (
           <TopicField value={draft.topic} onChange={(topic) => setDraft({ ...draft, topic })} />
         ) : field === 'purpose' ? (
@@ -69,8 +60,23 @@ function Editor({
             onChange={(purpose) => setDraft({ ...draft, purpose })}
           />
         ) : (
-          <TimePicker value={draft.hour} onValueChange={(hour) => setDraft({ ...draft, hour })} />
+          <div className="flex justify-center">
+            <TimePicker value={draft.hour} onValueChange={(hour) => setDraft({ ...draft, hour })} />
+          </div>
         )}
+        <p className="mt-5 text-center text-body-3 text-fg-tertiary">
+          {field === 'hour' ? (
+            <>
+              오늘은 예정된 시간에 받고,
+              <br />
+              {nextDate}부터 {displayHour(draft.hour)}에 받아요
+            </>
+          ) : (
+            <>
+              {nextDate} {displayHour(preferences.hour)}에 받는 아이디어부터 바뀌어요
+            </>
+          )}
+        </p>
       </div>
       <FormFooter>
         {save.isError && <p role="alert">{save.error.message}</p>}
@@ -80,7 +86,7 @@ function Editor({
           onClick={() =>
             save.mutate(
               { ...preferences, [field]: draft[field] },
-              { onSuccess: () => onSaved(`${editLabels[field]} 변경을 저장했어요 · ${selected}`) },
+              { onSuccess: () => onSaved(changeMessage(field, draft)) },
             )
           }
         >
@@ -96,18 +102,20 @@ export function SettingsScreen({
   onEdit,
   onHome,
   onExit,
+  persist = savePreferences,
 }: {
   preferences: Preferences
   edit?: EditField
   onEdit: (value?: EditField) => void
   onHome: () => void
   onExit: () => void
+  persist?: typeof savePreferences
 }) {
   const [action, setAction] = useState<'logout' | 'withdraw' | null>(null)
   const [agreed, setAgreed] = useState(false)
   const [info, setInfo] = useState<InfoPage | null>(null)
   const [notice, setNotice] = useState('')
-  const save = useAccountMutation(savePreferences)
+  const save = useAccountMutation(persist)
   const end = useAccountMutation(endSession)
   useEffect(() => {
     if (!notice) return
@@ -120,6 +128,7 @@ export function SettingsScreen({
         key={edit}
         field={edit}
         preferences={preferences}
+        persist={persist}
         onBack={() => onEdit()}
         onSaved={(text) => {
           setNotice(text)
@@ -198,7 +207,7 @@ export function SettingsScreen({
       {notice && (
         <div
           role="status"
-          className="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] mx-auto w-fit max-w-full rounded-lg bg-gray-900 px-4 py-3 text-body-2 text-real-white"
+          className="fixed inset-x-0 bottom-[calc(2.75rem+env(safe-area-inset-bottom))] mx-auto w-fit max-w-full rounded-lg bg-gray-900 px-4 py-3 text-body-2 text-real-white"
         >
           <span
             aria-hidden="true"

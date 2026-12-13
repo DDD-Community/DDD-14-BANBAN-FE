@@ -1,6 +1,7 @@
 import { createFileRoute, Navigate } from '@tanstack/react-router'
 import { AccountGate } from '@/features/account/AccountGate'
-import { SettingsScreen, isEditField, type EditField } from '@/features/account/SettingsScreen'
+import { SettingsScreen } from '@/features/account/SettingsScreen'
+import { isEditField, type EditField } from '@/features/account/settings-copy'
 export const Route = createFileRoute('/settings')({
   ssr: false,
   head: () => ({ meta: [{ title: '설정 · 뜰각' }] }),
