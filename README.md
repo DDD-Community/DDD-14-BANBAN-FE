@@ -2,6 +2,8 @@
 
 ## 전체 화면 로컬 테스트
 
+기본 앱은 로그인 세션으로 보관함을 조회하고, 서버 아이디어를 저장하거나 선택한 카드를 삭제합니다. 서버 식별자가 없는 예시 카드는 실제 보관함에 저장할 수 없습니다. `dev:test`·테스트 앱 빌드·mock 모드는 기존 예시 보관함을 사용합니다. 예시 카드 저장 흐름의 E2E는 `pnpm build --mode mock` 결과를 사용하며, 기본 웹·앱 빌드 검증은 별도로 실행합니다.
+
 통합 브랜치 `codex/local-testflight`에서 실행합니다.
 
 - 웹: `pnpm dev:test` → 표시된 주소에서 로그인 → 온보딩 → 홈 → 카드뉴스 → 보관함·설정을 확인합니다.
@@ -124,6 +126,12 @@ src/
 
 맥에서 실행합니다. Xcode > Settings > Accounts에 팀 Apple 계정이 로그인되어 있어야 합니다.
 
+Xcode 26 이상과 iOS 26 이상 SDK가 필요하며, 배포 스크립트가 빌드 전에 검사합니다. Xcode 26은 macOS 15.6 이상에서 실행됩니다. Xcode 16의 Swift 컴파일러에서는 Capacitor 바이너리의 일부 API가 노출되지 않아 알림 플러그인에서 `getArray`·`coerceDictionaryToJSObject` 컴파일 오류가 발생할 수 있습니다. 패키지 코드를 수정하는 대신 macOS·Xcode를 업데이트하고 Xcode > Settings > Locations에서 새 Command Line Tools를 선택하세요.
+
+- [Capacitor 8 개발 환경](https://capacitorjs.com/docs/v8/getting-started/environment-setup)
+- [Apple Xcode 시스템 요구사항](https://developer.apple.com/xcode/system-requirements)
+- [App Store Connect SDK 요구사항](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a/)
+
 ```bash
 pnpm ios:testflight 2   # 2 = 이번 빌드 번호
 ```
@@ -210,3 +218,23 @@ PR을 열거나 갱신할 때, 또는 `main`에 푸시할 때 GitHub Actions의 
 
 - pnpm 12는 공개된 지 24시간이 안 된 버전을 설치하지 않습니다. 막 나온 버전을 쓰면 `pnpm-workspace.yaml`의 `minimumReleaseAgeExclude`에 자동으로 추가됩니다.
 - `src/routeTree.gen.ts`는 라우트 파일에서 자동 생성됩니다. 직접 수정하지 마세요.
+
+## iOS 카카오 로그인
+
+실제 카카오 로그인은 iOS 네이티브 SDK(2.30.0)를 사용합니다. 실제 소셜 로그인은 iOS에서 지원합니다. 테스트 계정 전용 명령은 기존 기기 내 데모 계정을 사용하며 카카오 서버에 로그인하지 않습니다.
+
+1. `ios/App/App/Config.local.xcconfig.example`을 같은 폴더의 `Config.local.xcconfig`로 복사합니다.
+2. `KAKAO_NATIVE_APP_KEY = YOUR_NATIVE_APP_KEY`의 오른쪽을 카카오 **네이티브 앱 키**로 교체합니다. `kakao` 접두어는 붙이지 않습니다. 이 로컬 파일은 Git에서 제외됩니다. Debug·Release가 같은 설정을 읽고 URL Scheme도 자동으로 구성합니다.
+3. `.env.local`의 `VITE_API_BASE_URL`을 사용할 백엔드 기본 주소로 설정합니다. 운영 서버는 `https://ddd-14-banban-be-production.up.railway.app`입니다. 클라이언트 시크릿·Admin 키를 넣지 않습니다.
+4. 카카오 Developers에서 같은 앱의 iOS Bundle ID(`com.ddd.banban`), 카카오 로그인, OpenID Connect를 설정합니다. 백엔드의 ID 토큰 audience 허용 값이 이 네이티브 앱 키와 일치해야 합니다.
+5. `pnpm cap:ios`로 동기화한 후 Xcode 26 이상에서 실행합니다. 실제 카카오 인증 테스트에는 `:test` 명령을 사용하지 않습니다. TestFlight는 `pnpm ios:testflight <새 빌드 번호>`로 올립니다.
+
+카카오톡 설치 시 카카오톡 로그인, 미설치 시 카카오계정 로그인을 사용합니다. 취소·실패는 화면에 표시됩니다. `/api/v1/auth/login`이 `USER_NOT_REGISTERED`를 반환하면 ID 토큰을 메모리에 유지하고 기존 온보딩 완료 시 `/api/v1/auth/register`에 전달합니다. 가입 전 앱이 종료되거나 ID 토큰이 만료되면 다시 로그인해야 합니다.
+
+서비스 토큰은 iOS Keychain에 저장합니다. 앱 재실행 시 서버에서 설정을 조회하고, 액세스 토큰이 만료되면 동시에 실패한 요청이 한 번의 재발급 결과를 공유합니다. 설정 수정과 로그아웃은 실제 API를 사용합니다. Swagger에 계정 탈퇴 API가 없으므로 실제 계정 탈퇴는 지원하지 않습니다. 네이티브 변경 후에는 카카오톡 설치·미설치, 로그인 취소, 신규 가입, 재실행, 로그아웃을 실기기에서 확인해야 합니다.
+
+## iOS Apple 로그인
+
+Apple Developer의 Identifiers에서 앱의 Bundle ID(`com.ddd.banban`)에 **Sign in with Apple**을 활성화합니다. 배포 프로비저닝 프로파일은 해당 기능을 포함해야 합니다. Xcode가 서명을 자동 관리한다면 팀 계정의 권한으로 프로파일을 갱신합니다.
+
+서버가 Apple ID 토큰을 검증할 때 같은 Bundle ID를 audience로 허용해야 합니다. 앱은 `provider: APPLE`과 ID 토큰을 기존 로그인·가입 API에 전달합니다. 실제 인증 확인에는 기본 앱 빌드를 사용합니다.

@@ -3,6 +3,7 @@
 ## 테스트 계정 빌드
 
 - `pnpm dev:test`, `pnpm build:app:test`, `pnpm cap:sync:test`, `pnpm ios:testflight:test`는 `VITE_ACCOUNT_DEMO=true`로 기기 내 테스트 계정을 활성화한다. 실제 소셜 인증으로 설명하지 않는다. 기본 배포 빌드에는 이 값을 활성화하지 않는다.
+- TestFlight 배포 스크립트는 Xcode 26 이상과 iOS 26 이상 SDK를 빌드 전에 검사한다. 구형 Xcode에서 Capacitor API가 보이지 않는 오류를 패키지 소스 수정이나 검사 우회로 숨기지 않는다. 환경 업데이트 기준은 README의 iOS TestFlight 배포 절을 따른다.
 
 ## 실행 기준
 
@@ -32,6 +33,8 @@
 
 ## 웹 프리렌더와 Capacitor
 
+- Capacitor `registerPlugin()`의 Proxy를 async 함수에서 직접 반환하거나 Promise로 감싸지 않는다. `then`이 네이티브 호출로 해석돼 무한 대기할 수 있으므로 일반 객체의 메서드로 감싸 반환한다.
+
 - 웹은 공개 페이지 프리렌더 + SPA 셸, 앱은 `dist/client/index.html`을 여는 SPA다. `src/routes/spa-shell.tsx`와 웹·앱 빌드 분기를 유지한다. 웹의 미생성 경로 fallback은 `/_shell.html`이다.
 - 모듈 최상위·loader·초기 렌더에서 브라우저·네이티브 전용 API를 호출하지 않는다. 브라우저 접근은 effect·이벤트에서, 브라우저 전용 모듈 import는 필요한 시점에 실행한다. 저장된 설정이나 플랫폼별 UI는 마운트 후 반영한다.
 - 네이티브 기능은 `shared/platform`에서 플랫폼·플러그인 사용 가능 여부를 확인하고 웹 대체 동작 또는 미지원 처리를 둔다.
@@ -45,6 +48,8 @@
 - `dist/`, `.tanstack/`, 네이티브 빌드 결과·동기화된 웹 자산은 직접 수정하거나 커밋하지 않는다. `ios/`, `android/`의 원본 프로젝트 설정은 수정할 수 있다.
 
 ## 변경별 검증
+
+- 예시 카드 저장 흐름 E2E는 `mock` 모드의 웹 빌드로 실행한다. 실제 보관함 조회·저장·삭제는 인증 요청·응답 변환 테스트로 별도 검증하고, 기본 웹·앱 빌드도 검증한다.
 
 여러 종류에 해당하면 검증을 함께 수행한다.
 

@@ -16,6 +16,21 @@ fi
 
 cd "$(dirname "$0")/.."
 
+# Capacitor 8의 Swift 바이너리와 App Store Connect 제출에 Xcode 26+가 필요하다.
+XCODE_VERSION="$(xcodebuild -version | awk '/^Xcode / { print $2 }')"
+XCODE_MAJOR="${XCODE_VERSION%%.*}"
+if ! [[ "$XCODE_MAJOR" =~ ^[0-9]+$ ]] || (( XCODE_MAJOR < 26 )); then
+  echo "TestFlight 빌드에는 Xcode 26 이상이 필요합니다. 현재: ${XCODE_VERSION:-확인 불가}" >&2
+  echo "호환되는 macOS와 Xcode를 설치한 뒤 Xcode > Settings > Locations에서 Command Line Tools를 선택하세요." >&2
+  exit 1
+fi
+IOS_SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+IOS_SDK_MAJOR="${IOS_SDK_VERSION%%.*}"
+if ! [[ "$IOS_SDK_MAJOR" =~ ^[0-9]+$ ]] || (( IOS_SDK_MAJOR < 26 )); then
+  echo "App Store Connect 제출에는 iOS 26 이상 SDK가 필요합니다. 현재: $IOS_SDK_VERSION" >&2
+  exit 1
+fi
+
 PROJECT=ios/App/App.xcodeproj
 BUILD_DIR=ios/App/build
 ARCHIVE_PATH="$BUILD_DIR/App.xcarchive"
