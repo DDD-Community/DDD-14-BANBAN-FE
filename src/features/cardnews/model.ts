@@ -20,8 +20,16 @@ export interface CardNewsPost {
  * 카테고리마다 디자인 템플릿이 달라 같은 데이터를 테마별 컴포넌트가 다르게 그린다.
  * TODO(API 연결): 백엔드 명세가 나오면 생성 타입에서 이 모양으로 바꾸는 변환 함수를 둔다.
  */
+/** 서버에서 아이디어를 식별하는 값. 예시 카드에는 없다. */
+export interface BookmarkSource {
+  categoryId: number
+  date: string
+  rank: number
+}
+
 export interface CardNews {
   id: string
+  bookmarkSource?: BookmarkSource
   category: Category
   /** 예: #MCP */
   keyword: string

@@ -1,0 +1,2 @@
+// Copy to Config.local.xcconfig and enter the native app key (without kakao prefix).
+KAKAO_NATIVE_APP_KEY = YOUR_NATIVE_APP_KEY

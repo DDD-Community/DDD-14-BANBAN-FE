@@ -24,7 +24,7 @@ interface CardNewsViewerProps {
   idea: IdeaCard
   onClose: () => void
   /** 바꾼 뒤의 저장 상태를 넘긴다 */
-  onToggleSave: (saved: boolean) => void
+  onToggleSave: (saved: boolean) => void | Promise<void>
   onOpenArchive: () => void
   /** 헤더 보기 토글로 펼쳐보기를 고르면 부른다 */
   onViewModeChange: (mode: ViewMode) => void
@@ -62,9 +62,13 @@ export function CardNewsViewer({
     return () => observer.disconnect()
   }, [listRef])
 
-  const toggleSave = (saved: boolean) => {
-    onToggleSave(saved)
-    setToast(saveToastMessage(saved))
+  const toggleSave = async (saved: boolean) => {
+    try {
+      await onToggleSave(saved)
+      setToast(saveToastMessage(saved))
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : '보관함을 변경하지 못했어요.')
+    }
   }
 
   const caption = captions[cardNewsSlides[index] ?? 'cover'](idea)
@@ -82,7 +86,7 @@ export function CardNewsViewer({
             icon={idea.saved ? 'bookmark-filled' : 'bookmark-line'}
             label={idea.saved ? '보관함에서 빼기' : '보관함에 저장'}
             aria-pressed={idea.saved}
-            onClick={() => toggleSave(!idea.saved)}
+            onClick={() => void toggleSave(!idea.saved)}
           />
         }
       />
@@ -123,7 +127,7 @@ export function CardNewsViewer({
             보관함에서 보기
           </Button>
         ) : (
-          <Button className="flex-1" onClick={() => toggleSave(true)}>
+          <Button className="flex-1" onClick={() => void toggleSave(true)}>
             보관함에 저장
           </Button>
         )}

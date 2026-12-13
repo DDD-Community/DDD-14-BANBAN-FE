@@ -8,6 +8,7 @@ import { ArchiveEmpty } from './ArchiveEmpty'
 import { ArchiveGrid } from './ArchiveGrid'
 
 interface ArchiveScreenProps {
+  readOnly?: boolean
   getIdeaHref: (idea: IdeaCard) => string
   onBack: () => void
   onGoHome: () => void
@@ -18,7 +19,12 @@ interface ArchiveScreenProps {
  * 편집은 헤더의 '편집'을 다시 누르거나 뒤로 가기로 끝낸다.
  * 저장한 게 없으면 빈 화면과 홈으로 가는 버튼을 보여 준다.
  */
-export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenProps) {
+export function ArchiveScreen({
+  getIdeaHref,
+  onBack,
+  onGoHome,
+  readOnly = false,
+}: ArchiveScreenProps) {
   const { data: ideas } = useSuspenseQuery(savedIdeasQueryOptions())
   const deleteIdeas = useDeleteSavedIdeas()
   const [editing, setEditing] = useState(false)
@@ -39,11 +45,14 @@ export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenPr
     setSelectedIds((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]))
 
   const remove = () => {
-    // 목록에서 바로 빠지므로(낙관적 삭제) 알림도 기다리지 않고 바로 띄운다
-    deleteIdeas.mutate(selectedIds)
-    setNoticeOpen(true)
-    setEditing(false)
-    setSelectedIds([])
+    if (deleteIdeas.isPending) return
+    deleteIdeas.mutate(selectedIds, {
+      onSuccess: () => {
+        setNoticeOpen(true)
+        setEditing(false)
+        setSelectedIds([])
+      },
+    })
   }
 
   return (
@@ -54,7 +63,8 @@ export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenPr
         // 편집 중에 뒤로 가기를 누르면 화면을 나가지 않고 편집만 끝낸다
         onBack={editing ? toggleEditing : onBack}
         actions={
-          !isEmpty && (
+          !isEmpty &&
+          !readOnly && (
             <HeaderTextButton
               aria-pressed={editing}
               onClick={toggleEditing}
@@ -82,11 +92,16 @@ export function ArchiveScreen({ getIdeaHref, onBack, onGoHome }: ArchiveScreenPr
           />
         </main>
       )}
+      {deleteIdeas.isError && (
+        <p role="alert" className="px-5 py-3 text-body-2 text-fg-secondary">
+          아이디어를 삭제하지 못했어요. 다시 시도해 주세요.
+        </p>
+      )}
       {editing && (
         <div className="sticky bottom-0 bg-real-white px-5 pt-3 pb-[max(env(safe-area-inset-bottom),24px)]">
           <Button
             variant="outline"
-            disabled={selectedIds.length === 0}
+            disabled={selectedIds.length === 0 || deleteIdeas.isPending}
             onClick={() => {
               setDeleteCount(selectedIds.length)
               setConfirmOpen(true)

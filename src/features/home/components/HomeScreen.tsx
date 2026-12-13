@@ -37,8 +37,13 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
   // 카드뉴스 상세와 같은 토스트를 저장·해제 둘 다 띄운다
   const handleToggleSave = (idea: IdeaCard) => {
     const saved = !idea.saved
-    toggleSave.mutate({ id: idea.id, saved })
-    setToast(saveToastMessage(saved))
+    toggleSave.mutate(
+      { id: idea.id, saved },
+      {
+        onSuccess: () => setToast(saveToastMessage(saved)),
+        onError: (error) => setToast(error.message),
+      },
+    )
   }
 
   return (

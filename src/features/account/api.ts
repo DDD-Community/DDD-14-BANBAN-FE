@@ -7,7 +7,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     return (await demoRequest(path, init)) as T
   }
   if (!(import.meta.env.DEV && import.meta.env.MODE === 'mock')) {
-    throw new Error('계정 서비스 연결을 준비하고 있어요.')
+    const server = await import('./server')
+    if (path === '/session' && !init?.method) return (await server.restoreAccount()) as T
+    if (path === '/session' && init?.method === 'POST') {
+      const { provider } = JSON.parse(typeof init.body === 'string' ? init.body : 'null') as {
+        provider: Provider
+      }
+      return (await server.loginSocial(provider)) as T
+    }
+    if (path === '/preferences' && init?.method === 'PUT') {
+      return (await server.updateServerPreferences(
+        JSON.parse(typeof init.body === 'string' ? init.body : 'null') as Preferences,
+      )) as T
+    }
+    if (path === '/session' && init?.method === 'DELETE') return (await server.logoutServer()) as T
+    throw new Error('계정 탈퇴는 아직 서버에서 지원하지 않아요.')
   }
   const response = await fetch(base + path, init)
   if (!response.ok) throw new Error('요청을 처리하지 못했어요. 다시 시도해 주세요.')

@@ -29,7 +29,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
+      // 인증이 필요한 실제 보관함과 분리해 기존 예시 카드 저장 흐름을 검증한다.
+      command: `pnpm build --mode mock && pnpm preview --port ${PORT} --strictPort`,
       url: `http://localhost:${PORT}`,
       // 로컬에서 이미 띄워 둔 서버가 있으면 다시 빌드하지 않고 그대로 쓴다
       reuseExistingServer: !isCI,
