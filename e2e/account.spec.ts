@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test'
 test.use({ baseURL: 'http://localhost:4174' })
 
 test('새 계정의 선택이 설정에 반영되고 로그아웃과 탈퇴를 구분한다', async ({ page }) => {
+  // 여러 화면 이동과 탈퇴 완료 알림의 자동 닫힘까지 확인하는 흐름이다.
+  test.setTimeout(60_000)
   await page.goto('/settings')
   const provider = page.getByRole('button', { name: '카카오로 로그인하기' })
   await provider.click()
