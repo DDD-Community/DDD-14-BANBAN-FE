@@ -4,7 +4,7 @@
 
 기본 앱은 로그인 세션으로 보관함을 조회하고, 서버 아이디어를 저장하거나 선택한 카드를 삭제합니다. 서버 식별자가 없는 예시 카드는 실제 보관함에 저장할 수 없습니다. `dev:test`·테스트 앱 빌드·mock 모드는 기존 예시 보관함을 사용합니다. 예시 카드 저장 흐름의 E2E는 `pnpm build --mode mock` 결과를 사용하며, 기본 웹·앱 빌드 검증은 별도로 실행합니다.
 
-통합 브랜치 `codex/local-testflight`에서 실행합니다.
+통합 브랜치 `local-testflight`에서 실행합니다.
 
 - 웹: `pnpm dev:test` → 표시된 주소에서 로그인 → 온보딩 → 홈 → 카드뉴스 → 보관함·설정을 확인합니다.
 - iOS 시뮬레이터/기기: `pnpm cap:sync:test` 후 `pnpm exec cap open ios`, Xcode에서 기기를 골라 실행합니다.
