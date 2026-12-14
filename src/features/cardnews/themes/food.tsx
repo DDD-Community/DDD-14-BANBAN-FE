@@ -20,10 +20,12 @@ function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
         <div className="flex flex-col items-start gap-2">
           <KeywordChip>{data.keyword}</KeywordChip>
           <div className="flex w-full flex-col gap-1">
-            <p className="font-paperlogy text-[14px] leading-normal font-medium text-fg-secondary">
-              {data.hook}
-            </p>
-            <h3 className="font-paperlogy text-[32px] leading-[38px] font-bold tracking-[1px] whitespace-pre text-fg-primary">
+            {data.hook && (
+              <p className="font-paperlogy text-[14px] leading-normal font-medium text-fg-secondary">
+                {data.hook}
+              </p>
+            )}
+            <h3 className="font-paperlogy text-[32px] leading-[38px] font-bold tracking-[1px] whitespace-pre-wrap wrap-break-word text-fg-primary">
               <RichText value={data.title} emClassName={purpleEm} />
             </h3>
           </div>
@@ -83,15 +85,17 @@ function WhyNow({ data }: SlideProps) {
             </p>
           </div>
         </div>
-        <p
-          className={cn(
-            'flex h-[74px] items-center justify-center rounded px-3 font-paperlogy text-[20px] leading-6 font-bold tracking-[-0.005em] text-fg-primary',
-            mint,
-            softShadow,
-          )}
-        >
-          = {whyNow.conclusion}
-        </p>
+        {whyNow.conclusion && (
+          <p
+            className={cn(
+              'flex h-[74px] items-center justify-center rounded px-3 font-paperlogy text-[20px] leading-6 font-bold tracking-[-0.005em] text-fg-primary',
+              mint,
+              softShadow,
+            )}
+          >
+            = {whyNow.conclusion}
+          </p>
+        )}
       </div>
     </SlideFrame>
   )
@@ -153,14 +157,16 @@ function ActionPlan({ data }: SlideProps) {
             </li>
           ))}
         </ol>
-        <p
-          className={cn(
-            'rounded-[4.912px] bg-real-white px-2 py-0.5 text-body-2-b text-fg-primary',
-            softShadow,
-          )}
-        >
-          ⏱️ {actionPlan.estimate}
-        </p>
+        {actionPlan.estimate && (
+          <p
+            className={cn(
+              'rounded-[4.912px] bg-real-white px-2 py-0.5 text-body-2-b text-fg-primary',
+              softShadow,
+            )}
+          >
+            ⏱️ {actionPlan.estimate}
+          </p>
+        )}
       </div>
     </SlideFrame>
   )

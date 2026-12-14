@@ -29,7 +29,7 @@ export function DetailSpreadScreen({
       { id: idea.id, saved },
       {
         onSuccess: () => setToast(saveToastMessage(saved)),
-        onError: (error) => setToast(error.message),
+        onError: () => setToast(saveToastMessage(saved, true)),
       },
     )
   }

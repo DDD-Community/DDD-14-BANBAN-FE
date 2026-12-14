@@ -32,7 +32,7 @@ export function ArchiveScreen({
   // 확인 창이 사라지는 동안에도 열 때의 개수를 보여 주려고 따로 둔다
   const [deleteCount, setDeleteCount] = useState(0)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [noticeOpen, setNoticeOpen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const isEmpty = ideas.length === 0
 
@@ -48,10 +48,11 @@ export function ArchiveScreen({
     if (deleteIdeas.isPending) return
     deleteIdeas.mutate(selectedIds, {
       onSuccess: () => {
-        setNoticeOpen(true)
+        setNotice('삭제되었습니다.')
         setEditing(false)
         setSelectedIds([])
       },
+      onError: () => setNotice('아이디어를 삭제하지 못했어요.'),
     })
   }
 
@@ -118,7 +119,13 @@ export function ArchiveScreen({
         description="삭제하면 복구할 수 없어요."
         onConfirm={remove}
       />
-      <NoticeModal open={noticeOpen} onOpenChange={setNoticeOpen} title="삭제되었습니다." />
+      <NoticeModal
+        open={notice !== null}
+        onOpenChange={(open) => {
+          if (!open) setNotice(null)
+        }}
+        title={notice ?? ''}
+      />
     </div>
   )
 }

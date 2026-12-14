@@ -24,8 +24,8 @@ function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
         <div className="flex flex-col items-start gap-2">
           <KeywordChip>{data.keyword}</KeywordChip>
           <div className="flex flex-col gap-1">
-            <p className="text-body-3 text-gray-300">{data.hook}</p>
-            <h3 className="text-big whitespace-pre text-white">
+            {data.hook && <p className="text-body-3 text-gray-300">{data.hook}</p>}
+            <h3 className="text-big whitespace-pre-wrap wrap-break-word text-white">
               <RichText value={data.title} emClassName="not-italic text-lime" />
             </h3>
           </div>
@@ -76,9 +76,11 @@ function WhyNow({ data }: SlideProps) {
             </p>
           </div>
         </div>
-        <p className="flex h-[74px] items-center rounded bg-white/20 px-3 text-head-2-b text-lime">
-          = {whyNow.conclusion}
-        </p>
+        {whyNow.conclusion && (
+          <p className="flex h-[74px] items-center rounded bg-white/20 px-3 text-head-2-b text-lime">
+            = {whyNow.conclusion}
+          </p>
+        )}
       </div>
     </SlideFrame>
   )
@@ -136,9 +138,11 @@ function ActionPlan({ data }: SlideProps) {
             </li>
           ))}
         </ol>
-        <p className="rounded-[4.912px] bg-white/20 px-2 py-0.5 text-body-2-b text-white">
-          ⏱️ {actionPlan.estimate}
-        </p>
+        {actionPlan.estimate && (
+          <p className="rounded-[4.912px] bg-white/20 px-2 py-0.5 text-body-2-b text-white">
+            ⏱️ {actionPlan.estimate}
+          </p>
+        )}
       </div>
     </SlideFrame>
   )

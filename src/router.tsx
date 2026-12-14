@@ -22,7 +22,10 @@ export function getRouter() {
         const { createMockHandlers } = await import('@/shared/mocks/handlers')
         const { accountHandlers } = await import('@/features/account/mocks')
         network.configure({
-          handlers: [...createMockHandlers(location.origin), ...accountHandlers(location.origin)],
+          handlers: [
+            ...accountHandlers(location.origin, true),
+            ...createMockHandlers(location.origin),
+          ],
           onUnhandledFrame: 'bypass',
         })
         await network.enable()

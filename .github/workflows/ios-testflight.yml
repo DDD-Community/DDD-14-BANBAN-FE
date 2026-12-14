@@ -61,11 +61,13 @@ jobs:
 
       - name: 카카오 네이티브 앱 키 설정
         env:
+          DEMO_ACCOUNT: ${{ inputs.demo_account }}
           KAKAO_NATIVE_APP_KEY: ${{ secrets.KAKAO_NATIVE_APP_KEY }}
         run: |
           if [ -z "$KAKAO_NATIVE_APP_KEY" ]; then
-            echo "::warning::KAKAO_NATIVE_APP_KEY Secret이 없어 카카오 로그인이 동작하지 않는 빌드가 됩니다."
-            exit 0
+            if [ "$DEMO_ACCOUNT" = true ]; then exit 0; fi
+            echo "::error::실제 카카오 로그인을 위해 KAKAO_NATIVE_APP_KEY를 설정해 주세요."
+            exit 1
           fi
           printf 'KAKAO_NATIVE_APP_KEY = %s\n' "$KAKAO_NATIVE_APP_KEY" > ios/App/App/Config.local.xcconfig
 

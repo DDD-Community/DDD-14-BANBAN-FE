@@ -8,7 +8,7 @@ import { AccountLayout, FormFooter } from './AccountLayout'
 import { TopicField, PurposeField } from './PreferenceFields'
 import { TimePicker } from './TimePicker'
 import type { Preferences } from './model'
-import { savePreferences } from './api'
+import { completeOnboarding } from './api'
 import { useAccountMutation } from './queries'
 
 const steps = [
@@ -26,7 +26,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   const [hour, setHour] = useState(8)
   const [notice, setNotice] = useState(false)
   const save = useAccountMutation(async (preferences: Preferences) =>
-    savePreferences({
+    completeOnboarding({
       ...preferences,
       notifications: preferences.notifications && (await requestNotificationOptIn()),
     }),

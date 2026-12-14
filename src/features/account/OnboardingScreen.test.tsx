@@ -16,8 +16,11 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
   vi.spyOn(Capacitor, 'isPluginAvailable').mockReturnValue(true)
-  vi.spyOn(api, 'savePreferences').mockImplementation((preferences) =>
-    Promise.resolve({ provider: 'apple', preferences }),
+  vi.spyOn(api, 'completeOnboarding').mockImplementation((preferences) =>
+    Promise.resolve({
+      provider: 'apple',
+      preferences,
+    }),
   )
 })
 
@@ -48,10 +51,10 @@ it.each(['granted', 'denied'] as const)(
     await user.click(screen.getByRole('button', { name: '허용' }))
     await waitFor(() => expect(permissions.requestPermissions).toHaveBeenCalledOnce())
     expect(screen.getByRole('button', { name: '허용 안 함' })).toBeDisabled()
-    expect(api.savePreferences).not.toHaveBeenCalled()
+    expect(api.completeOnboarding).not.toHaveBeenCalled()
     answer()
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
-    expect(api.savePreferences).toHaveBeenCalledWith({
+    expect(api.completeOnboarding).toHaveBeenCalledWith({
       topic: 'game',
       purpose: 'tool',
       hour: 8,
@@ -68,7 +71,7 @@ it.each(['granted', 'denied'] as const)(
     await user.click(screen.getByRole('button', { name: '허용' }))
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
     expect(permissions.requestPermissions).not.toHaveBeenCalled()
-    expect(api.savePreferences).toHaveBeenCalledWith(
+    expect(api.completeOnboarding).toHaveBeenCalledWith(
       expect.objectContaining({ notifications: display === 'granted' }),
     )
   },
@@ -80,7 +83,9 @@ it('웹의 허용은 기기 권한 요청 없이 수신 선택을 저장한다',
   await user.click(screen.getByRole('button', { name: '허용' }))
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
   expect(permissions.checkPermissions).not.toHaveBeenCalled()
-  expect(api.savePreferences).toHaveBeenCalledWith(expect.objectContaining({ notifications: true }))
+  expect(api.completeOnboarding).toHaveBeenCalledWith(
+    expect.objectContaining({ notifications: true }),
+  )
 })
 
 it('권한 조회 실패 후 허용 안 함으로 온보딩을 완료할 수 있다', async () => {
@@ -88,12 +93,12 @@ it('권한 조회 실패 후 허용 안 함으로 온보딩을 완료할 수 있
   const { user, onDone } = await openNotificationDialog()
   await user.click(screen.getByRole('button', { name: '허용' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('알림 권한을 확인하지 못했어요')
-  expect(api.savePreferences).not.toHaveBeenCalled()
+  expect(api.completeOnboarding).not.toHaveBeenCalled()
   await user.click(screen.getByRole('button', { name: '허용 안 함' }))
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
   expect(permissions.checkPermissions).toHaveBeenCalledOnce()
   expect(permissions.requestPermissions).not.toHaveBeenCalled()
-  expect(api.savePreferences).toHaveBeenCalledWith(
+  expect(api.completeOnboarding).toHaveBeenCalledWith(
     expect.objectContaining({ notifications: false }),
   )
 })

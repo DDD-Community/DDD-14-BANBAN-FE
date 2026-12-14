@@ -1,12 +1,18 @@
 import { Navigate, createFileRoute, Link } from '@tanstack/react-router'
 
+import { AccountGate } from '@/features/account/AccountGate'
+
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [{ title: '반반' }] }),
   component: HomePage,
 })
 function HomePage() {
   if (import.meta.env.MODE === 'app' || import.meta.env.VITE_ACCOUNT_DEMO === 'true') {
-    return <Navigate to="/login" replace />
+    return (
+      <AccountGate>
+        {(account) => <Navigate to={account.preferences ? '/home' : '/onboarding'} replace />}
+      </AccountGate>
+    )
   }
   return (
     <main className="mx-auto max-w-[480px] px-5 py-6">

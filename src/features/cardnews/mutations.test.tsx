@@ -33,7 +33,7 @@ describe('useToggleSaveIdea', () => {
   it('요청이 끝나기 전에 홈 카드와 카드뉴스의 저장 상태를 먼저 바꾼다', async () => {
     let finish = () => {}
     vi.spyOn(api, 'saveIdea').mockImplementation(
-      () => new Promise<void>((resolve) => (finish = resolve)),
+      () => new Promise<string | undefined>((resolve) => (finish = () => resolve(undefined))),
     )
     vi.spyOn(api, 'fetchTodayIdeas').mockResolvedValue(today)
     const { result, savedOf, detailSavedOf } = setup()

@@ -29,6 +29,7 @@ function LoginPage() {
       withdrawn={withdrawn}
       onLogin={(onboarded) => {
         queryClient.removeQueries({ queryKey: ideaKeys.all })
+        queryClient.removeQueries({ queryKey: ['account', 'preferences'] })
         void navigate({ to: onboarded ? '/home' : '/onboarding', replace: true })
       }}
     />

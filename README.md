@@ -58,7 +58,7 @@ pnpm dev
 | `pnpm test`                       | 단위·컴포넌트 테스트 (Vitest)                          |
 | `pnpm test:watch`                 | 파일 저장할 때마다 테스트 다시 실행                    |
 | `pnpm test:coverage`              | `features/**/lib` 커버리지 측정                        |
-| `pnpm test:e2e`                   | 웹 빌드 후 E2E 테스트 (Playwright)                     |
+| `pnpm test:e2e`                   | 웹 빌드와 MSW 개발 서버에서 E2E 테스트                 |
 | `pnpm test:e2e:ui`                | E2E를 브라우저 UI로 보면서 실행                        |
 | `pnpm test:imports`               | import 의존성 규칙의 허용·차단 회귀 테스트             |
 | `pnpm test:msw`                   | Mock API의 성공·실패 상태와 JSON 응답 검사             |
@@ -94,6 +94,14 @@ for (const path of ['/__mock/health', '/__mock/health?scenario=error']) {
 ```
 
 이 경로는 API 명세 확정 전 MSW 동작을 확인하는 용도입니다. 브라우저와 `pnpm test:msw`는 [같은 핸들러](./src/shared/mocks/handlers.ts)를 사용합니다. 브라우저 모킹은 로컬 mock 모드에서만 활성화됩니다. SSR의 loader나 터미널의 `curl` 요청은 브라우저 서비스 워커를 거치지 않습니다.
+
+## 홈·상세·보관함 API
+
+- 로컬에서 실제 API를 쓸 때는 `pnpm dev`를 실행합니다. Vite가 `/api/v1` 요청을 `VITE_API_BASE_URL`로 전달합니다. 기본 주소는 뜰각 Railway의 HTTPS 백엔드입니다.
+- 홈은 서버가 수집하는 [Trending Now 분야 ID](https://serpapi.com/google-trends-trending-now-categories)를 사용합니다. 쇼핑·패션은 Shopping(16)을 사용하며, 운영 매핑은 `VITE_INTEREST_CATEGORY_IDS` JSON 객체로 재정의할 수 있습니다.
+- iOS에서는 로그인·설정·홈·북마크가 같은 Keychain 세션을 복원합니다. 설정은 변경한 필드만 PATCH합니다. `pnpm dev:mock`에서는 MSW로 신규 가입, 기존 회원 로그인, 토큰 만료 후 재시도를 검증합니다.
+- 웹에서 네이티브 로그인 없이 실제 API를 점검할 때는 `.env.local`에 `API_DEV_ACCESS_TOKEN`을 두고 localhost에서 진행합니다. Vite 프록시가 요청에 Bearer 헤더를 추가합니다. 이 토큰이 만료되면 개발 서버를 종료하고 값을 갱신한 뒤 다시 시작합니다.
+- 배포 웹과 Capacitor에서 실제 API를 사용하려면 백엔드가 해당 Origin의 CORS 사전 요청과 Bearer 헤더를 허용해야 합니다.
 
 ## 폴더 구조와 개발 규칙
 

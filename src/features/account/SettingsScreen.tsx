@@ -1,3 +1,4 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Button } from '@/shared/ui/button/Button'
 import { Header } from '@/shared/ui/header/Header'
@@ -6,11 +7,13 @@ import { ConfirmModal } from '@/shared/ui/modal/Modal'
 import { AccountLayout, FormFooter } from './AccountLayout'
 import { TopicField, PurposeField } from './PreferenceFields'
 import { TimePicker } from './TimePicker'
-import { topics, purposes, displayHour, type Preferences } from './model'
-import { signOut, savePreferences } from './api'
-import { useAccountMutation } from './queries'
+import { topics, purposes, displayHour, type Account, type Preferences } from './model'
+import { signOut } from './api'
+import { preferencesOptions, saveAccountPreferences, useAccountMutation } from './queries'
 import { InfoDialog, type InfoPage } from './InfoDialog'
 import { changeMessage, nextDeliveryDate, editLabels, type EditField } from './settings-copy'
+
+type Persist = (changes: Partial<Preferences>) => Promise<void>
 
 function Row({ label, value, onClick }: { label: string; value?: string; onClick: () => void }) {
   return (
@@ -37,10 +40,10 @@ function Editor({
   preferences: Preferences
   onBack: () => void
   onSaved: (text: string) => void
-  persist: typeof savePreferences
+  persist: Persist
 }) {
   const [draft, setDraft] = useState(preferences)
-  const save = useAccountMutation(persist)
+  const save = useMutation({ mutationFn: persist, scope: { id: 'update-preferences' } })
   const [nextDate] = useState(() => nextDeliveryDate(new Date()))
   return (
     <AccountLayout>
@@ -79,7 +82,7 @@ function Editor({
           disabled={save.isPending || draft[field] === preferences[field]}
           onClick={() =>
             save.mutate(
-              { ...preferences, [field]: draft[field] },
+              { [field]: draft[field] },
               { onSuccess: () => onSaved(changeMessage(field, draft)) },
             )
           }
@@ -90,6 +93,55 @@ function Editor({
     </AccountLayout>
   )
 }
+type SettingsProps = {
+  edit?: EditField
+  onEdit: (value?: EditField) => void
+  onHome: () => void
+  onWithdraw: () => void
+  onExit: () => void
+}
+
+export function AccountSettings({
+  account,
+  onTopicChanged,
+  ...props
+}: SettingsProps & { account: Account; onTopicChanged: () => Promise<void> }) {
+  const client = useQueryClient()
+  const options = preferencesOptions(account.provider)
+  const preferences = useQuery(options)
+  if (preferences.isPending)
+    return (
+      <AccountLayout>
+        <p role="status" className="m-auto">
+          설정을 불러오는 중이에요.
+        </p>
+      </AccountLayout>
+    )
+  if (preferences.isError)
+    return (
+      <AccountLayout>
+        <div className="m-auto grid gap-4 p-5">
+          <p role="alert">{preferences.error.message}</p>
+          <Button variant="black" onClick={() => void preferences.refetch()}>
+            다시 시도
+          </Button>
+        </div>
+      </AccountLayout>
+    )
+  return (
+    <SettingsScreen
+      {...props}
+      preferences={preferences.data}
+      persist={async (changes) => {
+        const saved = await saveAccountPreferences(client, changes)
+        await client.cancelQueries({ queryKey: options.queryKey })
+        client.setQueryData(options.queryKey, saved)
+        if (changes.topic !== undefined) await onTopicChanged()
+      }}
+    />
+  )
+}
+
 export function SettingsScreen({
   preferences,
   edit,
@@ -97,20 +149,12 @@ export function SettingsScreen({
   onHome,
   onWithdraw,
   onExit,
-  persist = savePreferences,
-}: {
-  preferences: Preferences
-  edit?: EditField
-  onEdit: (value?: EditField) => void
-  onHome: () => void
-  onWithdraw: () => void
-  onExit: () => void
-  persist?: typeof savePreferences
-}) {
+  persist,
+}: SettingsProps & { preferences: Preferences; persist: Persist }) {
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [info, setInfo] = useState<InfoPage | null>(null)
   const [notice, setNotice] = useState('')
-  const save = useAccountMutation(persist)
+  const save = useMutation({ mutationFn: persist, scope: { id: 'update-preferences' } })
   const end = useAccountMutation(signOut)
   useEffect(() => {
     if (!notice) return
@@ -155,9 +199,7 @@ export function SettingsScreen({
             aria-labelledby="push-label"
             aria-checked={preferences.notifications}
             disabled={save.isPending}
-            onClick={() =>
-              save.mutate({ ...preferences, notifications: !preferences.notifications })
-            }
+            onClick={() => save.mutate({ notifications: !preferences.notifications })}
             className="group grid min-h-11 min-w-11 place-items-center"
           >
             <span className="flex h-6 w-11 items-center rounded-full bg-gray-300 px-0.5 group-aria-checked:bg-lime">

@@ -60,9 +60,9 @@ function SettingsPreview({ initialEdit }: { initialEdit?: EditField }) {
       onWithdraw={() => setWithdraw('notice')}
       onExit={fn()}
       onHome={fn()}
-      persist={(next) => {
-        setValues(next)
-        return Promise.resolve({ provider: 'kakao', preferences: next })
+      persist={(changes) => {
+        setValues((previous) => ({ ...previous, ...changes }))
+        return Promise.resolve()
       }}
     />
   )

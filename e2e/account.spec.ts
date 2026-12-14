@@ -3,11 +3,21 @@ import { test, expect } from '@playwright/test'
 test.use({ baseURL: 'http://localhost:4174' })
 
 test('새 계정의 선택이 설정에 반영되고 로그아웃과 탈퇴를 구분한다', async ({ page }) => {
-  // 여러 화면 이동과 탈퇴 완료 알림의 자동 닫힘까지 확인하는 흐름이다.
   test.setTimeout(60_000)
   await page.goto('/settings')
   const provider = page.getByRole('button', { name: '카카오로 로그인하기' })
-  await provider.click()
+  const authResponse = (path: string) =>
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/v1/auth/' + path &&
+        response.request().method() === 'POST',
+    )
+  const credentials = { provider: 'KAKAO', idToken: 'mock-id-token-kakao' }
+  const [login] = await Promise.all([authResponse('login'), provider.click()])
+  expect(login.status()).toBe(404)
+  expect(login.request().postDataJSON()).toEqual(credentials)
+  expect(await login.json()).toEqual({ code: 'USER_NOT_REGISTERED' })
+  await expect(page).toHaveURL(/\/onboarding$/)
   const next = page.getByRole('button', { name: '다음' })
   await expect(next).toBeDisabled()
   await page.getByRole('radio', { name: '게임' }).click()
@@ -24,7 +34,21 @@ test('새 계정의 선택이 설정에 반영되고 로그아웃과 탈퇴를 �
   await page.keyboard.press('End')
   await expect(clock.getByRole('option', { selected: true })).toHaveText('12시')
   await page.getByRole('button', { name: '시작하기' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: '허용 안 함' }).click()
+  const [registration] = await Promise.all([
+    authResponse('register'),
+    page.getByRole('dialog').getByRole('button', { name: '허용 안 함' }).click(),
+  ])
+  expect(registration.status()).toBe(201)
+  expect(registration.request().postDataJSON()).toEqual({
+    ...credentials,
+    interestCategory: 'GAME',
+    ideaType: 'PRACTICAL_TOOL',
+    notificationTime: '12:00',
+    pushEnabled: false,
+  })
+  const { refreshToken } = (await registration.json()) as { refreshToken: string }
+  expect(refreshToken).toBeTruthy()
+  await expect(page).toHaveURL(/\/home$/)
   await page.getByRole('button', { name: '설정', exact: true }).click()
   await expect(page.getByRole('button', { name: /알림 시간 오후 12시/ })).toBeVisible()
   await expect(page.getByRole('switch', { name: '푸시 알림' })).not.toBeChecked()
@@ -55,8 +79,21 @@ test('새 계정의 선택이 설정에 반영되고 로그아웃과 탈퇴를 �
   await expect(page.getByRole('button', { name: /관심 분야 음식/ })).toBeVisible()
   await expect(page.getByRole('switch', { name: '푸시 알림' })).toBeChecked()
   await page.getByRole('button', { name: '로그아웃', exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: '로그아웃' }).click()
-  await provider.click()
+  const [logout] = await Promise.all([
+    authResponse('logout'),
+    page.getByRole('dialog').getByRole('button', { name: '로그아웃' }).click(),
+  ])
+  expect(logout.status()).toBe(204)
+  expect(logout.request().postDataJSON()).toEqual({ refreshToken })
+  await expect(page).toHaveURL(/\/login$/)
+  await page.reload()
+  await expect(provider).toBeVisible()
+  await page.goto('/settings')
+  await expect(page).toHaveURL(/\/login$/)
+  const [registeredLogin] = await Promise.all([authResponse('login'), provider.click()])
+  expect(registeredLogin.status()).toBe(200)
+  expect(registeredLogin.request().postDataJSON()).toEqual(credentials)
+  await expect(page).toHaveURL(/\/home$/)
   await page.getByRole('button', { name: '설정', exact: true }).click()
   await expect(page.getByRole('button', { name: /관심 분야 음식/ })).toBeVisible()
   await page.goto('/settings?withdraw=survey')
@@ -96,4 +133,134 @@ test('Apple 신규 로그인은 관심 분야 선택으로 이동한다', async 
   await page.goto('/login')
   await page.getByRole('button', { name: 'Apple로 로그인하기' }).click()
   await expect(page.getByRole('radiogroup', { name: '관심 분야' })).toBeVisible()
+})
+
+test('푸시 설정 유지와 토큰 만료 후 재시도 및 로그인 복귀를 확인한다', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByRole('button', { name: '카카오로 로그인하기' }).click()
+  const next = page.getByRole('button', { name: '다음' })
+  await page.getByRole('radio', { name: '게임' }).click()
+  await next.click()
+  await page.getByRole('radio', { name: /실용적인 툴/ }).click()
+  await next.click()
+  await page.getByRole('button', { name: '시작하기' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '허용', exact: true }).click()
+  const settings = page.getByRole('button', { name: '설정', exact: true })
+  await settings.click()
+  const toggle = page.getByRole('switch', { name: '푸시 알림' })
+  await expect(toggle).toBeChecked()
+
+  const responseFor = (method: string) =>
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/v1/users/me/preferences' &&
+        response.request().method() === method,
+    )
+  const [patch] = await Promise.all([responseFor('PATCH'), toggle.click()])
+  expect(patch.status()).toBe(200)
+  expect(patch.request().postDataJSON()).toEqual({ pushEnabled: false })
+  const saved = {
+    interestCategory: 'GAME',
+    ideaType: 'PRACTICAL_TOOL',
+    notificationTime: '08:00',
+    pushEnabled: false,
+  }
+  expect(await patch.json()).toEqual(saved)
+  await expect(toggle).not.toBeChecked()
+
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+  const [reopened] = await Promise.all([responseFor('GET'), settings.click()])
+  expect(await reopened.json()).toEqual(saved)
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  const [reloaded] = await Promise.all([responseFor('GET'), page.reload()])
+  expect(await reloaded.json()).toEqual(saved)
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+
+  const refreshResponse = (status: number) =>
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/v1/auth/refresh' &&
+        response.request().method() === 'POST' &&
+        response.status() === status,
+    )
+  const setToken = (kind: 'access' | 'refresh') =>
+    page.evaluate(
+      (key) => sessionStorage.setItem('banban.mock.account.' + key + '-token', 'expired'),
+      kind,
+    )
+  await setToken('access')
+  const successfulRefresh = refreshResponse(200)
+  const retriedPatch = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/v1/users/me/preferences' &&
+      response.request().method() === 'PATCH' &&
+      response.status() === 200,
+  )
+  const [expired] = await Promise.all([responseFor('PATCH'), toggle.click()])
+  expect(expired.status()).toBe(401)
+  const renewed = (await (await successfulRefresh).json()) as {
+    accessToken: string
+    refreshToken: string
+  }
+  const retried = await retriedPatch
+  expect(retried.request().postDataJSON()).toEqual(expired.request().postDataJSON())
+  expect(retried.request().headers()['authorization']).toBe('Bearer ' + renewed.accessToken)
+  await expect(toggle).toBeChecked()
+
+  await setToken('access')
+  await setToken('refresh')
+  const failedRefresh = refreshResponse(401)
+  const [failed] = await Promise.all([responseFor('PATCH'), toggle.click()])
+  expect(failed.status()).toBe(401)
+  const refreshFailure = await failedRefresh
+  expect(refreshFailure.request().postDataJSON()).toEqual({ refreshToken: renewed.refreshToken })
+  expect(await refreshFailure.json()).toEqual({ code: 'INVALID_REFRESH_TOKEN' })
+  await expect(page).toHaveURL(/\/login$/)
+  await page.reload()
+  await expect(page.getByRole('button', { name: '카카오로 로그인하기' })).toBeVisible()
+  const session: unknown = await page.evaluate(async () => {
+    const response = await fetch('/__mock/account/session')
+    return response.json() as Promise<unknown>
+  })
+  expect(session).toBeNull()
+})
+
+test('가입 후 홈·북마크가 같은 인증을 사용하고 새로고침 뒤에도 저장 상태를 복원한다', async ({
+  page,
+}) => {
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Apple로 로그인하기' }).click()
+  await page.getByRole('radio', { name: /개발/ }).click()
+  await page.getByRole('button', { name: '다음' }).click()
+  await page.getByRole('radio', { name: /실용적인 툴/ }).click()
+  await page.getByRole('button', { name: '다음' }).click()
+  await page.getByRole('button', { name: '시작하기' }).click()
+  const registered = page.waitForResponse((r) => r.url().endsWith('/auth/register'))
+  const trends = page.waitForRequest((r) => r.url().includes('/trend-ideas?'))
+  await page.getByRole('dialog').getByRole('button', { name: '허용 안 함' }).click()
+  const { accessToken } = (await (await registered).json()) as { accessToken: string }
+  const authorization = 'Bearer ' + accessToken
+  expect((await trends).headers().authorization).toBe(authorization)
+  const save = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/bookmarks'))
+  await page.getByRole('button', { name: '보관함에 저장' }).first().click()
+  expect((await save).headers().authorization).toBe(authorization)
+  await page.getByRole('button', { name: '보관함', exact: true }).click()
+  await expect(page.getByText('저장한 아이디어 1개')).toBeVisible()
+  const restored = page.waitForRequest((r) => r.url().endsWith('/bookmarks'))
+  await page.reload()
+  expect((await restored).headers().authorization).toBe(authorization)
+  await page.getByRole('button', { name: '편집' }).click()
+  await page
+    .locator('label')
+    .filter({ has: page.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' }) })
+    .click()
+  await page.getByRole('button', { name: '1개 삭제' }).click()
+  const deleted = page.waitForRequest(
+    (r) => r.method() === 'DELETE' && r.url().includes('/bookmarks?'),
+  )
+  await page.getByRole('button', { name: '확인' }).click()
+  expect((await deleted).headers().authorization).toBe(authorization)
+  await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
+  await page.goto('/home')
+  await expect(page.getByRole('button', { name: '보관함에 저장' })).toHaveCount(3)
 })

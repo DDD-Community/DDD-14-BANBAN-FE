@@ -1,19 +1,10 @@
-import { nativeAccount, supportsNativeAccount } from '@/shared/platform/native-account'
-import { isPreferences, type Account, type Preferences, type Provider } from './model'
+import { sessionDevice, mockAccountMode } from './session-device'
+import { ApiError } from '@/shared/api/client'
+import apiConfig from '@/shared/api/config.json'
+import { fromPreferencePayload, toPreferencePayload } from './preference-payload'
+import { supportsNativeAccount } from '@/shared/platform/native-account'
+import { type Account, type Preferences, type Provider } from './model'
 
-const topicCodes = {
-  development: 'DEV_AI',
-  game: 'GAME',
-  shopping: 'SHOPPING_FASHION',
-  sports: 'SPORTS',
-  entertainment: 'ENTERTAINMENT',
-  food: 'FOOD',
-} as const
-const purposeCodes = {
-  trend: 'MEME_TREND',
-  tool: 'PRACTICAL_TOOL',
-  business: 'MONETIZATION',
-} as const
 type Tokens = { accessToken: string; refreshToken: string }
 type StoredSession = Tokens & { provider: Provider }
 const providerCodes = { kakao: 'KAKAO', apple: 'APPLE' } as const
@@ -24,29 +15,19 @@ let refreshInFlight: Promise<void> | undefined
 let sessionVersion = 0
 let signingOut = false
 
-class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-  ) {
-    super(
-      status === 401
-        ? '로그인이 만료되었어요. 다시 로그인해 주세요.'
-        : '요청을 처리하지 못했어요. 다시 시도해 주세요.',
-    )
-  }
-}
-
 async function request<T>(
   path: string,
   method = 'GET',
   body?: unknown,
   accessToken?: string,
+  signal?: AbortSignal | null,
 ): Promise<T> {
-  const base = import.meta.env.VITE_API_BASE_URL as string | undefined
-  if (!base) throw new Error('API 서버 주소를 설정해 주세요.')
+  const base = mockAccountMode()
+    ? ''
+    : import.meta.env.VITE_API_BASE_URL?.trim() || apiConfig.defaultApiBaseUrl
   const response = await fetch(`${base.replace(/\/$/, '')}/api/v1${path}`, {
     method,
+    signal,
     headers: {
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -54,8 +35,12 @@ async function request<T>(
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) {
-    const text = await response.text()
-    throw new ApiError(response.status, text)
+    const error = (await response.json().catch(() => null)) as {
+      code?: unknown
+      error?: unknown
+    } | null
+    const code = error?.code ?? error?.error
+    throw new ApiError(response.status, typeof code === 'string' ? code : undefined)
   }
   return response.status === 204 ? (undefined as T) : (response.json() as Promise<T>)
 }
@@ -77,41 +62,17 @@ function parseTokens(value: unknown): Tokens {
 }
 async function store(value: unknown, provider: Provider) {
   const next = { ...parseTokens(value), provider }
-  await (await nativeAccount()).writeSession({ value: JSON.stringify(next) })
+  await (await sessionDevice()).writeSession({ value: JSON.stringify(next) })
   tokens = next
 }
 async function clear() {
-  await (await nativeAccount()).clearSession()
+  await (await sessionDevice()).clearSession()
   tokens = null
   pendingRegistration = null
 }
-function toServer(preferences: Preferences) {
-  return {
-    interestCategory: topicCodes[preferences.topic],
-    ideaType: purposeCodes[preferences.purpose],
-    notificationTime: `${String(preferences.hour).padStart(2, '0')}:00`,
-    pushEnabled: preferences.notifications,
-  }
-}
-function fromServer(value: {
-  interestCategory: string
-  ideaType: string
-  notificationTime: string
-  pushEnabled: boolean
-}): Preferences {
-  const preferences = {
-    topic: Object.keys(topicCodes).find(
-      (key) => topicCodes[key as keyof typeof topicCodes] === value.interestCategory,
-    ),
-    purpose: Object.keys(purposeCodes).find(
-      (key) => purposeCodes[key as keyof typeof purposeCodes] === value.ideaType,
-    ),
-    hour: /^([01]\d|2[0-3]):00$/.test(value.notificationTime)
-      ? Number(value.notificationTime.slice(0, 2))
-      : NaN,
-    notifications: value.pushEnabled,
-  }
-  if (!isPreferences(preferences)) throw new Error('서버의 계정 설정을 확인하지 못했어요.')
+function fromServer(value: unknown): Preferences {
+  const preferences = fromPreferencePayload(value)
+  if (!preferences) throw new Error('서버의 계정 설정을 확인하지 못했어요.')
   return preferences
 }
 function refresh(expired: StoredSession, version: number): Promise<void> {
@@ -140,18 +101,35 @@ function refresh(expired: StoredSession, version: number): Promise<void> {
   return refreshInFlight
 }
 
-async function authorized<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+async function authorized<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  signal?: AbortSignal | null,
+): Promise<T> {
   const original = tokens
   const version = sessionVersion
   if (!original || signingOut) throw new Error('다시 로그인해 주세요.')
   try {
-    return await request<T>(path, method, body, original.accessToken)
+    return await request<T>(path, method, body, original.accessToken, signal)
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
     await refresh(original, version)
     if (!tokens || signingOut || version !== sessionVersion)
       throw new Error('다시 로그인해 주세요.')
-    return request<T>(path, method, body, tokens.accessToken)
+    const renewed = tokens
+    try {
+      return await request<T>(path, method, body, renewed.accessToken, signal)
+    } catch (retryError) {
+      if (
+        retryError instanceof ApiError &&
+        retryError.status === 401 &&
+        tokens === renewed &&
+        version === sessionVersion
+      )
+        await clear()
+      throw retryError
+    }
   }
 }
 function sessionProvider(): Provider {
@@ -159,26 +137,27 @@ function sessionProvider(): Provider {
   return tokens.provider
 }
 async function account(): Promise<Account> {
-  const preferences = await authorized<Parameters<typeof fromServer>[0]>('/users/me/preferences')
+  const preferences = await authorized<unknown>('/users/me/preferences')
   return { provider: sessionProvider(), preferences: fromServer(preferences) }
 }
 /** 다른 기능도 동일한 네이티브 세션과 토큰 갱신을 사용한다. */
 export async function requestWithSession<T>(
   path: string,
-  method?: 'GET' | 'POST' | 'DELETE',
+  method?: string,
   body?: unknown,
+  signal?: AbortSignal | null,
 ): Promise<T> {
   if (!tokens) await restoreAccount()
-  return authorized<T>(path, method, body)
+  return authorized<T>(path, method, body, signal)
 }
 export async function restoreAccount(): Promise<Account | null> {
-  if (!(await supportsNativeAccount())) return null
+  if (!mockAccountMode() && !(await supportsNativeAccount())) return null
   if (pendingRegistration) return { provider: pendingRegistration.provider, preferences: null }
   if (signingOut) return null
   if (!restoring)
     restoring = (async () => {
       if (!tokens) {
-        const { value } = await (await nativeAccount()).readSession()
+        const { value } = await (await sessionDevice()).readSession()
         if (!value) return null
         try {
           const saved: unknown = JSON.parse(value)
@@ -205,7 +184,7 @@ export async function restoreAccount(): Promise<Account | null> {
 }
 export async function loginSocial(provider: Provider): Promise<Account> {
   pendingRegistration = null
-  const native = await nativeAccount()
+  const native = await sessionDevice()
   const { idToken } = await (provider === 'apple' ? native.loginWithApple() : native.login())
   try {
     const response = await request('/auth/login', 'POST', {
@@ -216,11 +195,7 @@ export async function loginSocial(provider: Provider): Promise<Account> {
     await refreshInFlight?.catch(() => {})
     await store(response, provider)
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      error.status === 404 &&
-      error.code.includes('USER_NOT_REGISTERED')
-    ) {
+    if (error instanceof ApiError && error.status === 404 && error.code === 'USER_NOT_REGISTERED') {
       pendingRegistration = { idToken, provider }
       return { provider, preferences: null }
     }
@@ -235,17 +210,17 @@ export async function updateServerPreferences(preferences: Preferences): Promise
       await request('/auth/register', 'POST', {
         provider: providerCodes[provider],
         idToken,
-        ...toServer(preferences),
+        ...toPreferencePayload(preferences),
       }),
       provider,
     )
     pendingRegistration = null
     return { provider, preferences }
   }
-  const value = await authorized<Parameters<typeof fromServer>[0]>(
+  const value = await authorized<unknown>(
     '/users/me/preferences',
     'PATCH',
-    toServer(preferences),
+    toPreferencePayload(preferences),
   )
   return { provider: sessionProvider(), preferences: fromServer(value) }
 }

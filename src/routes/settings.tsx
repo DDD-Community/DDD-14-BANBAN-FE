@@ -1,6 +1,7 @@
 import { createFileRoute, Navigate, redirect, useRouter } from '@tanstack/react-router'
+import { ideaKeys } from '@/features/cardnews'
 import { AccountGate } from '@/features/account/AccountGate'
-import { SettingsScreen } from '@/features/account/SettingsScreen'
+import { AccountSettings } from '@/features/account/SettingsScreen'
 import { WithdrawalScreen } from '@/features/account/WithdrawalScreen'
 import { isEditField, type EditField } from '@/features/account/settings-copy'
 
@@ -33,10 +34,11 @@ function SettingsPage() {
   const { edit, withdraw } = Route.useSearch()
   const navigate = Route.useNavigate()
   const router = useRouter()
+  const { queryClient } = Route.useRouteContext()
   return (
     <AccountGate>
-      {({ preferences }) => {
-        if (!preferences) return <Navigate to="/onboarding" replace />
+      {(account) => {
+        if (!account.preferences) return <Navigate to="/onboarding" replace />
         if (withdraw)
           return (
             <WithdrawalScreen
@@ -59,8 +61,9 @@ function SettingsPage() {
             />
           )
         return (
-          <SettingsScreen
-            preferences={preferences}
+          <AccountSettings
+            account={account}
+            onTopicChanged={() => queryClient.invalidateQueries({ queryKey: ideaKeys.today() })}
             edit={edit}
             onEdit={(field) =>
               void navigate({

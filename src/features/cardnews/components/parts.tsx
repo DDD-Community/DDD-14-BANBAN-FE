@@ -108,8 +108,7 @@ export function PostMeta({
   return (
     <span className={cn('flex items-center text-caption', className)}>
       {post.source}
-      {separator}
-      {post.date}
+      {post.date && `${separator}${post.date}`}
       <Icon name="chevron-forward" size={18} />
     </span>
   )
