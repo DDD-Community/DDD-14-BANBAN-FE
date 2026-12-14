@@ -23,4 +23,14 @@ describe('DetailBottomCTA', () => {
     expect(onOpenArchive).toHaveBeenCalledOnce()
     expect(onSave).not.toHaveBeenCalled()
   })
+
+  it('onShare가 있을 때만 공유 버튼을 보여 준다', async () => {
+    const { user, onShare, unmount } = setup(false)
+    await user.click(screen.getByRole('button', { name: '공유하기' }))
+    expect(onShare).toHaveBeenCalledOnce()
+    unmount()
+
+    renderWithProviders(<DetailBottomCTA saved={false} onSave={vi.fn()} onOpenArchive={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: '공유하기' })).not.toBeInTheDocument()
+  })
 })
