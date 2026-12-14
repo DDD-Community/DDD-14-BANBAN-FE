@@ -95,6 +95,7 @@ export function SettingsScreen({
   edit,
   onEdit,
   onHome,
+  onRestartOnboarding,
   onWithdraw,
   onExit,
   persist = savePreferences,
@@ -103,6 +104,7 @@ export function SettingsScreen({
   edit?: EditField
   onEdit: (value?: EditField) => void
   onHome: () => void
+  onRestartOnboarding?: () => void
   onWithdraw: () => void
   onExit: () => void
   persist?: typeof savePreferences
@@ -176,6 +178,7 @@ export function SettingsScreen({
         {(['의견 보내기', '이용약관', '개인정보처리방침'] as const).map((label) => (
           <Row key={label} label={label} onClick={() => setInfo(label)} />
         ))}
+        {onRestartOnboarding && <Row label="온보딩 다시 시작" onClick={onRestartOnboarding} />}
         <button
           className="block min-h-11 text-body-1 text-fg-secondary"
           disabled={end.isPending}
