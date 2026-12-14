@@ -1,7 +1,8 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useQueryErrorResetBoundary } from '@tanstack/react-query'
 import { todayIdeasQueryOptions } from '@/features/cardnews'
-import { HomeScreen, HomeScreenSkeleton, LoadError } from '@/features/home'
+import { HomeScreen, HomeScreenSkeleton } from '@/features/home'
+import { LoadError } from '@/shared/ui/load-error/LoadError'
 
 export const Route = createFileRoute('/home')({
   // 로그인한 사용자마다 내용이 달라서 프리렌더·서버 렌더 없이 기기에서만 그린다

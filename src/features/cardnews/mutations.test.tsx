@@ -18,26 +18,30 @@ const today: api.TodayIdeas = {
 function setup() {
   const queryClient = createTestQueryClient()
   queryClient.setQueryData(ideaKeys.today(), today)
+  queryClient.setQueryData(ideaKeys.detail(devAiCardNews.id), { ...devAiCardNews, saved: false })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )
   const { result } = renderHook(() => useToggleSaveIdea(), { wrapper })
   const savedOf = () => queryClient.getQueryData<api.TodayIdeas>(ideaKeys.today())?.ideas[0]?.saved
-  return { result, savedOf }
+  const detailSavedOf = () =>
+    queryClient.getQueryData<api.IdeaCard>(ideaKeys.detail(devAiCardNews.id))?.saved
+  return { result, savedOf, detailSavedOf }
 }
 
 describe('useToggleSaveIdea', () => {
-  it('요청이 끝나기 전에 홈 카드의 저장 상태를 먼저 바꾼다', async () => {
+  it('요청이 끝나기 전에 홈 카드와 카드뉴스의 저장 상태를 먼저 바꾼다', async () => {
     let finish = () => {}
     vi.spyOn(api, 'saveIdea').mockImplementation(
       () => new Promise<void>((resolve) => (finish = resolve)),
     )
     vi.spyOn(api, 'fetchTodayIdeas').mockResolvedValue(today)
-    const { result, savedOf } = setup()
+    const { result, savedOf, detailSavedOf } = setup()
 
     act(() => result.current.mutate({ id: devAiCardNews.id, saved: true }))
 
     await waitFor(() => expect(savedOf()).toBe(true))
+    expect(detailSavedOf()).toBe(true)
     act(() => finish())
   })
 

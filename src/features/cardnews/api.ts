@@ -58,6 +58,21 @@ export async function fetchTodayIdeas(): Promise<TodayIdeas> {
   }
 }
 
+/** 아이디어 하나(카드뉴스 넘겨보기). 없는 id면 IdeaNotFoundError */
+export async function fetchIdea(id: string): Promise<IdeaCard> {
+  await wait()
+  const card = todayCards.find((item) => item.id === id)
+  if (!card) throw new IdeaNotFoundError(id)
+  return withSaved(card)
+}
+
+export class IdeaNotFoundError extends Error {
+  constructor(id: string) {
+    super(`아이디어를 찾을 수 없어요: ${id}`)
+    this.name = 'IdeaNotFoundError'
+  }
+}
+
 export async function saveIdea(id: string): Promise<void> {
   await wait()
   if (!savedIds.includes(id)) savedIds.push(id)

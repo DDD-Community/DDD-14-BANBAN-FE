@@ -34,6 +34,12 @@ const meta = {
       labels: { left: '왼쪽 (Default)', center: '가운데 (Middle Align)' },
     },
     showBack: { name: '뒤로 가기 버튼', table: { category: '피그마 속성' } },
+    backIcon: {
+      name: '왼쪽 버튼 모양',
+      control: 'inline-radio',
+      options: ['back', 'close'],
+      labels: { back: '뒤로 (<)', close: '닫기 (X)' },
+    },
     rightLabel: {
       name: '오른쪽 글자 버튼',
       description: '비우면 숨긴다',
@@ -82,6 +88,12 @@ export const Default: Story = { name: '왼쪽 제목 (Default)' }
 export const MiddleAlign: Story = {
   name: '가운데 제목 (Middle Align)',
   args: { align: 'center', rightIcon: undefined },
+}
+
+/** 카드뉴스 넘겨보기 — 왼쪽 닫기, 오른쪽 저장 */
+export const Close: Story = {
+  name: '닫기 버튼 (카드뉴스)',
+  args: { title: '', backIcon: 'close', rightLabel: '', rightIcon: 'bookmark-line' },
 }
 
 export const TitleOnly: Story = {
