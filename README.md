@@ -97,7 +97,31 @@ src/
 
 ## iOS TestFlight 배포
 
-맥에서 실행합니다. Xcode > Settings > Accounts에 팀 Apple 계정이 로그인되어 있어야 합니다.
+로컬 맥 또는 GitHub Actions에서 실행할 수 있습니다.
+
+### GitHub Actions에서 배포 (팀원 공용)
+
+개인(Individual) Apple Developer 계정이어도 App Store Connect API Key를 등록해 두면 팀원 누구나 GitHub에서 TestFlight에 올릴 수 있습니다.
+
+1. GitHub 저장소 **Actions** 탭 → **iOS TestFlight** → **Run workflow**
+2. 배포할 브랜치(UT는 `local-testflight`)와 `build_number`(App Store Connect > TestFlight 마지막 빌드 번호 + 1)를 입력하고 실행합니다. 테스트 계정 모드 빌드가 필요하면 `demo_account`를 켭니다.
+3. 업로드 처리가 끝나면 App Store Connect > TestFlight에서 테스터 그룹에 빌드를 추가합니다.
+
+필요한 GitHub Repository Secrets ([워크플로 설정](./.github/workflows/ios-testflight.yml)):
+
+- `APP_STORE_CONNECT_API_KEY_ID`: App Store Connect API 팀 키의 Key ID
+- `APP_STORE_CONNECT_API_ISSUER_ID`: App Store Connect API 페이지 상단의 Issuer ID
+- `APP_STORE_CONNECT_API_PRIVATE_KEY`: 다운로드한 `.p8` 파일의 전체 텍스트 내용
+- `KAKAO_NATIVE_APP_KEY`: 카카오 네이티브 앱 키 (카카오 로그인이 있는 브랜치에서 `Config.local.xcconfig`로 넣습니다)
+
+선택 GitHub Repository Variables (앱 빌드에 반영할 공개 설정):
+
+- `VITE_API_BASE_URL`: 기본 백엔드 주소(`src/shared/api/config.json`) 대신 다른 주소를 쓸 때 설정
+- `VITE_INTEREST_CATEGORY_IDS`: 관심 분야와 `categoryId` 대응표 JSON 객체
+
+### 로컬 맥에서 배포
+
+Xcode > Settings > Accounts에 팀 Apple 계정이 로그인되어 있어야 합니다.
 
 ```bash
 pnpm ios:testflight 2   # 2 = 이번 빌드 번호
