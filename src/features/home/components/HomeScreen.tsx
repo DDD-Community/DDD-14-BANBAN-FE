@@ -76,7 +76,10 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
           )}
         </section>
         {keywords.isSuccess ? (
-          <KeywordSection rankings={keywords.data} />
+          <KeywordSection
+            rankings={keywords.data.rankings}
+            aggregatedAt={keywords.data.aggregatedAt}
+          />
         ) : keywords.isError ? (
           <LoadError message="키워드를 불러오지 못했어요" onRetry={() => void keywords.refetch()} />
         ) : (

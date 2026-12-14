@@ -24,7 +24,15 @@ const rankings: KeywordRanking[] = [
   { field: '음식', keywords: ['두쫀쿠', '말차 디저트', '마라 떡볶이', '편의점 신상', '저당 간식'] },
 ]
 
-export async function fetchKeywordRankings(): Promise<KeywordRanking[]> {
+/** 순위와 그 순위를 집계한 시각 */
+export interface KeywordRankings {
+  /** ISO 시각. 화면에는 '12/13 7:30 기준'처럼 보여 준다 */
+  aggregatedAt: string
+  rankings: KeywordRanking[]
+}
+
+export async function fetchKeywordRankings(): Promise<KeywordRankings> {
   await new Promise((resolve) => setTimeout(resolve, 300))
-  return rankings
+  // TODO(API 연결): 서버가 내려 주는 집계 시각으로 바꾼다. 지금은 받은 시각을 쓴다
+  return { aggregatedAt: new Date().toISOString(), rankings }
 }
