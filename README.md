@@ -154,6 +154,9 @@ PR을 열거나 갱신할 때, 또는 `main`에 푸시할 때 GitHub Actions의 
 피그마 디자인 시스템의 공통 컴포넌트는 `src/shared/ui`에서 관리하고, Storybook으로 상태와 동작을 확인합니다. 다른 프로젝트에서 재사용할 필요가 생기면 그때 별도 패키지로 분리합니다.
 
 - 컴포넌트는 `src/shared/ui/<컴포넌트>/`에 두고, 같은 폴더에 `<컴포넌트>.stories.tsx`를 둡니다.
+- 스타일은 Tailwind CSS v4로 작성합니다. 피그마 색·타이포그래피 토큰은 `src/styles/app.css`에 있습니다.
+- 카드뉴스는 카테고리마다 템플릿이 달라 `src/features/cardnews/themes/`에 테마별로 둡니다. 같은 `CardNews` 데이터를 테마가 각자 그립니다.
+- 카드뉴스·상세 전용 글꼴은 `src/styles/fonts`에 둡니다. 출처와 라이선스는 `src/styles/fonts/LICENSES.md`에 있고, 온글잎·잘난체는 파일 수정이 금지라 공식 배포 파일을 그대로 씁니다.
 - 피그마의 상태(기본·hover·disabled·loading·error 등)마다 스토리를 만들어 디자인과 비교합니다.
 - 클릭·입력 같은 동작은 스토리의 `play` 함수로, 접근성은 Accessibility 패널로 확인합니다.
 - `pnpm storybook`으로 개발 서버를 켜면 MCP 주소는 `http://localhost:6006/mcp`입니다. 연결한 AI 도구에서 등록된 컴포넌트와 스토리 문서를 조회할 수 있습니다.
