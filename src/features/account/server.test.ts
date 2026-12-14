@@ -49,6 +49,12 @@ afterEach(() => {
 })
 
 describe('카카오 서버 인증', () => {
+  it('iOS Keychain에 세션이 없으면 로그인 전 상태로 시작한다', async () => {
+    native.readSession.mockResolvedValue(undefined)
+    const { restoreAccount } = await import('./server')
+    await expect(restoreAccount()).resolves.toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
   it('다른 기능의 조회도 저장된 세션을 복원하고 같은 인증 헤더를 사용한다', async () => {
     native.readSession.mockResolvedValue({ value: JSON.stringify(tokens) })
     fetchMock

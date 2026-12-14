@@ -157,7 +157,7 @@ export async function restoreAccount(): Promise<Account | null> {
   if (!restoring)
     restoring = (async () => {
       if (!tokens) {
-        const { value } = await (await sessionDevice()).readSession()
+        const value = (await (await sessionDevice()).readSession())?.value
         if (!value) return null
         try {
           const saved: unknown = JSON.parse(value)
