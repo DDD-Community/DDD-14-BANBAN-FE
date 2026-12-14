@@ -19,7 +19,7 @@ const steps = [
   ['어떤 아이디어를 만들어 볼까요?', '가장 관심 있는 유형을 하나 골라주세요.'],
   ['아이디어를 언제 받아볼까요?', '최신 트렌드를 반영한 아이디어 3개를 매일 전해드려요.'],
 ] as const
-export function OnboardingScreen({ onDone }: { onDone: () => void }) {
+export function OnboardingScreen({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
   const [step, setStep] = useState<0 | 1 | 2>(0)
   const [topic, setTopic] = useState<Preferences['topic'] | null>(null)
   const [purpose, setPurpose] = useState<Preferences['purpose'] | null>(null)
@@ -40,7 +40,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
       <Header
         title=""
         titleAs="span"
-        onBack={step > 0 ? () => setStep(step === 2 ? 1 : 0) : undefined}
+        onBack={step > 0 ? () => setStep(step === 2 ? 1 : 0) : onBack}
       />
       <div className="flex flex-1 flex-col px-5">
         <ProgressBar
