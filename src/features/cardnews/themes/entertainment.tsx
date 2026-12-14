@@ -16,7 +16,7 @@ function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
     <div className="absolute inset-0 bg-real-black">
       <div className="absolute top-[30px] left-0 flex w-full flex-col items-start gap-5 bg-real-black p-[30px]">
         <div className="flex w-full flex-col gap-1 text-white">
-          <p className="text-body-3">{data.hook}</p>
+          {data.hook && <p className="text-body-3">{data.hook}</p>}
           <h3 className="font-myeongjo text-[28px] leading-normal font-extrabold tracking-[1px] whitespace-pre">
             <RichText value={data.title} emClassName={underline} />
           </h3>
@@ -83,7 +83,11 @@ function WhyNow({ data }: SlideProps) {
           <RichText value={whyNow.description} emClassName={underline} />
         </p>
       </div>
-      <p className={`rounded p-3 text-head-2-b text-fg-primary ${yellow}`}>= {whyNow.conclusion}</p>
+      {whyNow.conclusion && (
+        <p className={`rounded p-3 text-head-2-b text-fg-primary ${yellow}`}>
+          = {whyNow.conclusion}
+        </p>
+      )}
     </SlideFrame>
   )
 }
@@ -143,11 +147,13 @@ function ActionPlan({ data }: SlideProps) {
           </li>
         ))}
       </ol>
-      <p
-        className={`self-start rounded-[4.912px] px-2 py-0.5 text-body-2-b text-fg-primary ${yellow}`}
-      >
-        ⏱ {actionPlan.estimate}
-      </p>
+      {actionPlan.estimate && (
+        <p
+          className={`self-start rounded-[4.912px] px-2 py-0.5 text-body-2-b text-fg-primary ${yellow}`}
+        >
+          ⏱ {actionPlan.estimate}
+        </p>
+      )}
     </SlideFrame>
   )
 }

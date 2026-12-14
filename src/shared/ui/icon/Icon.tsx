@@ -282,15 +282,10 @@ const icons = {
     size: 24,
     body: (
       <>
-        <g transform="translate(4.5 1.78)">
-          <path
-            d="M0.75 19V0.75H14.25V19L7.5 14.25L0.75 19Z"
-            strokeWidth="1.5"
-            strokeMiterlimit="10"
-            strokeLinecap="square"
-            stroke="currentColor"
-          />
-        </g>
+        <path
+          d="M6 19.49V5.31A1.31 1.31 0 0 1 7.31 4H16.69A1.31 1.31 0 0 1 18 5.31V19.49L12 16.92L6 19.49Z"
+          stroke="currentColor"
+        />
       </>
     ),
   },

@@ -43,7 +43,7 @@ async function request<T>(
   body?: unknown,
   accessToken?: string,
 ): Promise<T> {
-  const base = import.meta.env.VITE_API_BASE_URL as string | undefined
+  const base = import.meta.env.VITE_API_BASE_URL
   if (!base) throw new Error('API 서버 주소를 설정해 주세요.')
   const response = await fetch(`${base.replace(/\/$/, '')}/api/v1${path}`, {
     method,

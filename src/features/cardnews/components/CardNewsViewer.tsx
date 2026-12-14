@@ -15,8 +15,8 @@ import { SLIDE } from './parts'
 /** 장 아래 안내 문구. 피그마 상세화면 2~4 기준 */
 const captions: Record<(typeof cardNewsSlides)[number], (data: CardNews) => string | null> = {
   cover: () => null,
-  whyNow: (data) => `출처: ${data.whyNow.source}`,
-  peopleSay: () => '글을 누르면 원문으로 이동해요',
+  whyNow: (data) => (data.whyNow.source ? `출처: ${data.whyNow.source}` : null),
+  peopleSay: (data) => (data.reactions.posts.length ? '글을 누르면 원문으로 이동해요' : null),
   actionPlan: () => '저장하면 보관함에서 다시 볼 수 있어요',
 }
 
@@ -66,8 +66,8 @@ export function CardNewsViewer({
     try {
       await onToggleSave(saved)
       setToast(saveToastMessage(saved))
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : '보관함을 변경하지 못했어요.')
+    } catch {
+      setToast(saveToastMessage(saved, true))
     }
   }
 

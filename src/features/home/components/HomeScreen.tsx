@@ -41,7 +41,7 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
       { id: idea.id, saved },
       {
         onSuccess: () => setToast(saveToastMessage(saved)),
-        onError: (error) => setToast(error.message),
+        onError: () => setToast(saveToastMessage(saved, true)),
       },
     )
   }
@@ -61,10 +61,12 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
       <main className="flex flex-col gap-6 px-5 pt-2 pb-10">
         <section className="flex flex-col gap-6">
           <TodayHeading date={today.date} interest={today.interest} />
-          <NextIdeaCountdown
-            target={today.nextIdeaAt}
-            onEnd={() => void queryClient.invalidateQueries({ queryKey: ideaKeys.today() })}
-          />
+          {today.nextIdeaAt && (
+            <NextIdeaCountdown
+              target={today.nextIdeaAt}
+              onEnd={() => void queryClient.invalidateQueries({ queryKey: ideaKeys.today() })}
+            />
+          )}
           {today.ideas.length > 0 ? (
             <IdeaDeck ideas={today.ideas} getHref={getIdeaHref} onToggleSave={handleToggleSave} />
           ) : (
@@ -74,7 +76,10 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
           )}
         </section>
         {keywords.isSuccess ? (
-          <KeywordSection rankings={keywords.data} />
+          <KeywordSection
+            rankings={keywords.data.rankings}
+            aggregatedAt={keywords.data.aggregatedAt}
+          />
         ) : keywords.isError ? (
           <LoadError message="키워드를 불러오지 못했어요" onRetry={() => void keywords.refetch()} />
         ) : (
