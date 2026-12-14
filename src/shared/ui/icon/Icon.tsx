@@ -2,7 +2,7 @@ import type { ReactElement, SVGProps } from 'react'
 import { cn } from '@/shared/lib/cn'
 
 /**
- * 피그마 Icon 세트(아이콘 24px)와 보기 토글 아이콘(18px).
+ * 피그마 Icon 세트(아이콘 24px)와 18px 아이콘(보기 토글·시계).
  *
  * 피그마에서 받은 SVG 경로를 그대로 쓰고 색만 currentColor로 바꿨다.
  * 그래서 아이콘 색은 부모의 글자 색(text-*)을 따른다. 버튼·칩 안에서 따로 색을 지정할 필요가 없다.
@@ -382,6 +382,29 @@ const icons = {
           strokeWidth="1.5"
           strokeMiterlimit="10"
           strokeLinecap="square"
+          stroke="currentColor"
+        />
+      </>
+    ),
+  },
+  clock: {
+    size: 18,
+    body: (
+      <>
+        <path
+          d="M15.9375 9C15.9375 12.8315 12.8315 15.9375 9 15.9375C5.16852 15.9375 2.0625 12.8315 2.0625 9C2.0625 5.16852 5.16852 2.0625 9 2.0625C12.8315 2.0625 15.9375 5.16852 15.9375 9Z"
+          strokeWidth="1.5"
+          strokeMiterlimit="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          stroke="currentColor"
+        />
+        <path
+          d="M9 5.25V8.673C9 8.90175 9.08325 9.05175 9.27825 9.171L11.4375 10.5"
+          strokeWidth="1.5"
+          strokeMiterlimit="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
           stroke="currentColor"
         />
       </>
