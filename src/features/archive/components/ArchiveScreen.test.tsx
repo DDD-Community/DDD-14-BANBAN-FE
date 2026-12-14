@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import * as client from '@/shared/api/client'
 import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { devAiCardNews, foodCardNews, ideaKeys, type IdeaCard } from '@/features/cardnews'
@@ -10,7 +11,11 @@ afterEach(() => vi.unstubAllEnvs())
 function setup(saved: IdeaCard[], readOnly = false) {
   vi.stubEnv('MODE', 'mock')
   const queryClient = createTestQueryClient()
+  queryClient.setDefaultOptions({ queries: { staleTime: Infinity } })
   queryClient.setQueryData(ideaKeys.saved(), saved)
+  vi.spyOn(client, 'apiRequest').mockImplementation((_path, init) =>
+    Promise.resolve(init?.method === 'DELETE' ? undefined : { items: [] }),
+  )
   const onGoHome = vi.fn()
   const onBack = vi.fn()
   const utils = renderWithProviders(
@@ -28,7 +33,7 @@ function setup(saved: IdeaCard[], readOnly = false) {
 }
 
 const saved: IdeaCard[] = [
-  { ...devAiCardNews, saved: true },
+  { ...devAiCardNews, saved: true, bookmarkId: 'mcp-bookmark' },
   { ...foodCardNews, saved: true },
 ]
 

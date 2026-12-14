@@ -1,49 +1,61 @@
+import { fromPreferencePayload, toPreferencePayload } from './preference-payload'
 import type { Account, Preferences, Provider, Session } from './model'
 import type { WithdrawalSurvey } from './withdrawal'
-const base = '/__mock/account'
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true') {
-    const { demoRequest } = await import('./demo')
-    return (await demoRequest(path, init)) as T
-  }
-  if (!(import.meta.env.DEV && import.meta.env.MODE === 'mock')) {
-    const server = await import('./server')
-    if (path === '/session' && !init?.method) return (await server.restoreAccount()) as T
-    if (path === '/session' && init?.method === 'POST') {
-      const { provider } = JSON.parse(typeof init.body === 'string' ? init.body : 'null') as {
-        provider: Provider
-      }
-      return (await server.loginSocial(provider)) as T
-    }
-    if (path === '/preferences' && init?.method === 'PUT') {
-      return (await server.updateServerPreferences(
-        JSON.parse(typeof init.body === 'string' ? init.body : 'null') as Preferences,
-      )) as T
-    }
-    if (path === '/session' && init?.method === 'DELETE') return (await server.logoutServer()) as T
-    throw new Error('계정 탈퇴는 아직 서버에서 지원하지 않아요.')
-  }
-  const response = await fetch(base + path, init)
-  if (!response.ok) throw new Error('요청을 처리하지 못했어요. 다시 시도해 주세요.')
-  return response.json() as Promise<T>
+import {
+  loginSocial,
+  logoutServer,
+  requestWithSession,
+  restoreAccount,
+  updateServerPreferences,
+} from './server'
+import { mockAccountMode } from './session-device'
+
+const demo = () => import.meta.env.VITE_ACCOUNT_DEMO === 'true'
+async function demoRequest(path: string, init?: RequestInit) {
+  return (await import('./demo')).demoRequest(path, init)
 }
-export const getSession = () => request<Session>('/session')
+export const getSession = (): Promise<Session> =>
+  demo() ? demoRequest('/session') : restoreAccount()
 export const signIn = (provider: Provider) =>
-  request<Account>('/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ provider }),
-  })
-export const savePreferences = (preferences: Preferences) =>
-  request<Account>('/preferences', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(preferences),
-  })
-export const signOut = () => request<null>('/session', { method: 'DELETE' })
-export const withdrawAccount = (survey: WithdrawalSurvey) =>
-  request<null>('', {
+  demo()
+    ? demoRequest('/session', { method: 'POST', body: JSON.stringify({ provider }) })
+    : loginSocial(provider)
+export const completeOnboarding = (preferences: Preferences) =>
+  demo()
+    ? demoRequest('/preferences', { method: 'PUT', body: JSON.stringify(preferences) })
+    : updateServerPreferences(preferences)
+export async function readPreferences(signal?: AbortSignal) {
+  const prefs = demo()
+    ? (await getSession())?.preferences
+    : fromPreferencePayload(
+        await requestWithSession('/users/me/preferences', 'GET', undefined, signal),
+      )
+  if (!prefs) throw new Error('설정 응답을 확인하지 못했어요.')
+  return prefs
+}
+export async function patchPreferences(changes: Partial<Preferences>) {
+  if (demo()) {
+    const preferences = { ...(await readPreferences()), ...changes }
+    await completeOnboarding(preferences)
+    return preferences
+  }
+  const saved = fromPreferencePayload(
+    await requestWithSession('/users/me/preferences', 'PATCH', toPreferencePayload(changes)),
+  )
+  if (!saved) throw new Error('설정 응답을 확인하지 못했어요.')
+  return saved
+}
+export const signOut = () =>
+  demo() ? demoRequest('/session', { method: 'DELETE' }) : logoutServer()
+export async function withdrawAccount(survey: WithdrawalSurvey): Promise<Account | null> {
+  const init = {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(survey),
-  })
+  }
+  if (demo()) return demoRequest('', init)
+  if (!mockAccountMode()) throw new Error('계정 탈퇴는 아직 서버에서 지원하지 않아요.')
+  const response = await fetch('/__mock/account', init)
+  if (!response.ok) throw new Error('탈퇴 요청에 실패했어요.')
+  return logoutServer()
+}

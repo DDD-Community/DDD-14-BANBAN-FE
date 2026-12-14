@@ -5,7 +5,7 @@ import { formatKoreanDate } from '../lib/countdown'
 
 interface TodayHeadingProps {
   /** YYYY-MM-DD */
-  date: string
+  date: string | null
   /** 온보딩에서 고른 관심 분야 */
   interest: Category
   className?: string
@@ -18,7 +18,7 @@ interface TodayHeadingProps {
 export function TodayHeading({ date, interest, className }: TodayHeadingProps) {
   return (
     <div className={cn('flex flex-col gap-0.5', className)}>
-      <p className="text-body-3 text-fg-tertiary">{formatKoreanDate(date)}</p>
+      {date && <p className="text-body-3 text-fg-tertiary">{formatKoreanDate(date)}</p>}
       <div className="flex items-center gap-3">
         <h1 className="text-head-1 whitespace-nowrap text-fg-primary">오늘의 뜰각</h1>
         <Chip asChild>

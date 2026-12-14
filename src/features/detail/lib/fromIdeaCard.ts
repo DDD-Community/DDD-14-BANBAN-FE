@@ -13,7 +13,7 @@ const sourceLogos: Record<string, string> = { GitHub: gitHub, GeekNews: geekNews
 
 /**
  * 넘겨보기(카드뉴스) 데이터로 펼쳐보기 화면을 그린다.
- * TODO(API 연결): 펼쳐보기 전용 필드(출처 로고, 관련 글 수 등)가 API에 생기면 그 값을 쓴다.
+ * 출처 로고는 화면 자산에서 찾아 쓰고 관련 글은 현재 응답에 포함된 것만 보여 준다.
  */
 export function fromIdeaCard(idea: IdeaCard): IdeaDetail {
   const sourceNames = new Set(idea.reactions.posts.map((post) => post.source))
@@ -24,6 +24,7 @@ export function fromIdeaCard(idea: IdeaCard): IdeaDetail {
 
   return {
     category: idea.category,
+    categoryName: idea.categoryName,
     keyword: idea.keyword,
     hook: idea.hook,
     title: plain(idea.title),

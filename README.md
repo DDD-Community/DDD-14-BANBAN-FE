@@ -58,7 +58,7 @@ pnpm dev
 | `pnpm test`                       | 단위·컴포넌트 테스트 (Vitest)                          |
 | `pnpm test:watch`                 | 파일 저장할 때마다 테스트 다시 실행                    |
 | `pnpm test:coverage`              | `features/**/lib` 커버리지 측정                        |
-| `pnpm test:e2e`                   | 웹 빌드 후 E2E 테스트 (Playwright)                     |
+| `pnpm test:e2e`                   | 웹 빌드와 MSW 개발 서버에서 E2E 테스트                 |
 | `pnpm test:e2e:ui`                | E2E를 브라우저 UI로 보면서 실행                        |
 | `pnpm test:imports`               | import 의존성 규칙의 허용·차단 회귀 테스트             |
 | `pnpm test:msw`                   | Mock API의 성공·실패 상태와 JSON 응답 검사             |
@@ -95,6 +95,14 @@ for (const path of ['/__mock/health', '/__mock/health?scenario=error']) {
 
 이 경로는 API 명세 확정 전 MSW 동작을 확인하는 용도입니다. 브라우저와 `pnpm test:msw`는 [같은 핸들러](./src/shared/mocks/handlers.ts)를 사용합니다. 브라우저 모킹은 로컬 mock 모드에서만 활성화됩니다. SSR의 loader나 터미널의 `curl` 요청은 브라우저 서비스 워커를 거치지 않습니다.
 
+## 홈·상세·보관함 API
+
+- 로컬에서 실제 API를 쓸 때는 `pnpm dev`를 실행합니다. Vite가 `/api/v1` 요청을 `VITE_API_BASE_URL`로 전달합니다. 기본 주소는 뜰각 Railway의 HTTPS 백엔드입니다.
+- 홈은 서버가 수집하는 [Trending Now 분야 ID](https://serpapi.com/google-trends-trending-now-categories)를 사용합니다. 쇼핑·패션은 Shopping(16)을 사용하며, 운영 매핑은 `VITE_INTEREST_CATEGORY_IDS` JSON 객체로 재정의할 수 있습니다.
+- iOS에서는 로그인·설정·홈·북마크가 같은 Keychain 세션을 복원합니다. 설정은 변경한 필드만 PATCH합니다. `pnpm dev:mock`에서는 MSW로 신규 가입, 기존 회원 로그인, 토큰 만료 후 재시도를 검증합니다.
+- 웹에서 네이티브 로그인 없이 실제 API를 점검할 때는 `.env.local`에 `API_DEV_ACCESS_TOKEN`을 두고 localhost에서 진행합니다. Vite 프록시가 요청에 Bearer 헤더를 추가합니다. 이 토큰이 만료되면 개발 서버를 종료하고 값을 갱신한 뒤 다시 시작합니다.
+- 배포 웹과 Capacitor에서 실제 API를 사용하려면 백엔드가 해당 Origin의 CORS 사전 요청과 Bearer 헤더를 허용해야 합니다.
+
 ## 폴더 구조와 개발 규칙
 
 새 코드는 다음 책임에 따라 배치합니다. `features/`, `shared/`는 실제 코드가 필요할 때 생성합니다.
@@ -124,7 +132,29 @@ src/
 
 ## iOS TestFlight 배포
 
-맥에서 실행합니다. Xcode > Settings > Accounts에 팀 Apple 계정이 로그인되어 있어야 합니다.
+로컬 맥 또는 GitHub Actions에서 올릴 수 있습니다.
+
+### GitHub Actions에서 배포 (팀원 공용)
+
+Apple 계정에 로그인하지 않아도 팀원 누구나 GitHub에서 TestFlight에 올릴 수 있습니다.
+
+1. 저장소 **Actions** 탭 → **iOS TestFlight** → **Run workflow**
+2. 배포할 브랜치(UT는 `local-testflight`)와 `build_number`(TestFlight 마지막 빌드 번호 + 1)를 입력합니다. 테스트 계정 모드 빌드가 필요하면 `demo_account`를 켭니다.
+3. 업로드 처리가 끝나면 App Store Connect > TestFlight에서 테스터 그룹에 빌드를 추가합니다.
+
+Repository Secrets ([워크플로](./.github/workflows/ios-testflight.yml)):
+
+- `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID`: App Store Connect > 사용자 및 액세스 > 통합 > App Store Connect API의 팀 키 정보
+- `APP_STORE_CONNECT_API_PRIVATE_KEY`: 내려받은 `.p8` 파일의 전체 내용
+- `KAKAO_NATIVE_APP_KEY`: 카카오 네이티브 앱 키. 빌드할 때 `Config.local.xcconfig`를 만들어 넣습니다.
+
+Repository Variables:
+
+- `VITE_API_BASE_URL`: 앱이 호출할 백엔드 기본 주소
+
+### 로컬 맥에서 배포
+
+Xcode > Settings > Accounts에 팀 Apple 계정이 로그인되어 있어야 합니다.
 
 Xcode 26 이상과 iOS 26 이상 SDK가 필요하며, 배포 스크립트가 빌드 전에 검사합니다. Xcode 26은 macOS 15.6 이상에서 실행됩니다. Xcode 16의 Swift 컴파일러에서는 Capacitor 바이너리의 일부 API가 노출되지 않아 알림 플러그인에서 `getArray`·`coerceDictionaryToJSObject` 컴파일 오류가 발생할 수 있습니다. 패키지 코드를 수정하는 대신 macOS·Xcode를 업데이트하고 Xcode > Settings > Locations에서 새 Command Line Tools를 선택하세요.
 

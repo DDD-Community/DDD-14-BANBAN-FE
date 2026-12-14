@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { fetchBookmarks } from './bookmarks'
+import { fetchSavedIdeas as fetchBookmarks } from './api'
 
 const request = vi.hoisted(() => vi.fn())
-vi.mock('@/features/account/public', () => ({ requestWithSession: request }))
+vi.mock('@/features/account/public', () => ({ contentRequest: request }))
 
 const item = {
   id: 'bookmark-1',
@@ -33,11 +33,11 @@ afterEach(() => vi.unstubAllEnvs())
 it('실제 저장 카드의 내용을 변환하고 서버의 최근 저장 순서를 유지한다', async () => {
   request.mockResolvedValue({
     count: 2,
-    items: [item, { ...item, id: 'bookmark-2', categoryName: 'Sports' }],
+    items: [item, { ...item, id: 'bookmark-2', categoryName: 'Sports', categoryId: 17 }],
   })
   const ideas = await fetchBookmarks()
-  expect(request).toHaveBeenCalledWith('/bookmarks')
-  expect(ideas.map(({ id }) => id)).toEqual(['bookmark:bookmark-1', 'bookmark:bookmark-2'])
+  expect(request).toHaveBeenCalledWith('/bookmarks', { signal: undefined })
+  expect(ideas.map(({ id }) => id)).toEqual(['18-2026-12-01-2', '17-2026-12-01-2'])
   expect(ideas[0]).toMatchObject({
     title: 'AI 일정 도우미',
     saved: true,
@@ -61,7 +61,7 @@ it('실제 모드에서 목록 API를 사용하고 테스트 계정은 기존 �
   vi.stubEnv('VITE_ACCOUNT_DEMO', 'false')
   vi.stubEnv('MODE', 'production')
   request.mockResolvedValue({ count: 1, items: [item] })
-  await expect(fetchSavedIdeas()).resolves.toMatchObject([{ id: 'bookmark:bookmark-1' }])
+  await expect(fetchSavedIdeas()).resolves.toMatchObject([{ bookmarkId: 'bookmark-1' }])
   request.mockClear()
   vi.stubEnv('VITE_ACCOUNT_DEMO', 'true')
   await expect(fetchSavedIdeas()).resolves.toEqual([])
@@ -74,13 +74,18 @@ it('실제 카드의 식별자로 저장하고 보관함 ID들을 한 요청으�
   vi.stubEnv('VITE_ACCOUNT_DEMO', 'false')
   request.mockResolvedValue({ id: item.id })
   const source = { categoryId: 18, date: '2026-12-01', rank: 2 }
-  await saveIdea('server-idea', source)
-  expect(request).toHaveBeenCalledWith('/bookmarks', 'POST', source)
-  await unsaveIdeas(['bookmark:bookmark-1', 'bookmark:bookmark-2', 'bookmark:bookmark-1'])
-  expect(request).toHaveBeenLastCalledWith('/bookmarks?ids=bookmark-1&ids=bookmark-2', 'DELETE')
+  await saveIdea('18-2026-12-01-2')
+  expect(request).toHaveBeenCalledWith('/bookmarks', {
+    method: 'POST',
+    body: JSON.stringify(source),
+  })
+  request.mockResolvedValueOnce({ items: [item, { ...item, categoryId: 17, id: 'bookmark-2' }] })
+  await unsaveIdeas(['18-2026-12-01-2', '17-2026-12-01-2', '18-2026-12-01-2'])
+  expect(request).toHaveBeenLastCalledWith('/bookmarks?ids=bookmark-1&ids=bookmark-2', {
+    method: 'DELETE',
+  })
   request.mockClear()
-  await expect(saveIdea('example')).rejects.toThrow('예시 아이디어')
-  await expect(unsaveIdeas(['example'])).rejects.toThrow('저장한 아이디어')
+  await expect(saveIdea('example')).rejects.toThrow('아이디어를 찾을 수 없어요')
   expect(request).not.toHaveBeenCalled()
 })
 
@@ -89,6 +94,6 @@ it('다시 저장해서 ID가 바뀐 카드는 목록에서 현재 ID를 찾아 
   vi.stubEnv('MODE', 'production')
   vi.stubEnv('VITE_ACCOUNT_DEMO', 'false')
   request.mockResolvedValueOnce({ count: 1, items: [{ ...item, id: 'new-id' }] })
-  await unsaveIdea('bookmark:old-id', { categoryId: 18, date: '2026-12-01', rank: 2 })
-  expect(request).toHaveBeenLastCalledWith('/bookmarks?ids=new-id', 'DELETE')
+  await unsaveIdea('18-2026-12-01-2')
+  expect(request).toHaveBeenLastCalledWith('/bookmarks?ids=new-id', { method: 'DELETE' })
 })

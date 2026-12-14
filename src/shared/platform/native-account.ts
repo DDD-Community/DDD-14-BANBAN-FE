@@ -1,7 +1,7 @@
 interface NativeAccountPlugin {
   login(): Promise<{ idToken: string }>
   loginWithApple(): Promise<{ idToken: string }>
-  readSession(): Promise<{ value?: string }>
+  readSession(): Promise<{ value: string } | undefined>
   writeSession(options: { value: string }): Promise<void>
   clearSession(): Promise<void>
 }
