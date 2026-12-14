@@ -191,6 +191,21 @@
 
   /* 피그마 Drop Shadow/2 */
   --shadow-drop-2: 0 2px 4px 0 rgb(39 39 39 / 0.1);
+
+  /* 모달이 떴다가 사라질 때 (Radix data-state=open/closed에 붙여 쓴다) */
+  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-fade-out: fade-out 300ms ease-in forwards;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {

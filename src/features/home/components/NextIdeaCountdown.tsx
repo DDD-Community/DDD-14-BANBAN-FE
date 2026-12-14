@@ -13,7 +13,7 @@ interface NextIdeaCountdownProps {
 
 /**
  * 피그마 홈 TimeRemaining — '다음 아이디어까지 23:12:40'.
- * 현재 시각은 마운트 후에만 읽는다. 첫 렌더는 자리만 잡아 두어 서버·클라이언트 결과가 같게 한다.
+ * 현재 시각은 마운트한 뒤에 읽는다. 그래야 서버와 기기의 첫 화면이 같다.
  */
 export function NextIdeaCountdown({ target, onEnd, className }: NextIdeaCountdownProps) {
   const [now, setNow] = useState<number | null>(null)

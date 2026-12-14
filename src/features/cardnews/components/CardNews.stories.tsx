@@ -168,6 +168,8 @@ const meta = {
             onToggleSave={args.onToggleSave}
             size="small"
           />
+          <p className="text-body-3 text-fg-tertiary">보관함 167.5×209.4 (저장 버튼 없음)</p>
+          <CardNewsThumbnail data={data} href="#" size="archive" />
         </div>
         <div className="flex flex-col gap-4">
           <p className="text-body-3 text-fg-tertiary">상세 4장 393×491</p>

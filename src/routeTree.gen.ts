@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as SpaShellRouteImport } from './routes/spa-shell'
 import { Route as IdeasIdeaIdRouteImport } from './routes/ideas.$ideaId'
@@ -17,6 +18,11 @@ import { Route as IdeasIdeaIdRouteImport } from './routes/ideas.$ideaId'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArchiveRoute = ArchiveRouteImport.update({
+  id: '/archive',
+  path: '/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomeRoute = HomeRouteImport.update({
@@ -37,12 +43,14 @@ const IdeasIdeaIdRoute = IdeasIdeaIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/home': typeof HomeRoute
   '/spa-shell': typeof SpaShellRoute
   '/ideas/$ideaId': typeof IdeasIdeaIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/home': typeof HomeRoute
   '/spa-shell': typeof SpaShellRoute
   '/ideas/$ideaId': typeof IdeasIdeaIdRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/home': typeof HomeRoute
   '/spa-shell': typeof SpaShellRoute
   '/ideas/$ideaId': typeof IdeasIdeaIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/home' | '/spa-shell' | '/ideas/$ideaId'
+  fullPaths: '/' | '/archive' | '/home' | '/spa-shell' | '/ideas/$ideaId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/home' | '/spa-shell' | '/ideas/$ideaId'
-  id: '__root__' | '/' | '/home' | '/spa-shell' | '/ideas/$ideaId'
+  to: '/' | '/archive' | '/home' | '/spa-shell' | '/ideas/$ideaId'
+  id: '__root__' | '/' | '/archive' | '/home' | '/spa-shell' | '/ideas/$ideaId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ArchiveRoute: typeof ArchiveRoute
   HomeRoute: typeof HomeRoute
   SpaShellRoute: typeof SpaShellRoute
   IdeasIdeaIdRoute: typeof IdeasIdeaIdRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/archive': {
+      id: '/archive'
+      path: '/archive'
+      fullPath: '/archive'
+      preLoaderRoute: typeof ArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ArchiveRoute: ArchiveRoute,
   HomeRoute: HomeRoute,
   SpaShellRoute: SpaShellRoute,
   IdeasIdeaIdRoute: IdeasIdeaIdRoute,

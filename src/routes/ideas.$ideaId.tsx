@@ -28,8 +28,13 @@ function IdeaPage() {
     else void router.navigate({ to: '/home' })
   }
 
-  // TODO(보관함): 보관함 라우트가 생기면 onOpenArchive에 연결한다
-  return <CardNewsScreen ideaId={ideaId} onClose={close} onOpenArchive={() => {}} />
+  return (
+    <CardNewsScreen
+      ideaId={ideaId}
+      onClose={close}
+      onOpenArchive={() => void router.navigate({ to: '/archive' })}
+    />
+  )
 }
 
 function IdeaErrorPage({ error }: ErrorComponentProps) {

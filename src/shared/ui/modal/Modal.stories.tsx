@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 import { Button } from '../button/Button'
-import { ConfirmModal, Modal, ModalActions, ModalClose, ModalContent } from './Modal'
+import { ConfirmModal, Modal, ModalActions, ModalClose, ModalContent, NoticeModal } from './Modal'
 
 const meta = {
   title: 'shared/ui/Modal',
@@ -88,4 +88,18 @@ export const Custom: Story = {
       </ModalContent>
     </Modal>
   ),
+}
+
+/** 보관함 삭제 뒤 '삭제되었습니다.' — 버튼 없이 3초 뒤 저절로 닫힌다 */
+export const Notice: Story = {
+  name: '알림 (저절로 닫힘)',
+  render: function Render() {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>알림 띄우기</Button>
+        <NoticeModal open={open} onOpenChange={setOpen} title="삭제되었습니다." />
+      </>
+    )
+  },
 }
