@@ -33,7 +33,8 @@ interface DetailSpreadViewProps {
   saved: boolean
   onToggleSave: () => void
   onOpenArchive: () => void
-  onShare: () => void
+  /** 없으면 공유 버튼을 숨긴다 */
+  onShare?: () => void
   onBack: () => void
   onViewModeChange: (mode: ViewMode) => void
   onMorePosts: () => void

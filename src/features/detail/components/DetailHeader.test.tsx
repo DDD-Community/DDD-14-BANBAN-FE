@@ -37,4 +37,18 @@ describe('DetailHeader', () => {
       'true',
     )
   })
+
+  it('onShare가 없으면 공유 버튼을 숨긴다', () => {
+    renderWithProviders(
+      <DetailHeader
+        viewMode="spread"
+        saved={false}
+        onBack={vi.fn()}
+        onToggleSave={vi.fn()}
+        onViewModeChange={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: '공유하기' })).not.toBeInTheDocument()
+  })
 })
