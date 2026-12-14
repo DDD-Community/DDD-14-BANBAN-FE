@@ -4,6 +4,12 @@
  */
 export const SHARE_LINK = 'https://apps.apple.com/kr/app/id0000000000'
 
+/**
+ * 공유 버튼 노출 여부. 기획에 공유 기능이 없어(12/15 지혜님 확인) 버튼만 숨겨 두었다.
+ * 기능이 다시 들어오면 true로 바꾼다.
+ */
+export const SHARE_ENABLED = false
+
 export type ShareResult = 'shared' | 'copied' | 'cancelled'
 
 interface ShareContent {

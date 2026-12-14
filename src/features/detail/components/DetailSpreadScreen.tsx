@@ -4,7 +4,7 @@ import { ideaQueryOptions, saveToastMessage, useToggleSaveIdea } from '@/feature
 import { Toast } from '@/shared/ui/toast/Toast'
 import type { ViewMode } from '@/shared/ui/view-toggle/ViewToggle'
 import { fromIdeaCard } from '../lib/fromIdeaCard'
-import { shareIdea } from '../lib/share'
+import { SHARE_ENABLED, shareIdea } from '../lib/share'
 import { DetailSpreadView } from './DetailSpreadView'
 
 interface DetailSpreadScreenProps {
@@ -52,7 +52,7 @@ export function DetailSpreadScreen({
         saved={idea.saved}
         onToggleSave={() => save(!idea.saved)}
         onOpenArchive={onOpenArchive}
-        onShare={share}
+        onShare={SHARE_ENABLED ? share : undefined}
         onBack={onBack}
         onViewModeChange={onViewModeChange}
         onMorePosts={() => {}}
