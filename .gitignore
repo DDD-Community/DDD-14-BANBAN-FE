@@ -6,6 +6,16 @@ dist
 .tanstack
 *.tsbuildinfo
 
+# test output
+coverage
+playwright-report
+test-results
+blob-report
+
+# storybook
+storybook-static
+*storybook.log
+
 # env
 .env
 .env.*

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'com.ddd.banban',
-  appName: '반반',
+  appName: '뜰각',
   webDir: 'dist/client',
 }
 
