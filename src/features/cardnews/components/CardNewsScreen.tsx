@@ -27,7 +27,7 @@ export function CardNewsScreen({
       onClose={onClose}
       onOpenArchive={onOpenArchive}
       onViewModeChange={onViewModeChange}
-      onToggleSave={(saved) => toggleSave.mutate({ id: idea.id, saved })}
+      onToggleSave={(saved) => toggleSave.mutateAsync({ id: idea.id, saved })}
     />
   )
 }

@@ -37,8 +37,13 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
   // 카드뉴스 상세와 같은 토스트를 저장·해제 둘 다 띄운다
   const handleToggleSave = (idea: IdeaCard) => {
     const saved = !idea.saved
-    toggleSave.mutate({ id: idea.id, saved })
-    setToast(saveToastMessage(saved))
+    toggleSave.mutate(
+      { id: idea.id, saved },
+      {
+        onSuccess: () => setToast(saveToastMessage(saved)),
+        onError: () => setToast(saveToastMessage(saved, true)),
+      },
+    )
   }
 
   return (
@@ -56,10 +61,12 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
       <main className="flex flex-col gap-6 px-5 pt-2 pb-10">
         <section className="flex flex-col gap-6">
           <TodayHeading date={today.date} interest={today.interest} />
-          <NextIdeaCountdown
-            target={today.nextIdeaAt}
-            onEnd={() => void queryClient.invalidateQueries({ queryKey: ideaKeys.today() })}
-          />
+          {today.nextIdeaAt && (
+            <NextIdeaCountdown
+              target={today.nextIdeaAt}
+              onEnd={() => void queryClient.invalidateQueries({ queryKey: ideaKeys.today() })}
+            />
+          )}
           {today.ideas.length > 0 ? (
             <IdeaDeck ideas={today.ideas} getHref={getIdeaHref} onToggleSave={handleToggleSave} />
           ) : (

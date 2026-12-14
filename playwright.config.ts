@@ -1,13 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const PORT = 4173
+const MOCK_PORT = 4174
 const isCI = Boolean(process.env.CI)
 
 /**
  * E2E 테스트 설정.
  *
- * 개발 서버가 아니라 실제 웹 빌드 결과(pnpm build → vite preview)를 띄워서 확인한다.
- * 그래야 프리렌더된 HTML·메타 태그까지 사용자가 받는 그대로 검증할 수 있다.
+ * 공개 페이지는 웹 빌드 결과에서 프리렌더된 HTML을 확인한다.
+ * 홈·상세·보관함은 MSW를 켠 개발 서버에서 검증한다.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -23,15 +24,31 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    // 앱(iOS WebView)과 같은 WebKit 엔진으로 모바일 화면을 확인한다
-    { name: 'mobile-safari', use: { ...devices['iPhone 15'] } },
+    ...[
+      { name: 'chromium', use: devices['Desktop Chrome'] },
+      { name: 'mobile-safari', use: devices['iPhone 15'] },
+    ].flatMap(({ name, use }) => [
+      { name, use, testIgnore: 'core-flow.spec.ts' },
+      {
+        name: `${name}-mock`,
+        use: { ...use, baseURL: `http://localhost:${MOCK_PORT}` },
+        testMatch: 'core-flow.spec.ts',
+      },
+    ]),
   ],
-  webServer: {
-    command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    // 로컬에서 이미 띄워 둔 서버가 있으면 다시 빌드하지 않고 그대로 쓴다
-    reuseExistingServer: !isCI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}`,
+      // 로컬에서 이미 띄워 둔 서버가 있으면 다시 빌드하지 않고 그대로 쓴다
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
+    },
+    {
+      command: `pnpm dev:mock --port ${MOCK_PORT} --strictPort`,
+      url: `http://localhost:${MOCK_PORT}`,
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
+    },
+  ],
 })

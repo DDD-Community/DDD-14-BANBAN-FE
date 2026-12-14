@@ -18,11 +18,11 @@ export interface CardNewsPost {
 /**
  * 카드뉴스 한 편(썸네일 + 상세 3장)에 필요한 데이터.
  * 카테고리마다 디자인 템플릿이 달라 같은 데이터를 테마별 컴포넌트가 다르게 그린다.
- * TODO(API 연결): 백엔드 명세가 나오면 생성 타입에서 이 모양으로 바꾸는 변환 함수를 둔다.
  */
 export interface CardNews {
   id: string
   category: Category
+  categoryName?: string
   /** 예: #MCP */
   keyword: string
   /** 제목 위 한 줄. 예: 깃허브 별이 하루 만에 2천 개 */

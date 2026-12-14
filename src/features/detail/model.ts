@@ -6,10 +6,10 @@ import type { Step } from './components/StepList'
 
 /**
  * 상세 화면(펼쳐보기)에 필요한 데이터 모양.
- * TODO(API 연결): 백엔드 명세가 나오면 orval 생성 타입으로 바꾸고 이 파일은 화면용 변환 결과만 남긴다.
  */
 export interface IdeaDetail {
   category: Category
+  categoryName?: string
   keyword: string
   hook: string
   title: string
