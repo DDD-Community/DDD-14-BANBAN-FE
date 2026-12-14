@@ -124,7 +124,29 @@ src/
 
 ## iOS TestFlight 배포
 
-맥에서 실행합니다. Xcode > Settings > Accounts에 팀 Apple 계정이 로그인되어 있어야 합니다.
+로컬 맥 또는 GitHub Actions에서 올릴 수 있습니다.
+
+### GitHub Actions에서 배포 (팀원 공용)
+
+Apple 계정에 로그인하지 않아도 팀원 누구나 GitHub에서 TestFlight에 올릴 수 있습니다.
+
+1. 저장소 **Actions** 탭 → **iOS TestFlight** → **Run workflow**
+2. 배포할 브랜치(UT는 `local-testflight`)와 `build_number`(TestFlight 마지막 빌드 번호 + 1)를 입력합니다. 테스트 계정 모드 빌드가 필요하면 `demo_account`를 켭니다.
+3. 업로드 처리가 끝나면 App Store Connect > TestFlight에서 테스터 그룹에 빌드를 추가합니다.
+
+Repository Secrets ([워크플로](./.github/workflows/ios-testflight.yml)):
+
+- `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID`: App Store Connect > 사용자 및 액세스 > 통합 > App Store Connect API의 팀 키 정보
+- `APP_STORE_CONNECT_API_PRIVATE_KEY`: 내려받은 `.p8` 파일의 전체 내용
+- `KAKAO_NATIVE_APP_KEY`: 카카오 네이티브 앱 키. 빌드할 때 `Config.local.xcconfig`를 만들어 넣습니다.
+
+Repository Variables:
+
+- `VITE_API_BASE_URL`: 앱이 호출할 백엔드 기본 주소
+
+### 로컬 맥에서 배포
+
+Xcode > Settings > Accounts에 팀 Apple 계정이 로그인되어 있어야 합니다.
 
 Xcode 26 이상과 iOS 26 이상 SDK가 필요하며, 배포 스크립트가 빌드 전에 검사합니다. Xcode 26은 macOS 15.6 이상에서 실행됩니다. Xcode 16의 Swift 컴파일러에서는 Capacitor 바이너리의 일부 API가 노출되지 않아 알림 플러그인에서 `getArray`·`coerceDictionaryToJSObject` 컴파일 오류가 발생할 수 있습니다. 패키지 코드를 수정하는 대신 macOS·Xcode를 업데이트하고 Xcode > Settings > Locations에서 새 Command Line Tools를 선택하세요.
 
