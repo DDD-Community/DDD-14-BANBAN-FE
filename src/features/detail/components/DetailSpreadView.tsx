@@ -105,9 +105,11 @@ export function DetailSpreadView({
 
           <DetailSection label="사람들 반응" title={idea.reactions.headline} gap={22}>
             <PostList posts={idea.reactions.posts} />
-            <MoreButton onClick={onMorePosts}>
-              관련 글 {idea.reactions.moreCount}개 더 보기
-            </MoreButton>
+            {idea.reactions.moreCount > 0 && (
+              <MoreButton onClick={onMorePosts}>
+                관련 글 {idea.reactions.moreCount}개 더 보기
+              </MoreButton>
+            )}
           </DetailSection>
 
           <SectionGap />

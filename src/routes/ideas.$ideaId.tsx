@@ -5,9 +5,14 @@ import {
   IdeaNotFoundError,
   ideaQueryOptions,
 } from '@/features/cardnews'
+import { DetailSpreadScreen } from '@/features/detail'
 import { LoadError } from '@/shared/ui/load-error/LoadError'
+import type { ViewMode } from '@/shared/ui/view-toggle/ViewToggle'
 
 export const Route = createFileRoute('/ideas/$ideaId')({
+  // ?view=spread 이면 펼쳐보기, 없으면 넘겨보기
+  validateSearch: (search: Record<string, unknown>): { view?: ViewMode } =>
+    search.view === 'spread' ? { view: 'spread' } : {},
   // 저장 상태가 사용자마다 달라서 기기에서만 그린다
   ssr: false,
   head: () => ({ meta: [{ title: '뜰각' }, { name: 'robots', content: 'noindex' }] }),
@@ -28,11 +33,30 @@ function IdeaPage() {
     else void router.navigate({ to: '/home' })
   }
 
-  return (
+  const { view = 'flip' } = Route.useSearch()
+  const openArchive = () => void router.navigate({ to: '/archive' })
+  // 보기 방식만 바꾸는 거라 기록을 쌓지 않는다 (뒤로 가기는 홈으로)
+  const changeView = (next: ViewMode) =>
+    void router.navigate({
+      to: '/ideas/$ideaId',
+      params: { ideaId },
+      search: next === 'spread' ? { view: next } : {},
+      replace: true,
+    })
+
+  return view === 'spread' ? (
+    <DetailSpreadScreen
+      ideaId={ideaId}
+      onBack={close}
+      onOpenArchive={openArchive}
+      onViewModeChange={changeView}
+    />
+  ) : (
     <CardNewsScreen
       ideaId={ideaId}
       onClose={close}
-      onOpenArchive={() => void router.navigate({ to: '/archive' })}
+      onOpenArchive={openArchive}
+      onViewModeChange={changeView}
     />
   )
 }

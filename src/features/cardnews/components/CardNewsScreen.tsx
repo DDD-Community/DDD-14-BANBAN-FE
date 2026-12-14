@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import type { ViewMode } from '@/shared/ui/view-toggle/ViewToggle'
 import { useToggleSaveIdea } from '../mutations'
 import { ideaQueryOptions } from '../queries'
 import { CardNewsViewer } from './CardNewsViewer'
@@ -7,10 +8,16 @@ interface CardNewsScreenProps {
   ideaId: string
   onClose: () => void
   onOpenArchive: () => void
+  onViewModeChange: (mode: ViewMode) => void
 }
 
 /** 카드뉴스 넘겨보기 화면. 데이터는 라우트 loader가 미리 받아 둔다 */
-export function CardNewsScreen({ ideaId, onClose, onOpenArchive }: CardNewsScreenProps) {
+export function CardNewsScreen({
+  ideaId,
+  onClose,
+  onOpenArchive,
+  onViewModeChange,
+}: CardNewsScreenProps) {
   const { data: idea } = useSuspenseQuery(ideaQueryOptions(ideaId))
   const toggleSave = useToggleSaveIdea()
 
@@ -19,6 +26,7 @@ export function CardNewsScreen({ ideaId, onClose, onOpenArchive }: CardNewsScree
       idea={idea}
       onClose={onClose}
       onOpenArchive={onOpenArchive}
+      onViewModeChange={onViewModeChange}
       onToggleSave={(saved) => toggleSave.mutate({ id: idea.id, saved })}
     />
   )

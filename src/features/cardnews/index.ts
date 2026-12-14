@@ -11,6 +11,9 @@ export { saveToastMessage } from './messages'
 export { CardNewsThumbnail } from './components/CardNewsThumbnail'
 export { CardNewsScreen, CardNewsScreenSkeleton } from './components/CardNewsScreen'
 
+// Storybook에서 상세 보기 전환(넘겨보기 ↔ 펼쳐보기)을 같이 보여 줄 때
+export { CardNewsViewer } from './components/CardNewsViewer'
+
 // Storybook·테스트에서 다른 기능이 예시 카드뉴스를 쓸 때
 export {
   devAiCardNews,

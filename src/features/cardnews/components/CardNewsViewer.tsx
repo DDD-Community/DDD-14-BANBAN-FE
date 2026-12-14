@@ -5,6 +5,7 @@ import { Header } from '@/shared/ui/header/Header'
 import { IconButton } from '@/shared/ui/icon-button/IconButton'
 import { ProgressBar } from '@/shared/ui/progress-bar/ProgressBar'
 import { Toast } from '@/shared/ui/toast/Toast'
+import { ViewToggle, type ViewMode } from '@/shared/ui/view-toggle/ViewToggle'
 import type { IdeaCard } from '../api'
 import { saveToastMessage } from '../messages'
 import type { CardNews } from '../model'
@@ -25,6 +26,8 @@ interface CardNewsViewerProps {
   /** 바꾼 뒤의 저장 상태를 넘긴다 */
   onToggleSave: (saved: boolean) => void
   onOpenArchive: () => void
+  /** 헤더 보기 토글로 펼쳐보기를 고르면 부른다 */
+  onViewModeChange: (mode: ViewMode) => void
 }
 
 /**
@@ -37,6 +40,7 @@ export function CardNewsViewer({
   onClose,
   onToggleSave,
   onOpenArchive,
+  onViewModeChange,
 }: CardNewsViewerProps) {
   const [width, setWidth] = useState<number>(SLIDE.width)
   const [toast, setToast] = useState<string | null>(null)
@@ -68,7 +72,9 @@ export function CardNewsViewer({
   return (
     <div className="flex min-h-dvh flex-col bg-real-white pt-[env(safe-area-inset-top)]">
       <Header
-        title={<span className="sr-only">{idea.ideaName}</span>}
+        align="center"
+        titleAs="div"
+        title={<ViewToggle value="flip" onValueChange={onViewModeChange} />}
         onBack={onClose}
         backIcon="close"
         actions={
@@ -81,6 +87,7 @@ export function CardNewsViewer({
         }
       />
       <main className="flex flex-1 flex-col pt-2">
+        <h1 className="sr-only">{idea.ideaName}</h1>
         <ProgressBar total={cardNewsSlides.length} current={index + 1} className="mx-5" />
         <ul
           ref={listRef}
