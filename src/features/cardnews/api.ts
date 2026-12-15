@@ -2,8 +2,10 @@ import { ApiError } from '@/shared/api/client'
 import { contentRequest as apiRequest } from '@/features/account/public'
 import type {
   BookmarksResponse,
+  CardNewsDetailResponse,
+  CardNewsListResponse,
+  SaveBookmarkRequest,
   SaveBookmarkResponse,
-  TrendIdeasResponse,
   UserPreferenceResponse,
 } from '@/shared/api/ideas-contract'
 import {
@@ -15,7 +17,7 @@ import {
 } from '@/shared/lib/category'
 import { coverImageFor } from './covers'
 import type { CardNews } from './model'
-import { parseIdeaId, toCardNews } from './response'
+import { ideaIdOf, parseIdeaId, toCardNews, toCardNewsFromDetail } from './response'
 
 export interface IdeaCard extends CardNews {
   saved: boolean
@@ -42,36 +44,83 @@ export async function fetchTodayIdeas(
   const categoryId = categoryIdForInterest(interestCategory)
   const theme = categoryForInterest(interestCategory)
   const coverImage = coverImageFor(interestCategory)
-  const response = await apiRequest<TrendIdeasResponse>(`/trend-ideas?categoryId=${categoryId}`, {
-    signal,
-  })
-  if (!response.date && response.cards.length === 0)
+  const list = await apiRequest<CardNewsListResponse>(
+    `/trend-ideas/card-news?categoryId=${categoryId}`,
+    { signal },
+  )
+  const { date } = list
+  if (!date || list.cards.length === 0)
     return { date: null, interest: interestCategory, nextIdeaAt: null, ideas: [] }
-  const saved = new Map((await getSavedIdeas()).map((idea) => [idea.id, idea.bookmarkId]))
+  const [saved, details] = await Promise.all([
+    getSavedIdeas(),
+    Promise.all(
+      list.cards.map(({ rank }) =>
+        fetchCardNewsDetail({ categoryId: list.categoryId, date, rank }, signal),
+      ),
+    ),
+  ])
+  const bookmarkIds = new Map(saved.map((idea) => [idea.id, idea.bookmarkId]))
 
   return {
-    date: response.date,
+    date,
     interest: interestCategory,
     nextIdeaAt: null,
-    ideas: response.cards.map((card) => {
-      const idea = { ...toCardNews(card, response, theme), coverImage }
-      const bookmarkId = saved.get(idea.id)
-      return { ...idea, saved: saved.has(idea.id), bookmarkId }
+    ideas: details.map((detail) => {
+      const idea = { ...toCardNewsFromDetail(detail, theme), coverImage }
+      return { ...idea, saved: bookmarkIds.has(idea.id), bookmarkId: bookmarkIds.get(idea.id) }
     }),
+  }
+}
+
+function fetchCardNewsDetail(
+  { categoryId, date, rank }: SaveBookmarkRequest,
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams({ categoryId: String(categoryId), date, rank: String(rank) })
+  return apiRequest<CardNewsDetailResponse>(`/trend-ideas/card-news/detail?${query}`, { signal })
+}
+
+async function fetchBookmarkItems(signal?: AbortSignal) {
+  const { items } = await apiRequest<BookmarksResponse>('/bookmarks', { signal })
+  if (!Array.isArray(items)) throw new Error('보관함 응답을 확인하지 못했어요.')
+  return items
+}
+
+async function fetchDetailOrUndefined(source: SaveBookmarkRequest, signal?: AbortSignal) {
+  try {
+    return await fetchCardNewsDetail(source, signal)
+  } catch {
+    return undefined
   }
 }
 
 export async function fetchSavedIdeas(signal?: AbortSignal): Promise<IdeaCard[]> {
   if (import.meta.env.VITE_ACCOUNT_DEMO === 'true')
     return (await import('./demo')).fetchSavedIdeas()
-  const { items } = await apiRequest<BookmarksResponse>('/bookmarks', { signal })
-  if (!Array.isArray(items)) throw new Error('보관함 응답을 확인하지 못했어요.')
-  return items.map((item) => ({
-    ...toCardNews(item.card, item, categoryForId(item.categoryId)),
-    coverImage: coverImageFor(interestForId(item.categoryId)),
-    saved: true,
-    bookmarkId: item.id,
-  }))
+  const items = await fetchBookmarkItems(signal)
+  /*
+   * TODO(백엔드 확인): 보관함 목록에 카드뉴스 문구가 없어 저장한 카드마다 detail을 한 번씩 부른다.
+   * 목록 응답에 제목·후킹 문구가 들어오면 이 요청은 뺀다. detail이 실패한 카드는 저장 당시 카드 값으로 그린다.
+   */
+  return Promise.all(
+    items.map(async (item) => {
+      const category = categoryForId(item.categoryId)
+      const source = {
+        categoryId: item.categoryId,
+        date: item.date,
+        rank: item.card.aiAnalysis.rank,
+      }
+      const detail = await fetchDetailOrUndefined(source, signal)
+      return {
+        ...(detail?.card
+          ? toCardNewsFromDetail(detail, category)
+          : toCardNews(item.card, item, category)),
+        coverImage: coverImageFor(interestForId(item.categoryId)),
+        saved: true,
+        bookmarkId: item.id,
+      }
+    }),
+  )
 }
 
 export async function fetchIdea(
@@ -82,11 +131,20 @@ export async function fetchIdea(
   if (import.meta.env.VITE_ACCOUNT_DEMO === 'true') return (await import('./demo')).fetchIdea(id)
   const current = today?.ideas.find((idea) => idea.id === id)
   if (current) return current
-  if (parseIdeaId(id)) {
-    const saved = (await getSavedIdeas()).find((idea) => idea.id === id)
-    if (saved) return saved
+  const source = parseIdeaId(id)
+  if (!source) throw new IdeaNotFoundError(id)
+  const saved = (await getSavedIdeas()).find((idea) => idea.id === id)
+  if (saved) return saved
+  // 오늘 목록·보관함에 없는 카드(지난 날짜 링크 등)는 detail로 직접 불러온다
+  const detail = await fetchCardNewsDetail(source).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 404) throw new IdeaNotFoundError(id)
+    throw error
+  })
+  return {
+    ...toCardNewsFromDetail(detail, categoryForId(detail.categoryId)),
+    coverImage: coverImageFor(interestForId(detail.categoryId)),
+    saved: false,
   }
-  throw new IdeaNotFoundError(id)
 }
 
 export class IdeaNotFoundError extends Error {
@@ -125,7 +183,14 @@ export async function unsaveIdeas(ids: string[], known: IdeaCard[] = []): Promis
     known.filter((idea) => idea.bookmarkId).map((idea) => [idea.id, idea.bookmarkId]),
   )
   if (ids.some((id) => !bookmarkIdByIdea.get(id))) {
-    for (const idea of await fetchSavedIdeas()) bookmarkIdByIdea.set(idea.id, idea.bookmarkId)
+    for (const item of await fetchBookmarkItems()) {
+      const source = {
+        categoryId: item.categoryId,
+        date: item.date,
+        rank: item.card.aiAnalysis.rank,
+      }
+      bookmarkIdByIdea.set(ideaIdOf(source), item.id)
+    }
   }
   const query = new URLSearchParams()
   for (const id of new Set(ids.map((id) => bookmarkIdByIdea.get(id)))) {

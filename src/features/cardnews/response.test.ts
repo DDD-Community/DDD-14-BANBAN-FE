@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import type { CardResponse } from '@/shared/api/ideas-contract'
-import { parseIdeaId, toCardNews } from './response'
+import type { CardNewsDetailResponse, CardResponse } from '@/shared/api/ideas-contract'
+import { parseIdeaId, toCardNews, toCardNewsFromDetail } from './response'
 
 const card: CardResponse = {
   keyword: 'MCP',
@@ -65,4 +65,63 @@ it('분석과 출처의 표시 필드가 비어 있으면 키워드를 제목으
   expect(result.reactions.posts).toEqual([])
   expect(result.whyNow.value).toBe('')
   expect(result.actionPlan.steps).toEqual([])
+})
+
+const detail = (ideas: CardNewsDetailResponse['ideas']): CardNewsDetailResponse => ({
+  categoryId: 18,
+  categoryName: '개발 / AI도구',
+  date: '2026-12-01',
+  card: {
+    ...card,
+    sources: [
+      { type: 'GeekNews', title: '첫 글', excerpt: '첫 반응', url: 'https://example.com/1' },
+      { type: 'Blog', title: '둘째 글', url: 'https://example.com/2' },
+    ],
+  },
+  ideas,
+})
+
+it('카드뉴스 문구가 있으면 그 값으로 표지·상세를 채우고 picks 위치의 글만 반응으로 쓴다', () => {
+  const result = toCardNewsFromDetail(
+    detail([
+      {
+        hook: '깃허브 별이 하루 만에 2천 개',
+        main_text1: 'MCP 서버,',
+        main_text2: '비교해주면 어때?',
+        idea_name: 'MCP 비교 보드',
+        reason_text1: '새 서버가',
+        reason_text2: '매일 쏟아지는 중',
+        conclusion: '정리해주는 쪽이 이긴다',
+        headline: '너무 많아서 못 고름',
+        picks: [2],
+        action_title: '주말에 만드는 비교 보드',
+        target: '처음 써보는 개발자',
+        features: [{ name: '비교 표', desc: '기능별로 비교' }],
+        weekends: 2,
+      },
+    ]),
+    'dev-ai',
+  )
+
+  expect(result).toMatchObject({
+    id: '18-2026-12-01-2',
+    hook: '깃허브 별이 하루 만에 2천 개',
+    title: 'MCP 서버,\n비교해주면 어때?',
+    ideaName: 'MCP 비교 보드',
+    whyNow: { description: '새 서버가\n매일 쏟아지는 중', conclusion: '정리해주는 쪽이 이긴다' },
+    reactions: { headline: '너무 많아서 못 고름', posts: [{ text: '둘째 글', source: 'Blog' }] },
+    actionPlan: {
+      title: '주말에 만드는 비교 보드',
+      steps: [{ title: '비교 표', description: '기능별로 비교' }],
+      estimate: '혼자 주말 2번이면 첫 버전 (예상)',
+    },
+  })
+})
+
+it('카드뉴스 문구가 아직 없으면 예전 분석 값으로 그린다', () => {
+  expect(toCardNewsFromDetail(detail([]), 'dev-ai')).toMatchObject({
+    hook: '',
+    title: 'MCP 서버 비교 보드',
+    reactions: { headline: '비교가 어렵다' },
+  })
 })

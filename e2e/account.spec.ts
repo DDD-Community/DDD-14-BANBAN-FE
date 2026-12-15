@@ -254,7 +254,7 @@ test('가입 후 홈·북마크가 같은 인증을 사용하고 새로고침 �
   await page.getByRole('button', { name: '다음' }).click()
   await page.getByRole('button', { name: '시작하기' }).click()
   const registered = page.waitForResponse((r) => r.url().endsWith('/auth/register'))
-  const trends = page.waitForRequest((r) => r.url().includes('/trend-ideas?'))
+  const trends = page.waitForRequest((r) => r.url().includes('/trend-ideas/card-news?'))
   await page.getByRole('dialog').getByRole('button', { name: '허용 안 함' }).click()
   const { accessToken } = (await (await registered).json()) as { accessToken: string }
   const authorization = 'Bearer ' + accessToken

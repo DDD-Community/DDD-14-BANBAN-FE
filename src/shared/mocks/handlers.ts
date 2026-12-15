@@ -1,6 +1,9 @@
 import { http, HttpResponse } from 'msw/http'
 import type {
   BookmarksResponse,
+  CardNewsDetailResponse,
+  CardNewsIdea,
+  CardNewsListResponse,
   SaveBookmarkRequest,
   TrendIdeasResponse,
   UserPreferenceResponse,
@@ -55,6 +58,31 @@ const trend: TrendIdeasResponse = {
   ],
 }
 
+/** 1위 카드만 카드뉴스 문구가 생성된 상태. 2·3위는 ideas가 비어 예전 분석 값으로 그린다 */
+const cardNewsIdeas: Record<number, CardNewsIdea> = {
+  1: {
+    keyword: 'MCP',
+    image_key: 'dev_ai_general',
+    hook: '깃허브 별이 하루 만에 2천 개',
+    main_text1: 'MCP 서버,',
+    main_text2: '비교해주면 어때?',
+    idea_name: 'MCP 서버 비교 보드',
+    one_liner: '새 MCP 서버를 한눈에 비교',
+    reason_text1: '새 MCP 서버가 매일 쏟아지면서',
+    reason_text2: '뭘 써야 할지 모르겠다는 글이 느는 중',
+    conclusion: '정리해주는 쪽이 이긴다',
+    headline: '“너무 많아서 못 고름”',
+    picks: [1],
+    action_title: '주말에 만드는 비교 보드',
+    target: '처음 MCP를 깔아보는 개발자',
+    features: [
+      { name: '서버 목록 자동 수집', desc: 'GITHUB에서 MCP 저장소 매일 모으기' },
+      { name: '비교 표', desc: '기능 • 설치 난이도 • 별 증가' },
+    ],
+    weekends: 1,
+  },
+}
+
 export function createMockHandlers(origin: string) {
   const api = `${origin}/api/v1`
   const key = 'banban.mock.bookmarks'
@@ -102,6 +130,58 @@ export function createMockHandlers(origin: string) {
       return HttpResponse.json(
         id === String(trend.categoryId) ? trend : { ...trend, categoryId: Number(id), cards: [] },
       )
+    }),
+    http.get(`${api}/trend-ideas/card-news`, async ({ request }) => {
+      const id = new URL(request.url).searchParams.get('categoryId')
+      if (!id || !/^[1-9]\d*$/.test(id)) {
+        return HttpResponse.json({ code: 'INVALID_INPUT' }, { status: 400 })
+      }
+      const scenario =
+        typeof window === 'undefined'
+          ? null
+          : window.sessionStorage.getItem('banban.mock.trend-scenario')
+      if (scenario === 'error') {
+        return HttpResponse.json({ code: 'MOCK_UNAVAILABLE' }, { status: 503 })
+      }
+      if (scenario === 'slow') await new Promise((resolve) => setTimeout(resolve, 1_600))
+      const empty = scenario === 'empty' || id !== String(trend.categoryId)
+      return HttpResponse.json({
+        categoryId: Number(id),
+        categoryName: trend.categoryName,
+        date: empty ? null : trend.date,
+        cards: empty
+          ? []
+          : trend.cards.map(({ keyword, aiAnalysis: { rank } }) => ({
+              rank,
+              keyword,
+              title: cardNewsIdeas[rank]?.main_text1 ?? null,
+              imageKey: cardNewsIdeas[rank]?.image_key ?? null,
+              hook: cardNewsIdeas[rank]?.hook ?? null,
+            })),
+      } satisfies CardNewsListResponse)
+    }),
+    http.get(`${api}/trend-ideas/card-news/detail`, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const card = trend.cards.find(
+        ({ aiAnalysis }) => String(aiAnalysis.rank) === params.get('rank'),
+      )
+      if (
+        !card ||
+        params.get('categoryId') !== String(trend.categoryId) ||
+        params.get('date') !== trend.date
+      ) {
+        return HttpResponse.json({ code: 'IDEA_NOT_FOUND' }, { status: 404 })
+      }
+      const idea = cardNewsIdeas[card.aiAnalysis.rank]
+      return HttpResponse.json({
+        categoryId: trend.categoryId,
+        categoryName: trend.categoryName,
+        date: trend.date,
+        card,
+        title: idea?.main_text1 ?? null,
+        slides: [],
+        ideas: idea ? [idea] : [],
+      } satisfies CardNewsDetailResponse)
     }),
     http.get(`${api}/bookmarks`, () => {
       const items = readBookmarks()
