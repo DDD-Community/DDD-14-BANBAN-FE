@@ -7,9 +7,12 @@ import {
   foodCardNews,
   sportsCardNews,
 } from '../fixtures/cardNews'
-import devAiCover from '../fixtures/dev-ai-cover.webp'
-import entertainmentCover from '../fixtures/entertainment-cover.webp'
-import sportsCover from '../fixtures/sports-cover.webp'
+import beautyFashionCover from '../assets/cover-beauty-fashion.webp'
+import devAiCover from '../assets/cover-dev-ai.webp'
+import entertainmentCover from '../assets/cover-entertainment.webp'
+import foodCover from '../assets/cover-food.webp'
+import gameCover from '../assets/cover-game.webp'
+import sportsCover from '../assets/cover-sports.webp'
 import type { CardNews } from '../model'
 import { CardNewsSlide, cardNewsSlides } from './CardNewsSlide'
 import { CardNewsThumbnail } from './CardNewsThumbnail'
@@ -43,16 +46,19 @@ interface TemplateArgs {
 
 const coverImages = {
   없음: undefined,
-  '개발·AI 예시': devAiCover,
-  '연예 예시': entertainmentCover,
-  '스포츠 예시': sportsCover,
+  '개발·AI': devAiCover,
+  게임: gameCover,
+  음식: foodCover,
+  연예: entertainmentCover,
+  '쇼핑·패션': beautyFashionCover,
+  스포츠: sportsCover,
 }
 
 const exampleCover: Record<Category, keyof typeof coverImages> = {
-  'dev-ai': '개발·AI 예시',
-  food: '없음',
-  entertainment: '연예 예시',
-  sports: '스포츠 예시',
+  'dev-ai': '개발·AI',
+  food: '음식',
+  entertainment: '연예',
+  sports: '스포츠',
 }
 
 function toArgs(data: CardNews): Omit<TemplateArgs, 'saved' | 'onToggleSave'> {
@@ -198,18 +204,38 @@ export const Entertainment: Story = {
 }
 export const Sports: Story = { name: '스포츠 (피그마 예시)', args: toArgs(sportsCardNews) }
 
-/** 문구가 길어질 때 어떻게 보이는지 확인용 */
+/** 문구가 길어질 때 어떻게 보이는지 확인용. 제목은 3줄, 한 줄 문구는 말줄임(…)으로 잘린다. */
+const longText = {
+  hook: '한 줄 소개가 썸네일 너비를 넘어갈 만큼 아주 길게 들어오는 경우를 확인합니다',
+  title:
+    '아주 긴 제목이 들어오면 어디까지 보이는지 **세 줄을 넘어가는 경우까지** 확인하기 위한 문장',
+  ideaName: '아이디어 이름도 한 줄을 넘어갈 정도로 길게 들어오는 경우',
+  whyNowDescription:
+    '설명이 길게 들어오는 경우를 확인합니다. 서버가 주는 배경 설명은 길이 제한이 없어서 몇 줄까지 보여 줄지 정해야 합니다.',
+  whyNowConclusion: '결론 문구도 한 줄을 넘어갈 만큼 길게 들어오는 경우',
+  reactionsPosts: [
+    {
+      text: '게시글 제목이 한 줄을 넘어갈 정도로 아주 길게 들어오는 경우를 확인합니다',
+      source: '커뮤니티',
+      date: '12.01',
+      url: 'https://example.com/long',
+    },
+  ],
+}
+
 export const LongText: Story = {
-  name: '긴 문구',
-  args: {
-    title: '아주 긴 제목이 들어오면,\n**어디까지 보이는지 확인하기**',
-    reactionsPosts: [
-      {
-        text: '게시글 제목이 한 줄을 넘어갈 정도로 아주 길게 들어오는 경우를 확인합니다',
-        source: '커뮤니티',
-        date: '12.01',
-        url: 'https://example.com/long',
-      },
-    ],
-  },
+  name: '긴 문구 · 개발·AI',
+  args: { ...toArgs(devAiCardNews), ...longText },
+}
+export const LongTextFood: Story = {
+  name: '긴 문구 · 음식',
+  args: { ...toArgs(foodCardNews), ...longText },
+}
+export const LongTextEntertainment: Story = {
+  name: '긴 문구 · 연예·쇼핑',
+  args: { ...toArgs(entertainmentCardNews), ...longText },
+}
+export const LongTextSports: Story = {
+  name: '긴 문구 · 스포츠',
+  args: { ...toArgs(sportsCardNews), ...longText },
 }

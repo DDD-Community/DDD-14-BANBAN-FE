@@ -10,7 +10,7 @@ import { ideaKeys } from './queries'
 
 const today: api.TodayIdeas = {
   date: '2026-11-24',
-  interest: 'dev-ai',
+  interest: 'DEV_AI',
   nextIdeaAt: '2026-11-25T00:00:00+09:00',
   ideas: [{ ...devAiCardNews, saved: false }],
 }

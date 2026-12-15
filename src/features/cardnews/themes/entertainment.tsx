@@ -14,26 +14,27 @@ const underline = 'not-italic underline decoration-from-font underline-offset-au
 function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
   return (
     <div className="absolute inset-0 bg-real-black">
-      <div className="absolute top-[30px] left-0 flex w-full flex-col items-start gap-5 bg-real-black p-[30px]">
+      {data.coverImage && (
+        // 피그마 확정 썸네일: 위는 검정, 아래로 갈수록 사진이 드러난다
+        <img
+          src={data.coverImage}
+          alt=""
+          className="absolute inset-x-0 bottom-0 h-[70%] w-full object-cover [mask-image:linear-gradient(to_bottom,transparent,black_45%)]"
+        />
+      )}
+      <div className="absolute top-[30px] left-0 flex w-full flex-col items-start gap-5 p-[30px]">
         <div className="flex w-full flex-col gap-1 text-white">
-          {data.hook && <p className="text-body-3">{data.hook}</p>}
-          <h3 className="font-myeongjo text-[28px] leading-normal font-extrabold tracking-[1px] whitespace-pre">
+          {data.hook && <p className="truncate text-body-3">{data.hook}</p>}
+          <h3 className="line-clamp-3 font-myeongjo text-[28px] leading-normal font-extrabold tracking-[1px] whitespace-pre-line">
             <RichText value={data.title} emClassName={underline} />
           </h3>
         </div>
-        <p className={`border border-gray-900 px-1 text-body-2 text-fg-primary ${yellow}`}>
+        <p
+          className={`max-w-full truncate border border-gray-900 px-1 text-body-2 text-fg-primary ${yellow}`}
+        >
           💡 {data.ideaName}
         </p>
         <KeywordChip className="absolute top-0 left-[30px]">{data.keyword}</KeywordChip>
-      </div>
-      <div className="absolute -bottom-3 left-0 h-48 w-full bg-white">
-        {data.coverImage && (
-          <img
-            src={data.coverImage}
-            alt=""
-            className="absolute top-0 left-[-7px] h-[200px] w-[335px] max-w-none object-cover"
-          />
-        )}
       </div>
       {mode === 'thumbnail' && href && (
         <DetailLink

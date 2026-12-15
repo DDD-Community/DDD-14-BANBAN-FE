@@ -17,7 +17,7 @@ function setup() {
   queryClient.setDefaultOptions({ queries: { staleTime: Infinity } })
   queryClient.setQueryData(ideaKeys.today(), {
     date: '2026-11-24',
-    interest: 'dev-ai',
+    interest: 'DEV_AI',
     nextIdeaAt: null,
     ideas: [
       { ...devAiCardNews, id: '1-2026-12-01-1', saved: false },
