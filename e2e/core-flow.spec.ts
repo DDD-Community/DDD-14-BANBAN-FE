@@ -38,7 +38,9 @@ test('홈에서 카드뉴스를 넘겨 보고 저장하면 보관함에서 다�
   await expect(page.getByRole('button', { name: '보관함에서 빼기' })).toBeVisible()
   await page.getByRole('radio', { name: '펼쳐보기' }).click()
   await expect(page).toHaveURL(/view=spread$/)
-  await expect(page.getByRole('heading', { name: 'MCP 서버, 비교해주면 어때?', level: 1 })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'MCP 서버, 비교해주면 어때?', level: 1 }),
+  ).toBeVisible()
 })
 
 test('보관함에서 골라 삭제하면 목록에서 빠지고 알림이 뜬다', async ({ page }) => {
