@@ -28,7 +28,7 @@ export async function fetchTodayIdeas(): Promise<TodayIdeas> {
   const now = new Date()
   return {
     date: todayInSeoul(now),
-    interest: 'dev-ai',
+    interest: 'DEV_AI',
     nextIdeaAt: nextMidnightInSeoul(now).toISOString(),
     ideas: todayCards.map(withSaved),
   }

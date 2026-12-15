@@ -10,8 +10,10 @@ import {
   categoryForId,
   categoryForInterest,
   categoryIdForInterest,
-  type Category,
+  interestForId,
+  type InterestCategory,
 } from '@/shared/lib/category'
+import { coverImageFor } from './covers'
 import type { CardNews } from './model'
 import { parseIdeaId, toCardNews } from './response'
 
@@ -22,7 +24,8 @@ export interface IdeaCard extends CardNews {
 
 export interface TodayIdeas {
   date: string | null
-  interest: Category
+  /** 온보딩에서 고른 관심 분야 */
+  interest: InterestCategory
   nextIdeaAt: string | null
   ideas: IdeaCard[]
 }
@@ -37,20 +40,21 @@ export async function fetchTodayIdeas(
     signal,
   })
   const categoryId = categoryIdForInterest(interestCategory)
-  const interest = categoryForInterest(interestCategory)
+  const theme = categoryForInterest(interestCategory)
+  const coverImage = coverImageFor(interestCategory)
   const response = await apiRequest<TrendIdeasResponse>(`/trend-ideas?categoryId=${categoryId}`, {
     signal,
   })
   if (!response.date && response.cards.length === 0)
-    return { date: null, interest, nextIdeaAt: null, ideas: [] }
+    return { date: null, interest: interestCategory, nextIdeaAt: null, ideas: [] }
   const saved = new Map((await getSavedIdeas()).map((idea) => [idea.id, idea.bookmarkId]))
 
   return {
     date: response.date,
-    interest,
+    interest: interestCategory,
     nextIdeaAt: null,
     ideas: response.cards.map((card) => {
-      const idea = toCardNews(card, response, interest)
+      const idea = { ...toCardNews(card, response, theme), coverImage }
       const bookmarkId = saved.get(idea.id)
       return { ...idea, saved: saved.has(idea.id), bookmarkId }
     }),
@@ -64,6 +68,7 @@ export async function fetchSavedIdeas(signal?: AbortSignal): Promise<IdeaCard[]>
   if (!Array.isArray(items)) throw new Error('보관함 응답을 확인하지 못했어요.')
   return items.map((item) => ({
     ...toCardNews(item.card, item, categoryForId(item.categoryId)),
+    coverImage: coverImageFor(interestForId(item.categoryId)),
     saved: true,
     bookmarkId: item.id,
   }))
