@@ -101,4 +101,6 @@ export interface SaveBookmarkResponse {
 
 export interface UserPreferenceResponse {
   interestCategory: InterestCategory
+  /** 설정에서 고른 받는 시간 'HH:MM'(한국 시간) */
+  notificationTime?: string | null
 }

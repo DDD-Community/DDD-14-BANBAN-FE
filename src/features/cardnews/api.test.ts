@@ -69,3 +69,18 @@ it('오늘 카드뉴스가 아직 없으면 빈 목록을 돌려준다', async (
     ideas: [],
   })
 })
+
+it('다음 아이디어 시각은 설정한 받는 시간으로 정한다', async () => {
+  vi.useFakeTimers({ now: new Date('2026-12-16T03:00:00Z'), toFake: ['Date'] })
+  const fallback = request.getMockImplementation()
+  request.mockImplementation((path: string, init?: RequestInit) =>
+    path === '/users/me/preferences'
+      ? Promise.resolve({ interestCategory: 'DEV_AI', notificationTime: '21:00' })
+      : (fallback?.(path, init) as Promise<unknown>),
+  )
+
+  const today = await fetchTodayIdeas(() => Promise.resolve([]))
+
+  expect(today.nextIdeaAt).toBe('2026-12-16T12:00:00.000Z')
+  vi.useRealTimers()
+})
