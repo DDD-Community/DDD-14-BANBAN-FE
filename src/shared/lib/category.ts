@@ -39,13 +39,13 @@ export function categoryForInterest(interest: InterestCategory): Category {
 const defaultIds = {
   DEV_AI: 18,
   GAME: 6,
-  SHOPPING_FASHION: 16,
+  SHOPPING_FASHION: 2,
   SPORTS: 17,
   ENTERTAINMENT: 4,
   FOOD: 5,
 }
 function categoryIds(): Partial<Record<InterestCategory, number>> {
-  // 백엔드가 저장하는 SerpApi Trending Now 카테고리 ID.
+  // 백엔드가 저장하는 SerpApi Trending Now 카테고리 ID. 쇼핑·패션은 2(뷰티·패션), 영빈님 확인(12/16).
   if (import.meta.env.DEV && import.meta.env.MODE === 'mock') return { ...defaultIds, DEV_AI: 1 }
   const configured = import.meta.env.VITE_INTEREST_CATEGORY_IDS?.trim()
   if (!configured) return defaultIds
