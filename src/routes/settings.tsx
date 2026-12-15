@@ -79,6 +79,9 @@ function SettingsPage() {
                 state: { withdrawalFromSettings: true },
               })
             }
+            onRestartOnboarding={() =>
+              void navigate({ to: '/onboarding', search: { restart: true } })
+            }
             onHome={() => void navigate({ to: '/home' })}
             onExit={() => void navigate({ to: '/login', replace: true })}
           />
