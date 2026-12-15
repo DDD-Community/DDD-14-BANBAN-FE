@@ -79,21 +79,18 @@ interface InsightCardProps {
 }
 
 /**
- * 피그마 Theme Insight Card — '왜 지금 뜰까' 결론 카드. 353×173 고정 크기 일러스트 카드.
- * 장식(일러스트·색종이·반짝이)은 피그마 좌표 그대로 배치하고 화면 낭독에서는 숨긴다.
+ * 피그마 Theme Insight Card — '왜 지금 뜰까' 결론 카드(높이 173, 피그마 너비 353).
+ * 화면 폭에 맞춰 늘고 줄며, 장식(일러스트·색종이·반짝이)은 피그마 좌표 그대로 오른쪽에 붙여 둔다.
+ * 문구가 길면 제목 1줄, 설명 4줄에서 말줄임한다. 장식은 화면 낭독에서 숨긴다.
  */
 export function InsightCard({ category, title, description, className }: InsightCardProps) {
   const theme = themes[category]
 
   return (
     <section
-      className={cn(
-        'relative h-[173px] w-[353px] shrink-0 overflow-hidden rounded-lg',
-        theme.bg,
-        className,
-      )}
+      className={cn('relative h-[173px] w-full overflow-hidden rounded-lg', theme.bg, className)}
     >
-      <div aria-hidden>
+      <div aria-hidden className="absolute inset-y-0 right-0 w-[353px]">
         {confetti.slice(0, 2).map((piece) => (
           <PieceImage key={piece.src} piece={piece} />
         ))}
@@ -108,8 +105,8 @@ export function InsightCard({ category, title, description, className }: Insight
           <PieceImage key={piece.src} piece={piece} />
         ))}
       </div>
-      <h3 className="absolute top-6 left-5 text-head-2-b text-white">{title}</h3>
-      <p className="absolute top-16 left-5 w-[313px] text-body-2 whitespace-pre-line text-white">
+      <h3 className="absolute inset-x-5 top-6 truncate text-head-2-b text-white">{title}</h3>
+      <p className="absolute inset-x-5 top-16 line-clamp-4 text-body-2 whitespace-pre-line text-white">
         {description}
       </p>
     </section>
