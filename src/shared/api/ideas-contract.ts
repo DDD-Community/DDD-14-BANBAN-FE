@@ -64,6 +64,12 @@ export interface CardNewsDetailResponse {
   ideas?: CardNewsIdea[] | null
 }
 
+/** GET /trend-ideas/popular-keywords — 분야별 인기 키워드(1위부터) */
+export interface PopularKeywordsResponse {
+  date: string
+  categories: { categoryId: number; keywords: string[] }[]
+}
+
 export interface SaveBookmarkRequest {
   categoryId: number
   date: string
@@ -95,4 +101,6 @@ export interface SaveBookmarkResponse {
 
 export interface UserPreferenceResponse {
   interestCategory: InterestCategory
+  /** 설정에서 고른 받는 시간 'HH:MM'(한국 시간) */
+  notificationTime?: string | null
 }

@@ -4,6 +4,7 @@ import type {
   CardNewsDetailResponse,
   CardNewsIdea,
   CardNewsListResponse,
+  PopularKeywordsResponse,
   SaveBookmarkRequest,
   TrendIdeasResponse,
   UserPreferenceResponse,
@@ -183,6 +184,17 @@ export function createMockHandlers(origin: string) {
         ideas: idea ? [idea] : [],
       } satisfies CardNewsDetailResponse)
     }),
+    http.get(`${api}/trend-ideas/popular-keywords`, () =>
+      HttpResponse.json({
+        date: trend.date,
+        categories: [
+          {
+            categoryId: trend.categoryId,
+            keywords: ['MCP', 'AI 에이전트', '오픈소스 LLM', '바이브 코딩', 'AI 안경', '로컬 LLM'],
+          },
+        ],
+      } satisfies PopularKeywordsResponse),
+    ),
     http.get(`${api}/bookmarks`, () => {
       const items = readBookmarks()
       return HttpResponse.json({ count: items.length, items } satisfies BookmarksResponse)

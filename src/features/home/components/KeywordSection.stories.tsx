@@ -5,8 +5,6 @@ const meta = {
   title: 'features/home/KeywordSection',
   component: KeywordSection,
   args: {
-    // 한국 시간 12/13 7:30
-    aggregatedAt: '2026-12-12T22:30:00Z',
     rankings: [
       {
         field: '게임',
@@ -23,7 +21,6 @@ const meta = {
   },
   argTypes: {
     rankings: { name: '분야별 순위', control: 'object' },
-    aggregatedAt: { name: '집계 시각(ISO)', control: 'text' },
   },
   decorators: [
     (Story) => (

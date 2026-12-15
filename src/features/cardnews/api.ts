@@ -16,6 +16,7 @@ import {
   type InterestCategory,
 } from '@/shared/lib/category'
 import { coverImageFor } from './covers'
+import { nextIdeaAt } from './next-idea'
 import type { CardNews } from './model'
 import { ideaIdOf, parseIdeaId, toCardNews, toCardNewsFromDetail } from './response'
 
@@ -38,9 +39,12 @@ export async function fetchTodayIdeas(
 ): Promise<TodayIdeas> {
   if (import.meta.env.VITE_ACCOUNT_DEMO === 'true')
     return (await import('./demo')).fetchTodayIdeas()
-  const { interestCategory } = await apiRequest<UserPreferenceResponse>('/users/me/preferences', {
-    signal,
-  })
+  const { interestCategory, notificationTime } = await apiRequest<UserPreferenceResponse>(
+    '/users/me/preferences',
+    { signal },
+  )
+  // 다음 아이디어는 설정한 받는 시간에 열린다
+  const opensAt = notificationTime ? nextIdeaAt(notificationTime) : null
   const categoryId = categoryIdForInterest(interestCategory)
   const theme = categoryForInterest(interestCategory)
   const coverImage = coverImageFor(interestCategory)
@@ -50,7 +54,7 @@ export async function fetchTodayIdeas(
   )
   const { date } = list
   if (!date || list.cards.length === 0)
-    return { date: null, interest: interestCategory, nextIdeaAt: null, ideas: [] }
+    return { date: null, interest: interestCategory, nextIdeaAt: opensAt, ideas: [] }
   const [saved, details] = await Promise.all([
     getSavedIdeas(),
     Promise.all(
@@ -64,7 +68,7 @@ export async function fetchTodayIdeas(
   return {
     date,
     interest: interestCategory,
-    nextIdeaAt: null,
+    nextIdeaAt: opensAt,
     ideas: details.map((detail) => {
       const idea = { ...toCardNewsFromDetail(detail, theme), coverImage }
       return { ...idea, saved: bookmarkIds.has(idea.id), bookmarkId: bookmarkIds.get(idea.id) }
