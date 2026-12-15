@@ -64,6 +64,12 @@ export interface CardNewsDetailResponse {
   ideas?: CardNewsIdea[] | null
 }
 
+/** GET /trend-ideas/popular-keywords — 분야별 인기 키워드(1위부터) */
+export interface PopularKeywordsResponse {
+  date: string
+  categories: { categoryId: number; keywords: string[] }[]
+}
+
 export interface SaveBookmarkRequest {
   categoryId: number
   date: string
