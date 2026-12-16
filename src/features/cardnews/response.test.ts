@@ -35,7 +35,12 @@ it('카드의 식별자와 실제 응답 내용을 화면 모델에 연결한다
     title: 'MCP 서버 비교 보드',
     ideaName: 'MCP 서버 비교 보드',
     hook: '',
-    whyNow: { value: '2,350', description: '새 서버가 매일 나온다', conclusion: '검색 비용' },
+    whyNow: {
+      metricLabel: '관심도',
+      value: '+33%',
+      description: '새 서버가 매일 나온다',
+      conclusion: '검색 비용',
+    },
     reactions: {
       headline: '비교가 어렵다',
       posts: [{ text: '사용 후기', source: 'GeekNews', date: '', url: 'https://example.com/post' }],
@@ -124,4 +129,17 @@ it('카드뉴스 문구가 아직 없으면 예전 분석 값으로 그린다', 
     title: 'MCP 서버 비교 보드',
     reactions: { headline: '비교가 어렵다' },
   })
+})
+
+it('관심도는 증감률을 +N%로 보여 주고, 증감률이 없으면 검색량을 보여 준다', () => {
+  const meta = { categoryId: 18, date: '2026-12-01', categoryName: 'Technology' }
+  const metric = (searchVolume: number | null, increasePercentage: number | null) => {
+    const { whyNow } = toCardNews({ ...card, searchVolume, increasePercentage }, meta, 'dev-ai')
+    return { metricLabel: whyNow.metricLabel, value: whyNow.value }
+  }
+
+  expect(metric(2350, 2000)).toEqual({ metricLabel: '관심도', value: '+2,000%' })
+  expect(metric(null, -12)).toEqual({ metricLabel: '관심도', value: '-12%' })
+  expect(metric(2350, null)).toEqual({ metricLabel: '검색량', value: '2,350' })
+  expect(metric(null, null)).toEqual({ metricLabel: '', value: '' })
 })
