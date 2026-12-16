@@ -1,5 +1,5 @@
 import { createFileRoute, Navigate, redirect, useRouter } from '@tanstack/react-router'
-import { ideaKeys } from '@/features/cardnews'
+import { refreshTodayIdeas } from '@/features/cardnews'
 import { AccountGate } from '@/features/account/AccountGate'
 import { AccountSettings } from '@/features/account/SettingsScreen'
 import { WithdrawalScreen } from '@/features/account/WithdrawalScreen'
@@ -63,7 +63,7 @@ function SettingsPage() {
         return (
           <AccountSettings
             account={account}
-            onTopicChanged={() => queryClient.invalidateQueries({ queryKey: ideaKeys.today() })}
+            onTopicChanged={() => Promise.resolve(refreshTodayIdeas(queryClient))}
             edit={edit}
             onEdit={(field) =>
               void navigate({

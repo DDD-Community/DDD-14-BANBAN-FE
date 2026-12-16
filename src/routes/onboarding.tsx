@@ -1,4 +1,5 @@
 import { createFileRoute, Navigate } from '@tanstack/react-router'
+import { refreshTodayIdeas } from '@/features/cardnews'
 import { AccountGate } from '@/features/account/AccountGate'
 import { OnboardingScreen } from '@/features/account/OnboardingScreen'
 export const Route = createFileRoute('/onboarding')({
@@ -11,6 +12,7 @@ export const Route = createFileRoute('/onboarding')({
 function OnboardingPage() {
   const navigate = Route.useNavigate()
   const { restart } = Route.useSearch()
+  const { queryClient } = Route.useRouteContext()
   return (
     <AccountGate>
       {(account) =>
@@ -18,7 +20,11 @@ function OnboardingPage() {
           <Navigate to="/home" replace />
         ) : (
           <OnboardingScreen
-            onDone={() => void navigate({ to: '/home', replace: true })}
+            onDone={() => {
+              // 다시 시작한 온보딩에서 관심 분야가 바뀌었을 수 있다
+              refreshTodayIdeas(queryClient)
+              void navigate({ to: '/home', replace: true })
+            }}
             onBack={
               account.preferences && restart
                 ? () => void navigate({ to: '/settings', replace: true })

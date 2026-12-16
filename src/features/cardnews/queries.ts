@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { ApiError } from '@/shared/api/client'
 import { fetchIdea, fetchSavedIdeas, fetchTodayIdeas, IdeaNotFoundError } from './api'
 
@@ -23,6 +23,16 @@ export function todayIdeasQueryOptions() {
       fetchTodayIdeas(() => client.fetchQuery(savedIdeasQueryOptions()), signal),
     retry,
   })
+}
+
+/**
+ * 관심 분야를 바꾼 직후에 부른다.
+ * 무효화만 하면 홈이 이전 분야 카드를 먼저 보여 주고 몇 초 뒤에 바뀌어서,
+ * 캐시를 지워 홈이 스켈레톤으로 새 카드를 기다리게 하고 요청은 바로 시작해 둔다.
+ */
+export function refreshTodayIdeas(client: QueryClient) {
+  client.removeQueries({ queryKey: ideaKeys.today() })
+  void client.prefetchQuery(todayIdeasQueryOptions())
 }
 
 export function savedIdeasQueryOptions() {
