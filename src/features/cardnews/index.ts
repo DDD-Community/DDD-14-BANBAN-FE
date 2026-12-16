@@ -3,6 +3,7 @@ export { IdeaNotFoundError, type IdeaCard } from './api'
 export {
   ideaKeys,
   ideaQueryOptions,
+  refreshTodayIdeas,
   savedIdeasQueryOptions,
   todayIdeasQueryOptions,
 } from './queries'
