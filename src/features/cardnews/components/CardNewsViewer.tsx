@@ -32,7 +32,7 @@ interface CardNewsViewerProps {
 
 /**
  * 피그마 카드뉴스 상세화면 1~5. 표지와 3장을 밀거나 이전·다음 버튼으로 넘긴다.
- * 마지막 장 버튼은 저장 전 '보관함에 저장', 저장 후 '보관함에서 보기'(DetailBottomCTA와 같은 문구).
+ * 마지막 장 버튼은 저장 전 '보관함에 저장', 저장 후 '보관함에서 보기'.
  * 저장 해제는 헤더 북마크로 한다.
  */
 export function CardNewsViewer({
@@ -87,6 +87,8 @@ export function CardNewsViewer({
             label={idea.saved ? '보관함에서 빼기' : '보관함에 저장'}
             aria-pressed={idea.saved}
             onClick={() => void toggleSave(!idea.saved)}
+            // 저장된 북마크는 아이콘셋 Bookmark fill(라임 + 그림자)
+            className={idea.saved ? 'text-lime drop-shadow-[0_1px_2px_rgb(0_0_0/0.25)]' : undefined}
           />
         }
       />
