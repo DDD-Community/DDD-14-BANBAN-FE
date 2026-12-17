@@ -14,7 +14,7 @@ interface KeywordSectionProps {
 /**
  * 피그마 홈 KeywordsSection — '실시간 인기 키워드' 제목, 분야 탭, 5위까지의 순위.
  * UT 기획서 시안에 집계 시각이 없어 제목만 둔다.
- * 처음에는 첫 번째 탭을 보여 준다.
+ * 처음에는 첫 번째 탭을 보여 준다. 키워드가 없는 분야는 안내 문구를 보여 준다.
  */
 export function KeywordSection({ rankings, className }: KeywordSectionProps) {
   const [field, setField] = useState(rankings[0]?.field)
@@ -43,7 +43,15 @@ export function KeywordSection({ rankings, className }: KeywordSectionProps) {
           )
         })}
       </div>
-      {selected && <KeywordRanking keywords={selected.keywords.slice(0, MAX_RANK)} />}
+      {selected &&
+        (selected.keywords.length > 0 ? (
+          <KeywordRanking keywords={selected.keywords.slice(0, MAX_RANK)} />
+        ) : (
+          // 순위 5줄과 같은 높이를 잡아 탭을 바꿔도 아래 화면이 흔들리지 않게 한다
+          <p className="flex h-60 items-center justify-center text-body-1 text-fg-tertiary">
+            아직 집계된 키워드가 없어요
+          </p>
+        ))}
     </section>
   )
 }

@@ -9,6 +9,7 @@ const rankings = [
     keywords: ['AI 안경', 'GTA 6', '오픈소스 LLM', '숏폼 커머스', 'AI 에이전트', '6위'],
   },
   { field: '음식', keywords: ['두쫀쿠', '말차 디저트'] },
+  { field: '쇼핑 · 패션', keywords: [] },
 ]
 
 const rows = () =>
@@ -31,5 +32,14 @@ describe('KeywordSection', () => {
 
     expect(screen.getByRole('button', { name: '음식' })).toHaveAttribute('aria-pressed', 'true')
     expect(rows()).toEqual(['1두쫀쿠', '2말차 디저트'])
+  })
+
+  it('키워드가 없는 분야는 순위 대신 안내 문구를 보여 준다', async () => {
+    const { user } = renderWithProviders(<KeywordSection rankings={rankings} />)
+
+    await user.click(screen.getByRole('button', { name: '쇼핑 · 패션' }))
+
+    expect(screen.getByText('아직 집계된 키워드가 없어요')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: '실시간 키워드 순위' })).not.toBeInTheDocument()
   })
 })

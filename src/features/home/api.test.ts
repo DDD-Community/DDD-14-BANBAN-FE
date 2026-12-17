@@ -8,23 +8,28 @@ beforeEach(() => {
   request.mockReset()
 })
 
+const tabs = (keywords: Partial<Record<string, string[]>>) =>
+  ['개발 · AI 도구', '게임', '쇼핑 · 패션', '스포츠', '연예', '음식'].map((field) => ({
+    field,
+    keywords: keywords[field] ?? [],
+  }))
+
 it('분야별 인기 키워드를 관심 분야 이름의 탭으로 바꾼다', async () => {
   request.mockResolvedValue({
     date: '2026-12-16',
     categories: [
-      { categoryId: 18, keywords: ['MCP', 'AI 에이전트'] },
       { categoryId: 5, keywords: ['두쫀쿠'] },
+      { categoryId: 18, keywords: ['MCP', 'AI 에이전트'] },
     ],
   })
 
-  await expect(fetchKeywordRankings()).resolves.toEqual([
-    { field: '개발 · AI 도구', keywords: ['MCP', 'AI 에이전트'] },
-    { field: '음식', keywords: ['두쫀쿠'] },
-  ])
+  await expect(fetchKeywordRankings()).resolves.toEqual(
+    tabs({ '개발 · AI 도구': ['MCP', 'AI 에이전트'], 음식: ['두쫀쿠'] }),
+  )
   expect(request).toHaveBeenCalledWith('/trend-ideas/popular-keywords')
 })
 
-it('대응표에 없는 분야와 키워드가 빈 분야는 탭에서 뺀다', async () => {
+it('키워드가 없거나 응답에 빠진 분야도 빈 탭으로 두고, 대응표에 없는 분야는 뺀다', async () => {
   request.mockResolvedValue({
     date: '2026-12-16',
     categories: [
@@ -34,5 +39,5 @@ it('대응표에 없는 분야와 키워드가 빈 분야는 탭에서 뺀다', 
     ],
   })
 
-  expect(await fetchKeywordRankings()).toEqual([{ field: '개발 · AI 도구', keywords: ['MCP'] }])
+  expect(await fetchKeywordRankings()).toEqual(tabs({ '개발 · AI 도구': ['MCP'] }))
 })
