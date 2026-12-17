@@ -143,3 +143,22 @@ it('관심도는 증감률을 +N%로 보여 주고, 증감률이 없으면 검�
   expect(metric(2350, null)).toEqual({ metricLabel: '검색량', value: '2,350' })
   expect(metric(null, null)).toEqual({ metricLabel: '', value: '' })
 })
+
+it('picks 위치는 링크를 거르기 전 sources 기준으로 센다', () => {
+  const result = toCardNewsFromDetail(
+    {
+      ...detail([{ headline: '반응', picks: [2, 3] }]),
+      card: {
+        ...card,
+        sources: [
+          { type: 'Unknown', title: '링크 오류', url: 'javascript:example' },
+          { type: 'GeekNews', title: '둘째 글', url: 'https://example.com/2' },
+          { type: 'Blog', title: '셋째 글', url: 'https://example.com/3' },
+        ],
+      },
+    },
+    'dev-ai',
+  )
+
+  expect(result.reactions.posts.map((post) => post.text)).toEqual(['둘째 글', '셋째 글'])
+})

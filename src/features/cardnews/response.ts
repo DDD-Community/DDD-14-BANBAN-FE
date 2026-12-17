@@ -102,10 +102,12 @@ export function toCardNewsFromDetail(detail: CardNewsDetailResponse, category: C
   const idea = detail.ideas?.[0]
   if (!idea) return base
 
-  const sources = (detail.card.sources ?? []).filter(({ url }) => /^https?:\/\//i.test(url))
-  const picked = (idea.picks ?? [])
-    .map((position) => sources[position - 1])
-    .filter((source) => source !== undefined)
+  // picks는 서버가 보낸 sources 전체에서의 위치(1부터)라서, 링크를 거르기 전에 먼저 고른다
+  const sources = detail.card.sources ?? []
+  const picked = (idea.picks ?? []).flatMap((position) => {
+    const source = sources[position - 1]
+    return source && /^https?:\/\//i.test(source.url) ? [source] : []
+  })
   const ideaName = text(idea.idea_name) || base.ideaName
   const steps = (idea.features ?? [])
     .filter(({ name }) => text(name))
