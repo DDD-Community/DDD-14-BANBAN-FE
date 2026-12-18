@@ -19,7 +19,7 @@ const covers: Record<InterestCategory, string> = {
   FOOD: food,
 }
 
-export function coverImageFor(interest: InterestCategory | undefined) {
+function coverImageFor(interest: InterestCategory | undefined) {
   return interest ? covers[interest] : undefined
 }
 
