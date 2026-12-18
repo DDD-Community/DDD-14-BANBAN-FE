@@ -90,7 +90,7 @@ function PeopleSay({ data }: SlideProps) {
     <SlideFrame>
       <div className="flex flex-col gap-5">
         <Chip>PEOPLE SAY</Chip>
-        <h3 className="font-gmarket text-[28px] leading-normal font-bold tracking-[1px] text-white">
+        <h3 className="truncate font-gmarket text-[28px] leading-normal font-bold tracking-[1px] text-white">
           <RichText value={reactions.headline} emClassName="not-italic text-lime" />
         </h3>
         <ul className="flex flex-col gap-5">
@@ -118,7 +118,7 @@ function ActionPlan({ data }: SlideProps) {
       <div className="flex flex-col items-start gap-5">
         <div className="flex flex-col gap-5">
           <Chip>ACTION PLAN</Chip>
-          <h3 className="font-gmarket text-[28px] leading-normal font-bold tracking-[1px] text-white">
+          <h3 className="truncate font-gmarket text-[28px] leading-normal font-bold tracking-[1px] text-white">
             <RichText value={actionPlan.title} emClassName="not-italic text-lime" />
           </h3>
         </div>

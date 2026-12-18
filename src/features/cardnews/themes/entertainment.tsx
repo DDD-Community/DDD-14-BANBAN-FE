@@ -97,7 +97,7 @@ function PeopleSay({ data }: SlideProps) {
   const { reactions } = data
   return (
     <SlideFrame label="사람들 반응">
-      <p className="self-start bg-real-white font-myeongjo text-[28px] leading-normal font-bold tracking-[1px] text-fg-primary">
+      <p className="max-w-full self-start truncate font-myeongjo text-[28px] leading-normal font-bold tracking-[1px] text-fg-primary">
         <RichText value={reactions.headline} emClassName={underline} />
       </p>
       <ul className="w-full">
@@ -126,7 +126,7 @@ function ActionPlan({ data }: SlideProps) {
   const { actionPlan } = data
   return (
     <SlideFrame label="이렇게 만들어보세요">
-      <p className="font-myeongjo text-[28px] leading-normal font-bold tracking-[1px] text-fg-primary">
+      <p className="truncate font-myeongjo text-[28px] leading-normal font-bold tracking-[1px] text-fg-primary">
         <RichText value={actionPlan.title} emClassName={underline} />
       </p>
       <p className="font-suit text-[12px] leading-normal font-medium text-gray-600">

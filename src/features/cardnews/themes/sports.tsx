@@ -141,7 +141,7 @@ function PeopleSay({ data }: SlideProps) {
     <SlideFrame>
       <div className="flex flex-col gap-5">
         <Label>사람들 반응</Label>
-        <p className={cn('text-[24px] leading-7 font-semibold tracking-[1px]', brown)}>
+        <p className={cn('truncate text-[24px] leading-7 font-semibold tracking-[1px]', brown)}>
           <RichText value={reactions.headline} emClassName={redEm} />
         </p>
         <div className="relative">
@@ -189,7 +189,7 @@ function ActionPlan({ data }: SlideProps) {
     <SlideFrame>
       <div className="flex flex-col gap-5">
         <Label>이렇게 만들어보세요</Label>
-        <p className={cn('text-[24px] leading-7 font-semibold tracking-[1px]', brown)}>
+        <p className={cn('truncate text-[24px] leading-7 font-semibold tracking-[1px]', brown)}>
           <RichText value={actionPlan.title} emClassName={redEm} />
         </p>
         <p className="font-suit text-[12px] leading-normal font-medium text-gray-600">
