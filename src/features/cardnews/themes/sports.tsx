@@ -45,7 +45,7 @@ function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
             className="flex w-full flex-col gap-1 bg-cover"
             style={{ backgroundImage: `url(${titleBg})` }}
           >
-            <p className="text-body-3 text-fg-tertiary">{data.hook}</p>
+            {data.hook && <p className="text-body-3 text-fg-tertiary">{data.hook}</p>}
             <h3
               className={cn(
                 'font-berry text-[32px] leading-[38px] tracking-[1px] whitespace-pre',
@@ -103,7 +103,9 @@ function WhyNow({ data }: SlideProps) {
           </span>
         </p>
       </div>
-      <p className={cn('rounded p-3 text-head-2-b text-white', brownBg)}>= {whyNow.conclusion}</p>
+      {whyNow.conclusion && (
+        <p className={cn('rounded p-3 text-head-2-b text-white', brownBg)}>= {whyNow.conclusion}</p>
+      )}
     </SlideFrame>
   )
 }
@@ -209,11 +211,16 @@ function ActionPlan({ data }: SlideProps) {
           ))}
         </ol>
       </div>
-      <p
-        className={cn('self-start rounded-[4.912px] px-2 py-0.5 text-body-2-b text-white', brownBg)}
-      >
-        ⏱ {actionPlan.estimate}
-      </p>
+      {actionPlan.estimate && (
+        <p
+          className={cn(
+            'self-start rounded-[4.912px] px-2 py-0.5 text-body-2-b text-white',
+            brownBg,
+          )}
+        >
+          ⏱ {actionPlan.estimate}
+        </p>
+      )}
     </SlideFrame>
   )
 }

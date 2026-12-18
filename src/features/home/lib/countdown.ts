@@ -16,3 +16,18 @@ export function formatKoreanDate(date: string) {
     timeZone: 'Asia/Seoul',
   }).format(new Date(`${date}T00:00:00+09:00`))
 }
+
+/** ISO 시각을 '12/13 7:30', '12/13 19:30'처럼. 24시간제, 시 앞 0은 붙이지 않는다(디자인 요청) */
+export function formatMonthDayTime(iso: string) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'Asia/Seoul',
+  }).formatToParts(new Date(iso))
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? ''
+  return `${part('month')}/${part('day')} ${Number(part('hour'))}:${part('minute')}`
+}
