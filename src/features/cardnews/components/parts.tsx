@@ -77,7 +77,7 @@ export function DetailLink({
     // 새 탭 열기(⌘·Ctrl 클릭 등)는 브라우저 기본 동작에 맡긴다
     if (!router || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
     event.preventDefault()
-    void router.navigate({ href })
+    void router.navigate({ href, viewTransition: true })
   }
 
   return (
