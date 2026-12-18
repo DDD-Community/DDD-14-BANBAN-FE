@@ -115,7 +115,7 @@ function PeopleSay({ data }: SlideProps) {
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-5">
           <Chip>사람들 반응</Chip>
-          <h3 className="w-full text-center font-paperlogy text-[28px] leading-normal font-bold tracking-[-0.005em] text-fg-primary">
+          <h3 className="w-full truncate text-center font-paperlogy text-[28px] leading-normal font-bold tracking-[-0.005em] text-fg-primary">
             <RichText value={reactions.headline} emClassName={purpleEm} />
           </h3>
         </div>
@@ -144,7 +144,7 @@ function ActionPlan({ data }: SlideProps) {
       <div className="flex flex-col items-start gap-5">
         <div className="flex w-full flex-col gap-5">
           <Chip>이렇게 만들어보세요</Chip>
-          <h3 className="w-full text-center font-paperlogy text-[28px] leading-normal font-bold tracking-[-0.005em] text-fg-primary">
+          <h3 className="w-full truncate text-center font-paperlogy text-[28px] leading-normal font-bold tracking-[-0.005em] text-fg-primary">
             <RichText value={actionPlan.title} emClassName={purpleEm} />
           </h3>
           <p className="text-center text-body-2 text-fg-secondary">🎯 {actionPlan.target}</p>
