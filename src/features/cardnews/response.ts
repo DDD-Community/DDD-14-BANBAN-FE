@@ -31,7 +31,7 @@ export function ideaIdOf({ categoryId, date, rank }: SaveBookmarkRequest) {
 
 /**
  * 지금 뜨는 이유의 지표. 검수(12/16)에서 관심도를 +N%로 보여 달라고 해서 증감률을 먼저 쓴다.
- * 증감률이 없을 때만 검색량을 보여 준다.
+ * 증감률이 없을 때만 검색량 값을 보여 준다. 이름은 디자인 요청(12/18)대로 '검색 관심도'로 통일한다.
  */
 function interestMetric(
   searchVolume: number | null | undefined,
@@ -42,7 +42,7 @@ function interestMetric(
     return { metricLabel: '관심도', value: `${sign}${increasePercentage.toLocaleString('ko-KR')}%` }
   }
   if (searchVolume != null)
-    return { metricLabel: '검색량', value: searchVolume.toLocaleString('ko-KR') }
+    return { metricLabel: '검색 관심도', value: searchVolume.toLocaleString('ko-KR') }
   return { metricLabel: '', value: '' }
 }
 
@@ -75,7 +75,7 @@ export function toCardNews(
     ideaName: idea,
     whyNow: {
       ...interestMetric(searchVolume, increasePercentage),
-      caption: searchVolume != null ? `검색량 ${searchVolume.toLocaleString('ko-KR')}` : '',
+      caption: searchVolume != null ? `검색 관심도 ${searchVolume.toLocaleString('ko-KR')}` : '',
       source: [...new Set(posts.map((post) => post.source).filter(Boolean))].join(' · '),
       description: aiAnalysis.background ?? '',
       conclusion: aiAnalysis.painPoints ?? '',

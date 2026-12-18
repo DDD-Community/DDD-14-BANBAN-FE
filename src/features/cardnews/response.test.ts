@@ -131,7 +131,7 @@ it('카드뉴스 문구가 아직 없으면 예전 분석 값으로 그린다', 
   })
 })
 
-it('관심도는 증감률을 +N%로 보여 주고, 증감률이 없으면 검색량을 보여 준다', () => {
+it('관심도는 증감률을 +N%로 보여 주고, 증감률이 없으면 검색량을 검색 관심도로 보여 준다', () => {
   const meta = { categoryId: 18, date: '2026-12-01', categoryName: 'Technology' }
   const metric = (searchVolume: number | null, increasePercentage: number | null) => {
     const { whyNow } = toCardNews({ ...card, searchVolume, increasePercentage }, meta, 'dev-ai')
@@ -140,7 +140,7 @@ it('관심도는 증감률을 +N%로 보여 주고, 증감률이 없으면 검�
 
   expect(metric(2350, 2000)).toEqual({ metricLabel: '관심도', value: '+2,000%' })
   expect(metric(null, -12)).toEqual({ metricLabel: '관심도', value: '-12%' })
-  expect(metric(2350, null)).toEqual({ metricLabel: '검색량', value: '2,350' })
+  expect(metric(2350, null)).toEqual({ metricLabel: '검색 관심도', value: '2,350' })
   expect(metric(null, null)).toEqual({ metricLabel: '', value: '' })
 })
 
