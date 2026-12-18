@@ -1,4 +1,11 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type TouchEvent,
+} from 'react'
 import { CardNewsThumbnail, type IdeaCard } from '@/features/cardnews'
 import { cn } from '@/shared/lib/cn'
 import { Indicator } from '@/shared/ui/indicator/Indicator'
@@ -14,7 +21,21 @@ interface IdeaDeckProps {
   /** 카드를 눌렀을 때 갈 상세 주소 */
   getHref: (idea: IdeaCard) => string
   onToggleSave: (idea: IdeaCard) => void
+  /** 처음 보여 줄 카드 번호(0부터). 상세에서 돌아왔을 때 보던 카드로 돌아가려고 받는다 */
+  initialIndex?: number
+  /** 지금 카드가 바뀌면 알린다 */
+  onIndexChange?: (index: number) => void
   className?: string
+}
+
+interface Gesture {
+  x: number
+  y: number
+  t: number
+  /** 누르기 시작했을 때의 카드 번호 */
+  from: number
+  lastX: number
+  axis?: 'x' | 'y'
 }
 
 /**
@@ -22,27 +43,25 @@ interface IdeaDeckProps {
  * 지금 카드는 261×326, 나머지는 230×288로 보인다(디자인 QA 12/17).
  * 첫 카드는 왼쪽, 마지막 카드는 오른쪽, 사이 카드는 가운데에 멈춘다.
  *
- * 브라우저 스크롤 스냅 대신 손가락 이동을 직접 받아 카드 줄을 옮긴다.
- * iOS 실기기에서 스크롤 스냅이 3번째 카드에 멈췄다가 2번째로 되돌아가는 문제가
- * 두 번 고쳐도 남아서(12/18 빌드 13·14), 멈출 카드를 코드에서 정하도록 바꿨다.
+ * 브라우저 스크롤 스냅 대신 손가락 이동을 직접 받아 카드 줄을 옮긴다(12/18 빌드 13·14 실기기 문제).
+ * 터치는 iOS에서 가장 확실한 터치 이벤트(touchstart/move/end)로 받고, 포인터 이벤트는 마우스에만 쓴다.
+ * 빌드 15·16에서 포인터 이벤트로 받은 터치가 실기기에서 끊겨서 바꿨다.
  */
-export function IdeaDeck({ ideas, getHref, onToggleSave, className }: IdeaDeckProps) {
+export function IdeaDeck({
+  ideas,
+  getHref,
+  onToggleSave,
+  initialIndex = 0,
+  onIndexChange,
+  className,
+}: IdeaDeckProps) {
   const count = ideas.length
-  const [current, setCurrent] = useState(0)
+  const [current, setCurrent] = useState(initialIndex)
   const [dragX, setDragX] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [width, setWidth] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
-  const gesture = useRef<{
-    id: number
-    x: number
-    y: number
-    t: number
-    from: number
-    /** 마지막으로 받은 가로 위치. 취소·캡처 해제 이벤트는 좌표가 비어 있을 수 있어서 이걸 쓴다 */
-    lastX: number
-    axis?: 'x' | 'y'
-  }>(undefined)
+  const gesture = useRef<Gesture>(undefined)
   // 넘기기로 끝난 손동작은 카드 탭(상세 이동)으로 처리하지 않는다
   const suppressClick = useRef(false)
 
@@ -57,53 +76,80 @@ export function IdeaDeck({ ideas, getHref, onToggleSave, className }: IdeaDeckPr
     return () => observer.disconnect()
   }, [])
 
-  const index = Math.min(current, count - 1)
+  const index = Math.min(Math.max(current, 0), Math.max(count - 1, 0))
   const offset = width ? deckOffset(index, count, width) : 0
   const atEdge = (index === 0 && dragX > 0) || (index === count - 1 && dragX < 0)
   const translate = -offset + (atEdge ? dragX * EDGE_RESIST : dragX)
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (count < 2 || (event.pointerType === 'mouse' && event.button !== 0)) return
-    gesture.current = {
-      id: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      t: event.timeStamp,
-      from: index,
-      lastX: event.clientX,
-    }
+  const show = (next: number) => {
+    setCurrent(next)
+    if (next !== index) onIndexChange?.(next)
+  }
+
+  const begin = (x: number, y: number, t: number) => {
+    if (count < 2) return
+    gesture.current = { x, y, t, from: index, lastX: x }
     suppressClick.current = false
   }
 
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+  const move = (x: number, y: number) => {
     const start = gesture.current
-    if (!start || start.id !== event.pointerId) return
-    const dx = event.clientX - start.x
-    const dy = event.clientY - start.y
+    if (!start) return
+    const dx = x - start.x
+    const dy = y - start.y
     if (!start.axis) {
       if (Math.abs(dx) < DRAG_START && Math.abs(dy) < DRAG_START) return
       start.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
-      if (start.axis === 'y') return
-      event.currentTarget.setPointerCapture?.(event.pointerId)
-      setDragging(true)
+      if (start.axis === 'x') setDragging(true)
     }
-    if (start.axis === 'x') {
-      start.lastX = event.clientX
-      setDragX(dx)
-    }
+    if (start.axis !== 'x') return
+    start.lastX = x
+    setDragX(dx)
   }
 
-  const finish = (event: PointerEvent<HTMLDivElement>) => {
+  const end = (x: number | undefined, t: number) => {
     const start = gesture.current
     gesture.current = undefined
-    if (!start || start.id !== event.pointerId || start.axis !== 'x') return
-    const dx = (event.type === 'pointerup' ? event.clientX : start.lastX) - start.x
-    const velocity = dx / Math.max(event.timeStamp - start.t, 1)
+    if (!start || start.axis !== 'x') return
+    const dx = (x ?? start.lastX) - start.x
+    const velocity = dx / Math.max(t - start.t, 1)
     suppressClick.current = true
-    // 누르는 동안 포커스 등으로 번호가 바뀌어도 누르기 시작한 카드 기준으로 한 장만 넘긴다
-    setCurrent(nextDeckIndex(start.from, dx, velocity, count))
+    // 누르는 동안 번호가 바뀌어도 누르기 시작한 카드 기준으로 한 장만 넘긴다
+    show(nextDeckIndex(start.from, dx, velocity, count))
     setDragX(0)
     setDragging(false)
+  }
+
+  // 터치(아이폰)
+  const onTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0]
+    if (event.touches.length !== 1 || !touch) return
+    begin(touch.clientX, touch.clientY, event.timeStamp)
+  }
+  const onTouchMove = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0]
+    if (touch) move(touch.clientX, touch.clientY)
+  }
+  const onTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    end(event.changedTouches[0]?.clientX, event.timeStamp)
+  }
+  const onTouchCancel = (event: TouchEvent<HTMLDivElement>) => {
+    end(undefined, event.timeStamp)
+  }
+
+  // 마우스(웹). 터치·펜에서 오는 포인터 이벤트는 위 터치 이벤트가 맡는다
+  const isMouse = (event: PointerEvent<HTMLDivElement>) => event.pointerType === 'mouse'
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (isMouse(event) && event.button === 0) begin(event.clientX, event.clientY, event.timeStamp)
+  }
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (isMouse(event)) move(event.clientX, event.clientY)
+  }
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    if (isMouse(event)) end(event.clientX, event.timeStamp)
+  }
+  const onPointerLeave = (event: PointerEvent<HTMLDivElement>) => {
+    if (isMouse(event) && gesture.current) end(event.clientX, event.timeStamp)
   }
 
   const onClickCapture = (event: MouseEvent<HTMLDivElement>) => {
@@ -117,16 +163,19 @@ export function IdeaDeck({ ideas, getHref, onToggleSave, className }: IdeaDeckPr
     <div className={cn('flex flex-col', className)}>
       <div
         ref={viewport}
-        className="-mx-5 touch-pan-y overflow-hidden select-none"
+        className={cn(
+          '-mx-5 touch-pan-y overflow-hidden select-none',
+          // 길게 누르기 메뉴·사진 끌기가 손동작을 가로채지 않게 한다
+          '[-webkit-touch-callout:none] [&_a]:[-webkit-user-drag:none] [&_img]:[-webkit-user-drag:none]',
+        )}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchCancel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={finish}
-        onPointerCancel={finish}
-        // 터치는 처음 닿은 요소(카드 안쪽)가 포인터를 잡고 있다가, 위에서 덱으로 옮길 때 안쪽 요소에
-        // lostpointercapture가 생겨 여기까지 올라온다. 덱 자신이 잡은 걸 놓쳤을 때만 끝낸다(12/18 빌드 15 실기기)
-        onLostPointerCapture={(event) => {
-          if (event.target === event.currentTarget) finish(event)
-        }}
+        onPointerUp={onPointerUp}
+        onPointerLeave={onPointerLeave}
         onClickCapture={onClickCapture}
         // 링크·사진을 끌면 브라우저 기본 끌어 놓기가 시작되면서 손동작이 취소된다
         onDragStart={(event) => event.preventDefault()}
@@ -145,7 +194,7 @@ export function IdeaDeck({ ideas, getHref, onToggleSave, className }: IdeaDeckPr
               className="shrink-0"
               // 키보드(Tab)로 옆 카드 링크에 들어가면 그 카드를 보여 준다. 터치·클릭 포커스는 무시한다
               onFocus={(event) => {
-                if (event.target.matches(':focus-visible')) setCurrent(cardIndex)
+                if (event.target.matches(':focus-visible')) show(cardIndex)
               }}
             >
               <div
