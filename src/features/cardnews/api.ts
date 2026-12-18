@@ -15,7 +15,7 @@ import {
   interestForId,
   type InterestCategory,
 } from '@/shared/lib/category'
-import { coverImageFor } from './covers'
+import { coverFor } from './covers'
 import { nextIdeaAt } from './next-idea'
 import type { CardNews } from './model'
 import { ideaIdOf, parseIdeaId, toCardNews, toCardNewsFromDetail } from './response'
@@ -47,7 +47,6 @@ export async function fetchTodayIdeas(
   const opensAt = notificationTime ? nextIdeaAt(notificationTime) : null
   const categoryId = categoryIdForInterest(interestCategory)
   const theme = categoryForInterest(interestCategory)
-  const coverImage = coverImageFor(interestCategory)
   const list = await apiRequest<CardNewsListResponse>(
     `/trend-ideas/card-news?categoryId=${categoryId}`,
     { signal },
@@ -70,7 +69,10 @@ export async function fetchTodayIdeas(
     interest: interestCategory,
     nextIdeaAt: opensAt,
     ideas: details.map((detail) => {
-      const idea = { ...toCardNewsFromDetail(detail, theme), coverImage }
+      const idea = {
+        ...toCardNewsFromDetail(detail, theme),
+        ...coverFor(interestCategory, detail.imageUrl),
+      }
       return { ...idea, saved: bookmarkIds.has(idea.id), bookmarkId: bookmarkIds.get(idea.id) }
     }),
   }
@@ -119,7 +121,7 @@ export async function fetchSavedIdeas(signal?: AbortSignal): Promise<IdeaCard[]>
         ...(detail?.card
           ? toCardNewsFromDetail(detail, category)
           : toCardNews(item.card, item, category)),
-        coverImage: coverImageFor(interestForId(item.categoryId)),
+        ...coverFor(interestForId(item.categoryId), detail?.imageUrl),
         saved: true,
         bookmarkId: item.id,
       }
@@ -146,7 +148,7 @@ export async function fetchIdea(
   })
   return {
     ...toCardNewsFromDetail(detail, categoryForId(detail.categoryId)),
-    coverImage: coverImageFor(interestForId(detail.categoryId)),
+    ...coverFor(interestForId(detail.categoryId), detail.imageUrl),
     saved: false,
   }
 }

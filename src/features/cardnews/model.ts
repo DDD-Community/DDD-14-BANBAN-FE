@@ -32,6 +32,8 @@ export interface CardNews {
   ideaName: string
   /** 표지 이미지(개발·연예·스포츠 테마). 없으면 이미지 없이 그린다 */
   coverImage?: string
+  /** coverImage(서버 사진)를 못 불러올 때 대신 보여 줄 분야별 내장 사진 */
+  coverFallback?: string
   whyNow: {
     metricLabel: string
     value: string

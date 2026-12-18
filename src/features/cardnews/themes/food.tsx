@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { CoverBookmark, DetailLink, KeywordChip, PostLink, PostMeta } from '../components/parts'
+import {
+  CoverBookmark,
+  CoverImage,
+  DetailLink,
+  KeywordChip,
+  PostLink,
+  PostMeta,
+} from '../components/parts'
 import { RichText } from '../components/RichText'
 import type { CardNewsTheme, CoverProps, SlideProps } from './types'
 
@@ -18,7 +25,11 @@ function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
     <div className="absolute inset-0 bg-linear-to-b from-[#7eeed1] to-[#f7f7f7]">
       {data.coverImage && (
         <>
-          <img src={data.coverImage} alt="" className="absolute inset-0 size-full object-cover" />
+          <CoverImage
+            src={data.coverImage}
+            fallback={data.coverFallback}
+            className="absolute inset-0 size-full object-cover"
+          />
           {/* 피그마 확정 썸네일: 사진 아래쪽이 민트로 옅어지게 */}
           <div className="absolute inset-0 bg-linear-to-b from-transparent from-30% via-[#abffe9]/70 via-60% to-[#e9fff8]" />
         </>

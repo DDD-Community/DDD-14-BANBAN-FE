@@ -25,6 +25,7 @@ export function fromIdeaCard(idea: IdeaCard): IdeaDetail {
   return {
     category: idea.category,
     coverImage: idea.coverImage,
+    coverFallback: idea.coverFallback,
     categoryName: idea.categoryName,
     keyword: idea.keyword,
     hook: idea.hook,
