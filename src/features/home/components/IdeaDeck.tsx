@@ -122,7 +122,11 @@ export function IdeaDeck({ ideas, getHref, onToggleSave, className }: IdeaDeckPr
         onPointerMove={onPointerMove}
         onPointerUp={finish}
         onPointerCancel={finish}
-        onLostPointerCapture={finish}
+        // 터치는 처음 닿은 요소(카드 안쪽)가 포인터를 잡고 있다가, 위에서 덱으로 옮길 때 안쪽 요소에
+        // lostpointercapture가 생겨 여기까지 올라온다. 덱 자신이 잡은 걸 놓쳤을 때만 끝낸다(12/18 빌드 15 실기기)
+        onLostPointerCapture={(event) => {
+          if (event.target === event.currentTarget) finish(event)
+        }}
         onClickCapture={onClickCapture}
         // 링크·사진을 끌면 브라우저 기본 끌어 놓기가 시작되면서 손동작이 취소된다
         onDragStart={(event) => event.preventDefault()}
