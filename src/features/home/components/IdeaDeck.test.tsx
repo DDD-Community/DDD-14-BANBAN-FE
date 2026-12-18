@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { devAiCardNews, foodCardNews, sportsCardNews, type IdeaCard } from '@/features/cardnews'
 import { renderWithProviders } from '@/shared/test/render'
@@ -38,27 +38,33 @@ describe('IdeaDeck', () => {
     expect(onToggleSave).toHaveBeenCalledWith(ideas[0])
   })
 
-  it('넘기기가 멈춘 뒤에 인디케이터가 따라간다', () => {
-    vi.useFakeTimers()
+  it('옆으로 밀면 다음 카드로 넘어가고 마지막 카드에서 멈춘다', () => {
     setup()
     expect(screen.getByRole('img', { name: '3장 중 1번째' })).toBeInTheDocument()
+    const viewport = screen.getByRole('list', { name: '오늘의 아이디어' }).parentElement!
+    const swipe = (dx: number) => {
+      fireEvent.pointerDown(viewport, { pointerId: 1, clientX: 300, clientY: 100 })
+      fireEvent.pointerMove(viewport, { pointerId: 1, clientX: 300 + dx / 2, clientY: 102 })
+      fireEvent.pointerUp(viewport, { pointerId: 1, clientX: 300 + dx, clientY: 102 })
+    }
 
-    const list = screen.getByRole('list', { name: '오늘의 아이디어' })
-    // 393px 화면에서 2번째 카드가 가운데에 멈추는 위치(20 + 273 + 130.5 - 196.5)
-    fireEvent.scroll(list, { target: { scrollLeft: 227 } })
-    // 넘기는 도중에는 그대로 둔다(iOS에서 스냅이 되돌아가지 않게)
-    expect(screen.getByRole('img', { name: '3장 중 1번째' })).toBeInTheDocument()
-    act(() => {
-      vi.advanceTimersByTime(150)
-    })
+    swipe(-120)
     expect(screen.getByRole('img', { name: '3장 중 2번째' })).toBeInTheDocument()
-
-    // 마지막 카드는 끝에 붙어서 멈추므로 한 칸이 다 안 넘어가도 마지막으로 본다
-    fireEvent.scroll(list, { target: { scrollLeft: 454 } })
-    act(() => {
-      vi.advanceTimersByTime(150)
-    })
+    swipe(-120)
     expect(screen.getByRole('img', { name: '3장 중 3번째' })).toBeInTheDocument()
-    vi.useRealTimers()
+    // 마지막 카드에서 더 밀어도 3번째에 머문다(12/18 실기기에서 2번째로 되돌아가던 문제)
+    swipe(-120)
+    expect(screen.getByRole('img', { name: '3장 중 3번째' })).toBeInTheDocument()
+    swipe(120)
+    expect(screen.getByRole('img', { name: '3장 중 2번째' })).toBeInTheDocument()
+  })
+
+  it('세로로 움직인 손동작은 카드를 넘기지 않는다', () => {
+    setup()
+    const viewport = screen.getByRole('list', { name: '오늘의 아이디어' }).parentElement!
+    fireEvent.pointerDown(viewport, { pointerId: 1, clientX: 300, clientY: 100 })
+    fireEvent.pointerMove(viewport, { pointerId: 1, clientX: 290, clientY: 180 })
+    fireEvent.pointerUp(viewport, { pointerId: 1, clientX: 250, clientY: 260 })
+    expect(screen.getByRole('img', { name: '3장 중 1번째' })).toBeInTheDocument()
   })
 })
