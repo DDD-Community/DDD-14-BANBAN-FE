@@ -153,6 +153,7 @@ export function SettingsScreen({
   onExit,
   persist,
 }: SettingsProps & { preferences: Preferences; persist: Persist }) {
+  const [restartOpen, setRestartOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [info, setInfo] = useState<InfoPage | null>(null)
   const [notice, setNotice] = useState('')
@@ -220,7 +221,9 @@ export function SettingsScreen({
         {(['의견 보내기', '이용약관', '개인정보처리방침'] as const).map((label) => (
           <Row key={label} label={label} onClick={() => setInfo(label)} />
         ))}
-        {onRestartOnboarding && <Row label="온보딩 다시 시작" onClick={onRestartOnboarding} />}
+        {onRestartOnboarding && (
+          <Row label="온보딩 다시 시작" onClick={() => setRestartOpen(true)} />
+        )}
         <button
           className="block min-h-11 text-body-1 text-fg-secondary"
           disabled={end.isPending}
@@ -256,6 +259,16 @@ export function SettingsScreen({
         </div>
       )}
       <InfoDialog page={info} onClose={() => setInfo(null)} />
+      {onRestartOnboarding && (
+        <ConfirmModal
+          open={restartOpen}
+          onOpenChange={setRestartOpen}
+          title="온보딩을 다시 시작할까요?"
+          description="온보딩을 완료하면 보관함에 저장한 아이디어를 모두 삭제해요. 삭제한 아이디어는 복구할 수 없어요."
+          confirmLabel="다시 시작"
+          onConfirm={onRestartOnboarding}
+        />
+      )}
       <ConfirmModal
         open={logoutOpen}
         onOpenChange={setLogoutOpen}
