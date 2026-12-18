@@ -59,9 +59,10 @@ export default defineConfig(({ command, mode }) => {
               prerender: { enabled: true, crawlLinks: true },
               pages: [
                 { path: '/' },
-                // 로그인 뒤 화면은 프리렌더하지 않는다. 호스팅에서 _shell.html 로 대체된다
-                { path: '/home', prerender: { enabled: false } },
-                { path: '/archive', prerender: { enabled: false } },
+                ...['/home', '/archive', '/login', '/onboarding', '/settings'].map((path) => ({
+                  path,
+                  prerender: { enabled: false },
+                })),
               ],
             },
       ),

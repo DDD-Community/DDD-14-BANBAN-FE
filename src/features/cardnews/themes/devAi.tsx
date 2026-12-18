@@ -12,24 +12,22 @@ function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
   return (
     <div className="absolute inset-0 bg-real-black">
       {data.coverImage && (
-        <div className="absolute top-[54px] left-[30px] h-[99px] w-[191px] overflow-hidden">
-          <img
-            src={data.coverImage}
-            alt=""
-            className="absolute top-0 left-0 h-full w-[103.85%] max-w-none object-cover"
-          />
-        </div>
+        <>
+          <img src={data.coverImage} alt="" className="absolute inset-0 size-full object-cover" />
+          {/* 피그마 확정 썸네일: 사진 아래쪽이 검정으로 이어지게 */}
+          <div className="absolute inset-0 bg-linear-to-b from-transparent from-25% via-real-black/75 via-55% to-real-black" />
+        </>
       )}
       <div className="absolute bottom-0 left-0 flex w-full flex-col gap-5 p-[30px]">
         <div className="flex flex-col items-start gap-2">
           <KeywordChip>{data.keyword}</KeywordChip>
-          <div className="flex flex-col gap-1">
-            {data.hook && <p className="text-body-3 text-gray-300">{data.hook}</p>}
-            <h3 className="text-big whitespace-pre-wrap wrap-break-word text-white">
+          <div className="flex w-full flex-col gap-1">
+            {data.hook && <p className="truncate text-body-3 text-gray-300">{data.hook}</p>}
+            <h3 className="line-clamp-3 text-big whitespace-pre-line text-white">
               <RichText value={data.title} emClassName="not-italic text-lime" />
             </h3>
           </div>
-          <p className="px-1 text-body-2 text-white">💡 {data.ideaName}</p>
+          <p className="max-w-full truncate px-1 text-body-2 text-white">💡 {data.ideaName}</p>
         </div>
         {mode === 'thumbnail' && href && (
           <DetailLink href={href} title={data.ideaName} className="text-white" />

@@ -1,4 +1,4 @@
-import { useEffect, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '../button/Button'
@@ -72,6 +72,16 @@ export function ModalActions({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('flex w-full items-center gap-2', className)} {...props} />
 }
 
+/**
+ * 닫히는 동안(fade-out) 내용이 먼저 바뀌거나 비지 않게, 열려 있을 때 보여 준 값을 붙잡아 둔다.
+ * 예: 닫으면서 제목을 null로 지우면 상자보다 제목이 먼저 사라져 보인다.
+ */
+function useContentWhileClosing<T>(open: boolean, value: T): T {
+  const [shown, setShown] = useState(value)
+  if (open && shown !== value) setShown(value)
+  return open ? value : shown
+}
+
 interface ConfirmModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -102,9 +112,12 @@ export function ConfirmModal({
   confirmLabel = '확인',
   onConfirm,
 }: ConfirmModalProps) {
+  const shownTitle = useContentWhileClosing(open, title)
+  const shownDescription = useContentWhileClosing(open, description)
+
   return (
     <Modal open={open} onOpenChange={onOpenChange}>
-      <ModalContent title={title} description={description}>
+      <ModalContent title={shownTitle} description={shownDescription}>
         <ModalActions>
           <ModalClose asChild>
             <Button variant="tertiary" size="medium" className="flex-1">
@@ -136,6 +149,8 @@ interface NoticeModalProps {
  * 바깥을 눌러도 닫히지 않게 해서 3초를 다 보여 준다(Esc로는 닫힌다).
  */
 export function NoticeModal({ open, onOpenChange, title, duration = 3000 }: NoticeModalProps) {
+  const shownTitle = useContentWhileClosing(open, title)
+
   useEffect(() => {
     if (!open) return
     const timer = setTimeout(() => onOpenChange(false), duration)
@@ -145,7 +160,7 @@ export function NoticeModal({ open, onOpenChange, title, duration = 3000 }: Noti
   return (
     <Modal open={open} onOpenChange={onOpenChange}>
       <ModalContent
-        title={title}
+        title={shownTitle}
         onInteractOutside={(event) => event.preventDefault()}
         // 열릴 때 확인 창의 버튼으로 돌아가려는 포커스 때문에 닫히지 않게 한다
         onOpenAutoFocus={(event) => event.preventDefault()}

@@ -1,5 +1,19 @@
 # 반반 (BANBAN) FE
 
+## 전체 화면 로컬 테스트
+
+기본 앱은 로그인 세션으로 보관함을 조회하고, 서버 아이디어를 저장하거나 선택한 카드를 삭제합니다. 서버 식별자가 없는 예시 카드는 실제 보관함에 저장할 수 없습니다. `dev:test`·테스트 앱 빌드·mock 모드는 기존 예시 보관함을 사용합니다. 예시 카드 저장 흐름의 E2E는 `pnpm build --mode mock` 결과를 사용하며, 기본 웹·앱 빌드 검증은 별도로 실행합니다.
+
+통합 브랜치 `local-testflight`에서 실행합니다.
+
+- 웹: `pnpm dev:test` → 표시된 주소에서 로그인 → 온보딩 → 홈 → 카드뉴스 → 보관함·설정을 확인합니다.
+- iOS 시뮬레이터/기기: `pnpm cap:sync:test` 후 `pnpm exec cap open ios`, Xcode에서 기기를 골라 실행합니다.
+- TestFlight: `pnpm ios:testflight:test <새 빌드 번호>` (Apple 계정·서명 필요). 이 명령은 실제 업로드합니다.
+
+테스트 모드는 실제 카카오·Apple 인증 없이 기기 내 테스트 계정을 사용합니다. 로그아웃 후 같은 제공자로 로그인하면 온보딩을 건너뛰고, 회원 탈퇴하면 해당 제공자의 설정이 초기화됩니다. 알림은 표시 권한 요청까지만 구현되어 있습니다. 홈·보관함은 예시 데이터이며 저장 목록은 앱을 다시 시작하면 초기화됩니다.
+
+기본 앱 빌드는 테스트 계정을 활성화하지 않습니다. `.env.local`에서 `VITE_ACCOUNT_DEMO`를 활성화하면 기본 빌드에도 적용되므로 테스트 전용 명령을 사용하세요. iOS 빌드에는 Xcode 26 이상이 필요합니다.
+
 예비 1인 창업자가 아이디어를 적은 비용으로 먼저 검증하고, 자금으로 버틸 수 있는 기간을 계산하고, 부족한 자금을 지원사업과 연결해 주는 서비스의 프론트엔드입니다.
 
 웹과 iOS·Android 앱을 하나의 코드로 만듭니다.
@@ -60,6 +74,12 @@ pnpm dev
 | `pnpm cap:android`                | 동기화 후 Android Studio 열기                          |
 | `pnpm ios:testflight <빌드 번호>` | iOS 앱을 아카이브해서 TestFlight에 업로드              |
 
+## 계정 화면 미리보기
+
+`pnpm dev:mock`을 실행한 뒤 `/login`에서 카카오 또는 Apple 모의 계정을 선택합니다. 관심 분야·관심 유형·시간과 알림 여부를 설정하면 홈으로 이동합니다. 홈의 **설정**에서 값을 바꾸거나 로그아웃·탈퇴를 확인할 수 있습니다. 개발용 세션은 탭 단위로, 선택한 값은 이 브라우저에서 모의 계정별로 보관합니다.
+
+`pnpm storybook`의 **features → account → 화면**에서 개별 상태를 확인할 수 있습니다. `pnpm test:e2e`는 웹 빌드와 mock 개발 서버를 각각 띄워 홈 프리렌더와 계정 흐름을 검증합니다.
+
 ## Mock API 개발
 
 `pnpm dev:mock`을 실행하고 터미널에 표시된 로컬 주소에서 홈을 엽니다. 브라우저 개발자 도구 콘솔에서 아래 코드를 실행하면 검증용 엔드포인트의 두 응답을 확인할 수 있습니다.
@@ -78,9 +98,9 @@ for (const path of ['/__mock/health', '/__mock/health?scenario=error']) {
 ## 홈·상세·보관함 API
 
 - 로컬에서 실제 API를 쓸 때는 `pnpm dev`를 실행합니다. Vite가 `/api/v1` 요청을 `VITE_API_BASE_URL`로 전달합니다. 기본 주소는 뜰각 Railway의 HTTPS 백엔드입니다.
-- `VITE_INTEREST_CATEGORY_IDS`에 백엔드가 확인한 관심 분야와 categoryId의 대응표를 JSON 객체로 설정합니다. 값은 공개 ID입니다. 대응표 없이도 `pnpm dev:mock`에서 `/home`과 `/archive`를 확인할 수 있습니다.
-- 로그인 연결 전 로컬 점검은 `.env.local`에 `API_DEV_ACCESS_TOKEN`을 두고 localhost에서 진행합니다. Vite 프록시가 요청에 Bearer 헤더를 추가합니다. 이 토큰이 만료되면 개발 서버를 종료하고 값을 갱신한 뒤 다시 시작합니다.
-- 로그인에서 받은 토큰 쌍은 `src/shared/api/tokens.ts`의 `setTokens`에 넘기고, 로그아웃 시 `clearTokens`를 호출합니다. 저장소는 기기에서 실행 중인 앱의 메모리를 사용합니다. 세션 전환 시 로그인 측에서 사용자별 Query 캐시도 비웁니다.
+- 홈은 서버가 수집하는 [Trending Now 분야 ID](https://serpapi.com/google-trends-trending-now-categories)를 사용합니다. 쇼핑·패션은 Beauty & Fashion(2)을 사용하며, 운영 매핑은 `VITE_INTEREST_CATEGORY_IDS` JSON 객체로 재정의할 수 있습니다.
+- iOS에서는 로그인·설정·홈·북마크가 같은 Keychain 세션을 복원합니다. 설정은 변경한 필드만 PATCH합니다. `pnpm dev:mock`에서는 MSW로 신규 가입, 기존 회원 로그인, 토큰 만료 후 재시도를 검증합니다.
+- 웹에서 네이티브 로그인 없이 실제 API를 점검할 때는 `.env.local`에 `API_DEV_ACCESS_TOKEN`을 두고 localhost에서 진행합니다. Vite 프록시가 요청에 Bearer 헤더를 추가합니다. 이 토큰이 만료되면 개발 서버를 종료하고 값을 갱신한 뒤 다시 시작합니다.
 - 배포 웹과 Capacitor에서 실제 API를 사용하려면 백엔드가 해당 Origin의 CORS 사전 요청과 Bearer 헤더를 허용해야 합니다.
 
 ## 폴더 구조와 개발 규칙
@@ -112,31 +132,36 @@ src/
 
 ## iOS TestFlight 배포
 
-로컬 맥 또는 GitHub Actions에서 실행할 수 있습니다.
+로컬 맥 또는 GitHub Actions에서 올릴 수 있습니다.
 
 ### GitHub Actions에서 배포 (팀원 공용)
 
-개인(Individual) Apple Developer 계정이어도 App Store Connect API Key를 등록해 두면 팀원 누구나 GitHub에서 TestFlight에 올릴 수 있습니다.
+Apple 계정에 로그인하지 않아도 팀원 누구나 GitHub에서 TestFlight에 올릴 수 있습니다.
 
-1. GitHub 저장소 **Actions** 탭 → **iOS TestFlight** → **Run workflow**
-2. 배포할 브랜치(UT는 `local-testflight`)와 `build_number`(App Store Connect > TestFlight 마지막 빌드 번호 + 1)를 입력하고 실행합니다. 테스트 계정 모드 빌드가 필요하면 `demo_account`를 켭니다.
+1. 저장소 **Actions** 탭 → **iOS TestFlight** → **Run workflow**
+2. 배포할 브랜치(UT는 `local-testflight`)와 `build_number`(TestFlight 마지막 빌드 번호 + 1)를 입력합니다. 테스트 계정 모드 빌드가 필요하면 `demo_account`를 켭니다.
 3. 업로드 처리가 끝나면 App Store Connect > TestFlight에서 테스터 그룹에 빌드를 추가합니다.
 
-필요한 GitHub Repository Secrets ([워크플로 설정](./.github/workflows/ios-testflight.yml)):
+Repository Secrets ([워크플로](./.github/workflows/ios-testflight.yml)):
 
-- `APP_STORE_CONNECT_API_KEY_ID`: App Store Connect API 팀 키의 Key ID
-- `APP_STORE_CONNECT_API_ISSUER_ID`: App Store Connect API 페이지 상단의 Issuer ID
-- `APP_STORE_CONNECT_API_PRIVATE_KEY`: 다운로드한 `.p8` 파일의 전체 텍스트 내용
-- `KAKAO_NATIVE_APP_KEY`: 카카오 네이티브 앱 키 (카카오 로그인이 있는 브랜치에서 `Config.local.xcconfig`로 넣습니다)
+- `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID`: App Store Connect > 사용자 및 액세스 > 통합 > App Store Connect API의 팀 키 정보
+- `APP_STORE_CONNECT_API_PRIVATE_KEY`: 내려받은 `.p8` 파일의 전체 내용
+- `KAKAO_NATIVE_APP_KEY`: 카카오 네이티브 앱 키. 빌드할 때 `Config.local.xcconfig`를 만들어 넣습니다.
 
-선택 GitHub Repository Variables (앱 빌드에 반영할 공개 설정):
+Repository Variables:
 
-- `VITE_API_BASE_URL`: 기본 백엔드 주소(`src/shared/api/config.json`) 대신 다른 주소를 쓸 때 설정
-- `VITE_INTEREST_CATEGORY_IDS`: 관심 분야와 `categoryId` 대응표 JSON 객체
+- `VITE_API_BASE_URL`: 앱이 호출할 백엔드 기본 주소
+- `VITE_INTEREST_CATEGORY_IDS`: 관심 분야와 `categoryId` 대응표를 바꿀 때 쓰는 JSON 객체(없으면 코드 기본값)
 
 ### 로컬 맥에서 배포
 
 Xcode > Settings > Accounts에 팀 Apple 계정이 로그인되어 있어야 합니다.
+
+Xcode 26 이상과 iOS 26 이상 SDK가 필요하며, 배포 스크립트가 빌드 전에 검사합니다. Xcode 26은 macOS 15.6 이상에서 실행됩니다. Xcode 16의 Swift 컴파일러에서는 Capacitor 바이너리의 일부 API가 노출되지 않아 알림 플러그인에서 `getArray`·`coerceDictionaryToJSObject` 컴파일 오류가 발생할 수 있습니다. 패키지 코드를 수정하는 대신 macOS·Xcode를 업데이트하고 Xcode > Settings > Locations에서 새 Command Line Tools를 선택하세요.
+
+- [Capacitor 8 개발 환경](https://capacitorjs.com/docs/v8/getting-started/environment-setup)
+- [Apple Xcode 시스템 요구사항](https://developer.apple.com/xcode/system-requirements)
+- [App Store Connect SDK 요구사항](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a/)
 
 ```bash
 pnpm ios:testflight 2   # 2 = 이번 빌드 번호
@@ -224,3 +249,23 @@ PR을 열거나 갱신할 때, 또는 `main`에 푸시할 때 GitHub Actions의 
 
 - pnpm 12는 공개된 지 24시간이 안 된 버전을 설치하지 않습니다. 막 나온 버전을 쓰면 `pnpm-workspace.yaml`의 `minimumReleaseAgeExclude`에 자동으로 추가됩니다.
 - `src/routeTree.gen.ts`는 라우트 파일에서 자동 생성됩니다. 직접 수정하지 마세요.
+
+## iOS 카카오 로그인
+
+실제 카카오 로그인은 iOS 네이티브 SDK(2.30.0)를 사용합니다. 실제 소셜 로그인은 iOS에서 지원합니다. 테스트 계정 전용 명령은 기존 기기 내 데모 계정을 사용하며 카카오 서버에 로그인하지 않습니다.
+
+1. `ios/App/App/Config.local.xcconfig.example`을 같은 폴더의 `Config.local.xcconfig`로 복사합니다.
+2. `KAKAO_NATIVE_APP_KEY = YOUR_NATIVE_APP_KEY`의 오른쪽을 카카오 **네이티브 앱 키**로 교체합니다. `kakao` 접두어는 붙이지 않습니다. 이 로컬 파일은 Git에서 제외됩니다. Debug·Release가 같은 설정을 읽고 URL Scheme도 자동으로 구성합니다.
+3. `.env.local`의 `VITE_API_BASE_URL`을 사용할 백엔드 기본 주소로 설정합니다. 운영 서버는 `https://ddd-14-banban-be-production.up.railway.app`입니다. 클라이언트 시크릿·Admin 키를 넣지 않습니다.
+4. 카카오 Developers에서 같은 앱의 iOS Bundle ID(`com.ddd.banban`), 카카오 로그인, OpenID Connect를 설정합니다. 백엔드의 ID 토큰 audience 허용 값이 이 네이티브 앱 키와 일치해야 합니다.
+5. `pnpm cap:ios`로 동기화한 후 Xcode 26 이상에서 실행합니다. 실제 카카오 인증 테스트에는 `:test` 명령을 사용하지 않습니다. TestFlight는 `pnpm ios:testflight <새 빌드 번호>`로 올립니다.
+
+카카오톡 설치 시 카카오톡 로그인, 미설치 시 카카오계정 로그인을 사용합니다. 취소·실패는 화면에 표시됩니다. `/api/v1/auth/login`이 `USER_NOT_REGISTERED`를 반환하면 ID 토큰을 메모리에 유지하고 기존 온보딩 완료 시 `/api/v1/auth/register`에 전달합니다. 가입 전 앱이 종료되거나 ID 토큰이 만료되면 다시 로그인해야 합니다.
+
+서비스 토큰은 iOS Keychain에 저장합니다. 앱 재실행 시 서버에서 설정을 조회하고, 액세스 토큰이 만료되면 동시에 실패한 요청이 한 번의 재발급 결과를 공유합니다. 설정 수정과 로그아웃은 실제 API를 사용합니다. Swagger에 계정 탈퇴 API가 없으므로 실제 계정 탈퇴는 지원하지 않습니다. 네이티브 변경 후에는 카카오톡 설치·미설치, 로그인 취소, 신규 가입, 재실행, 로그아웃을 실기기에서 확인해야 합니다.
+
+## iOS Apple 로그인
+
+Apple Developer의 Identifiers에서 앱의 Bundle ID(`com.ddd.banban`)에 **Sign in with Apple**을 활성화합니다. 배포 프로비저닝 프로파일은 해당 기능을 포함해야 합니다. Xcode가 서명을 자동 관리한다면 팀 계정의 권한으로 프로파일을 갱신합니다.
+
+서버가 Apple ID 토큰을 검증할 때 같은 Bundle ID를 audience로 허용해야 합니다. 앱은 `provider: APPLE`과 ID 토큰을 기존 로그인·가입 API에 전달합니다. 실제 인증 확인에는 기본 앱 빌드를 사용합니다.

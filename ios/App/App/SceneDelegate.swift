@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import KakaoSDKAuth
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -8,14 +9,23 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = CAPBridgeViewController()
+        window?.rootViewController = AccountBridgeViewController()
         window?.makeKeyAndVisible()
 
+        for context in connectionOptions.urlContexts where AuthApi.isKakaoTalkLoginUrl(context.url) {
+            _ = AuthController.handleOpenUrl(url: context.url)
+        }
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-        SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
+        let remaining = Set(URLContexts.filter { context in
+            if AuthApi.isKakaoTalkLoginUrl(context.url) {
+                return !AuthController.handleOpenUrl(url: context.url)
+            }
+            return true
+        })
+        SceneDelegateProxy.shared.scene(scene, openURLContexts: remaining)
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {

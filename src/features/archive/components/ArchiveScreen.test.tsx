@@ -1,12 +1,15 @@
 import { Suspense } from 'react'
 import * as client from '@/shared/api/client'
 import { screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { devAiCardNews, foodCardNews, ideaKeys, type IdeaCard } from '@/features/cardnews'
 import { createTestQueryClient, renderWithProviders } from '@/shared/test/render'
 import { ArchiveScreen } from './ArchiveScreen'
 
-function setup(saved: IdeaCard[]) {
+afterEach(() => vi.unstubAllEnvs())
+
+function setup(saved: IdeaCard[], readOnly = false) {
+  vi.stubEnv('MODE', 'mock')
   const queryClient = createTestQueryClient()
   queryClient.setDefaultOptions({ queries: { staleTime: Infinity } })
   queryClient.setQueryData(ideaKeys.saved(), saved)
@@ -18,6 +21,7 @@ function setup(saved: IdeaCard[]) {
   const utils = renderWithProviders(
     <Suspense>
       <ArchiveScreen
+        readOnly={readOnly}
         getIdeaHref={(idea) => `/ideas/${idea.id}`}
         onBack={onBack}
         onGoHome={onGoHome}
@@ -34,6 +38,11 @@ const saved: IdeaCard[] = [
 ]
 
 describe('ArchiveScreen', () => {
+  it('조회 전용 목록은 카드를 표시하고 편집 버튼을 숨긴다', () => {
+    setup(saved, true)
+    expect(screen.getByRole('list', { name: '저장한 아이디어' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '편집' })).not.toBeInTheDocument()
+  })
   it('저장한 아이디어를 개수와 함께 보여 준다', () => {
     setup(saved)
 

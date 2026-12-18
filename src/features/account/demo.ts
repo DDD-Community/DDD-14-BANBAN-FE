@@ -1,0 +1,48 @@
+import { isPreferences } from './model'
+import type { Account, Provider } from './model'
+import { isWithdrawalSurvey } from './withdrawal'
+
+const sessionKey = 'banban.demo.provider'
+const prefsKey = (provider: Provider) => `banban.demo.preferences.${provider}`
+
+function current(): Account | null {
+  const provider = localStorage.getItem(sessionKey)
+  if (provider !== 'kakao' && provider !== 'apple') return null
+  try {
+    const preferences: unknown = JSON.parse(localStorage.getItem(prefsKey(provider)) ?? 'null')
+    return { provider, preferences: isPreferences(preferences) ? preferences : null }
+  } catch {
+    return { provider, preferences: null }
+  }
+}
+
+/** 테스트 빌드에서만 사용하는 기기 내 계정. 외부 인증 요청은 하지 않는다. */
+export async function demoRequest(path: string, init?: RequestInit): Promise<Account | null> {
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  const method = init?.method ?? 'GET'
+  const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : null
+  if (path === '/session' && method === 'GET') return current()
+  if (path === '/session' && method === 'POST') {
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      !('provider' in body) ||
+      (body.provider !== 'kakao' && body.provider !== 'apple')
+    )
+      throw new Error('잘못된 로그인 방식이에요.')
+    localStorage.setItem(sessionKey, body.provider)
+    return current()
+  }
+  const account = current()
+  if (!account) throw new Error('다시 로그인해 주세요.')
+  if (path === '/preferences' && method === 'PUT' && isPreferences(body)) {
+    localStorage.setItem(prefsKey(account.provider), JSON.stringify(body))
+    return current()
+  }
+  if (method === 'DELETE' && (path === '/session' || (path === '' && isWithdrawalSurvey(body)))) {
+    if (path === '') localStorage.removeItem(prefsKey(account.provider))
+    localStorage.removeItem(sessionKey)
+    return null
+  }
+  throw new Error('요청을 처리하지 못했어요.')
+}

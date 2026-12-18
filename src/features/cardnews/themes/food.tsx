@@ -16,22 +16,29 @@ const softShadow = 'drop-shadow-[0_2px_0.5px_rgb(0_0_0/0.25)]'
 function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
   return (
     <div className="absolute inset-0 bg-linear-to-b from-[#7eeed1] to-[#f7f7f7]">
+      {data.coverImage && (
+        <>
+          <img src={data.coverImage} alt="" className="absolute inset-0 size-full object-cover" />
+          {/* 피그마 확정 썸네일: 사진 아래쪽이 민트로 옅어지게 */}
+          <div className="absolute inset-0 bg-linear-to-b from-transparent from-30% via-[#abffe9]/70 via-60% to-[#e9fff8]" />
+        </>
+      )}
       <div className="absolute bottom-0 left-0 flex w-full flex-col gap-5 p-[30px]">
         <div className="flex flex-col items-start gap-2">
           <KeywordChip>{data.keyword}</KeywordChip>
           <div className="flex w-full flex-col gap-1">
             {data.hook && (
-              <p className="font-paperlogy text-[14px] leading-normal font-medium text-fg-secondary">
+              <p className="truncate font-paperlogy text-[14px] leading-normal font-medium text-fg-secondary">
                 {data.hook}
               </p>
             )}
-            <h3 className="font-paperlogy text-[32px] leading-[38px] font-bold tracking-[1px] whitespace-pre-wrap wrap-break-word text-fg-primary">
+            <h3 className="line-clamp-3 font-paperlogy text-[32px] leading-[38px] font-bold tracking-[1px] whitespace-pre-line text-fg-primary">
               <RichText value={data.title} emClassName={purpleEm} />
             </h3>
           </div>
           <p
             className={cn(
-              'px-1 font-paperlogy text-[14px] leading-5 font-medium tracking-[-0.25px] text-fg-primary',
+              'max-w-full truncate px-1 font-paperlogy text-[14px] leading-5 font-medium tracking-[-0.25px] text-fg-primary',
               mint,
             )}
           >

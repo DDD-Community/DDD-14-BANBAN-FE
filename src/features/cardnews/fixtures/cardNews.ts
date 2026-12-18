@@ -1,7 +1,8 @@
 import type { CardNews } from '../model'
-import devAiCover from './dev-ai-cover.webp'
-import entertainmentCover from './entertainment-cover.webp'
-import sportsCover from './sports-cover.webp'
+import devAiCover from '../assets/cover-dev-ai.webp'
+import entertainmentCover from '../assets/cover-entertainment.webp'
+import foodCover from '../assets/cover-food.webp'
+import sportsCover from '../assets/cover-sports.webp'
 
 /** Storybook·테스트용 예시 데이터 — 피그마 '카드뉴스 종류' 문구 그대로. */
 export const devAiCardNews: CardNews = {
@@ -61,6 +62,7 @@ export const foodCardNews: CardNews = {
   hook: '편의점 5곳을 돌아도 없는',
   title: '두쫀쿠,\n지도로 찾게 하면?',
   ideaName: '두쫀쿠 재고 제보 지도',
+  coverImage: foodCover,
   whyNow: {
     metricLabel: '#두쫀쿠 검색 관심도',
     value: '+2,300',

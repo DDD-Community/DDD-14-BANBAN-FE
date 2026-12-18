@@ -1,18 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { categoryLabel, type Category } from '@/shared/lib/category'
+import { interestLabel, type InterestCategory } from '@/shared/lib/category'
 import { NextIdeaCountdown } from './NextIdeaCountdown'
 import { TodayHeading } from './TodayHeading'
 
 const meta = {
   title: 'features/home/TodayHeading',
   component: TodayHeading,
-  args: { date: '2026-11-24', interest: 'dev-ai' },
+  args: { date: '2026-11-24', interest: 'DEV_AI' },
   argTypes: {
     date: { name: '날짜 (YYYY-MM-DD)' },
     interest: {
       name: '관심 분야',
       control: 'select',
-      options: Object.keys(categoryLabel) satisfies string[] as Category[],
+      options: Object.keys(interestLabel) satisfies string[] as InterestCategory[],
     },
   },
   decorators: [

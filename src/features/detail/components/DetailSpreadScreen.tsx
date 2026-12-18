@@ -4,6 +4,7 @@ import { ideaQueryOptions, saveToastMessage, useToggleSaveIdea } from '@/feature
 import { Toast } from '@/shared/ui/toast/Toast'
 import type { ViewMode } from '@/shared/ui/view-toggle/ViewToggle'
 import { fromIdeaCard } from '../lib/fromIdeaCard'
+import { SHARE_ENABLED, shareIdea } from '../lib/share'
 import { DetailSpreadView } from './DetailSpreadView'
 
 interface DetailSpreadScreenProps {
@@ -34,15 +35,24 @@ export function DetailSpreadScreen({
     )
   }
 
+  const detail = fromIdeaCard(idea)
+
+  const share = () => {
+    shareIdea({ title: detail.title, description: detail.ideaName })
+      .then((result) => {
+        if (result === 'copied') setToast('공유할 문구와 링크를 복사했어요')
+      })
+      .catch(() => setToast('공유하지 못했어요. 다시 시도해 주세요'))
+  }
+
   return (
     <>
       <DetailSpreadView
-        idea={fromIdeaCard(idea)}
+        idea={detail}
         saved={idea.saved}
         onToggleSave={() => save(!idea.saved)}
         onOpenArchive={onOpenArchive}
-        // TODO(공유): 공유 방식(링크·이미지)이 정해지면 연결
-        onShare={() => {}}
+        onShare={SHARE_ENABLED ? share : undefined}
         onBack={onBack}
         onViewModeChange={onViewModeChange}
         onMorePosts={() => {}}

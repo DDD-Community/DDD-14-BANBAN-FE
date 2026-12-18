@@ -32,10 +32,11 @@ function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
   return (
     <div className="absolute inset-0" style={paperStyle}>
       {data.coverImage && (
+        // 피그마 확정 썸네일: 사진 위쪽 절반이 줄 노트 배경으로 옅어진다
         <img
           src={data.coverImage}
           alt=""
-          className="absolute inset-x-0 top-0 h-[178px] w-full object-cover"
+          className="absolute inset-x-0 top-0 h-[260px] w-full object-cover [mask-image:linear-gradient(to_bottom,black_60%,transparent)]"
         />
       )}
       <div className="absolute bottom-0 left-0 flex w-full flex-col gap-3 px-[30px] pt-2.5 pb-[30px]">
@@ -45,17 +46,17 @@ function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
             className="flex w-full flex-col gap-1 bg-cover"
             style={{ backgroundImage: `url(${titleBg})` }}
           >
-            {data.hook && <p className="text-body-3 text-fg-tertiary">{data.hook}</p>}
+            {data.hook && <p className="truncate text-body-3 text-fg-tertiary">{data.hook}</p>}
             <h3
               className={cn(
-                'font-berry text-[32px] leading-[38px] tracking-[1px] whitespace-pre',
+                'line-clamp-3 font-berry text-[32px] leading-[38px] tracking-[1px] whitespace-pre-line',
                 brown,
               )}
             >
               <RichText value={data.title} emClassName={redEm} />
             </h3>
           </div>
-          <p className="bg-[#cc292f] px-1 font-paperlogy text-[14px] leading-5 font-medium tracking-[-0.25px] text-white">
+          <p className="max-w-full truncate bg-[#cc292f] px-1 font-paperlogy text-[14px] leading-5 font-medium tracking-[-0.25px] text-white">
             💡 {data.ideaName}
           </p>
         </div>

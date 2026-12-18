@@ -28,11 +28,11 @@ export default defineConfig({
       { name: 'chromium', use: devices['Desktop Chrome'] },
       { name: 'mobile-safari', use: devices['iPhone 15'] },
     ].flatMap(({ name, use }) => [
-      { name, use, testIgnore: 'core-flow.spec.ts' },
+      { name, use, testIgnore: ['core-flow.spec.ts', 'account.spec.ts'] },
       {
         name: `${name}-mock`,
         use: { ...use, baseURL: `http://localhost:${MOCK_PORT}` },
-        testMatch: 'core-flow.spec.ts',
+        testMatch: ['core-flow.spec.ts', 'account.spec.ts'],
       },
     ]),
   ],

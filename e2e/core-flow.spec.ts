@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 /**
  * UT(12/19) 핵심 시나리오 중 FE 담당 구간: 홈 → 카드뉴스 → 아이디어 저장 → 보관함 확인.
- * 로그인·온보딩은 아직 연결 전이라 /home에서 시작한다.
+ * 홈의 빈 결과·오류를 독립적으로 재현하기 위해 /home에서 시작한다.
  * API 응답과 북마크는 dev:mock의 MSW 핸들러에서 제공한다.
  */
 test('홈에서 카드뉴스를 넘겨 보고 저장하면 보관함에서 다시 볼 수 있다', async ({ page }) => {
@@ -38,7 +38,9 @@ test('홈에서 카드뉴스를 넘겨 보고 저장하면 보관함에서 다�
   await expect(page.getByRole('button', { name: '보관함에서 빼기' })).toBeVisible()
   await page.getByRole('radio', { name: '펼쳐보기' }).click()
   await expect(page).toHaveURL(/view=spread$/)
-  await expect(page.getByRole('heading', { name: 'MCP 서버 비교 보드', level: 1 })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'MCP 서버, 비교해주면 어때?', level: 1 }),
+  ).toBeVisible()
 })
 
 test('보관함에서 골라 삭제하면 목록에서 빠지고 알림이 뜬다', async ({ page }) => {

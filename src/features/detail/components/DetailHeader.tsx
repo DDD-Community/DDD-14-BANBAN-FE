@@ -8,7 +8,8 @@ interface DetailHeaderProps {
   onBack: () => void
   saved: boolean
   onToggleSave: () => void
-  onShare: () => void
+  /** 없으면 공유 버튼을 숨긴다 */
+  onShare?: () => void
   className?: string
 }
 
@@ -43,9 +44,11 @@ export function DetailHeader({
           label={saved ? '보관함에서 빼기' : '보관함에 저장'}
           aria-pressed={saved}
           onClick={onToggleSave}
-          className={saved ? 'text-lime' : 'text-white'}
+          className={saved ? 'text-lime drop-shadow-[0_1px_2px_rgb(0_0_0/0.25)]' : 'text-white'}
         />
-        <IconButton icon="share" label="공유하기" onClick={onShare} className="text-white" />
+        {onShare && (
+          <IconButton icon="share" label="공유하기" onClick={onShare} className="text-white" />
+        )}
       </div>
     </header>
   )
