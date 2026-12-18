@@ -1,11 +1,14 @@
 import { Suspense } from 'react'
 import { screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { devAiCardNews, foodCardNews, ideaKeys } from '@/features/cardnews'
 import { createTestQueryClient, renderWithProviders } from '@/shared/test/render'
 import { HomeScreen } from './HomeScreen'
 
+afterEach(() => vi.unstubAllEnvs())
+
 function setup() {
+  vi.stubEnv('MODE', 'mock')
   const queryClient = createTestQueryClient()
   queryClient.setQueryData(ideaKeys.today(), {
     date: '2026-11-24',

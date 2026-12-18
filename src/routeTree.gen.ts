@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SpaShellRouteImport } from './routes/spa-shell'
 import { Route as IdeasIdeaIdRouteImport } from './routes/ideas.$ideaId'
 
@@ -30,6 +33,21 @@ const HomeRoute = HomeRouteImport.update({
   path: '/home',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SpaShellRoute = SpaShellRouteImport.update({
   id: '/spa-shell',
   path: '/spa-shell',
@@ -45,6 +63,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/home': typeof HomeRoute
+  '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
+  '/settings': typeof SettingsRoute
   '/spa-shell': typeof SpaShellRoute
   '/ideas/$ideaId': typeof IdeasIdeaIdRoute
 }
@@ -52,6 +73,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/home': typeof HomeRoute
+  '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
+  '/settings': typeof SettingsRoute
   '/spa-shell': typeof SpaShellRoute
   '/ideas/$ideaId': typeof IdeasIdeaIdRoute
 }
@@ -60,21 +84,52 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/home': typeof HomeRoute
+  '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
+  '/settings': typeof SettingsRoute
   '/spa-shell': typeof SpaShellRoute
   '/ideas/$ideaId': typeof IdeasIdeaIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/archive' | '/home' | '/spa-shell' | '/ideas/$ideaId'
+  fullPaths:
+    | '/'
+    | '/archive'
+    | '/home'
+    | '/login'
+    | '/onboarding'
+    | '/settings'
+    | '/spa-shell'
+    | '/ideas/$ideaId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/archive' | '/home' | '/spa-shell' | '/ideas/$ideaId'
-  id: '__root__' | '/' | '/archive' | '/home' | '/spa-shell' | '/ideas/$ideaId'
+  to:
+    | '/'
+    | '/archive'
+    | '/home'
+    | '/login'
+    | '/onboarding'
+    | '/settings'
+    | '/spa-shell'
+    | '/ideas/$ideaId'
+  id:
+    | '__root__'
+    | '/'
+    | '/archive'
+    | '/home'
+    | '/login'
+    | '/onboarding'
+    | '/settings'
+    | '/spa-shell'
+    | '/ideas/$ideaId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArchiveRoute: typeof ArchiveRoute
   HomeRoute: typeof HomeRoute
+  LoginRoute: typeof LoginRoute
+  OnboardingRoute: typeof OnboardingRoute
+  SettingsRoute: typeof SettingsRoute
   SpaShellRoute: typeof SpaShellRoute
   IdeasIdeaIdRoute: typeof IdeasIdeaIdRoute
 }
@@ -102,6 +157,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/spa-shell': {
       id: '/spa-shell'
       path: '/spa-shell'
@@ -123,6 +199,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArchiveRoute: ArchiveRoute,
   HomeRoute: HomeRoute,
+  LoginRoute: LoginRoute,
+  OnboardingRoute: OnboardingRoute,
+  SettingsRoute: SettingsRoute,
   SpaShellRoute: SpaShellRoute,
   IdeasIdeaIdRoute: IdeasIdeaIdRoute,
 }

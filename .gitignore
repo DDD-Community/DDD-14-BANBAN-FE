@@ -42,3 +42,6 @@ CLAUDE.local.md
 .claude/settings.local.json
 .claude/rules/local/
 .claude/skills/local-*/
+
+# Local Kakao SDK configuration
+ios/App/App/Config.local.xcconfig

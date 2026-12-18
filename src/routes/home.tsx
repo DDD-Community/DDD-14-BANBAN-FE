@@ -19,12 +19,11 @@ export const Route = createFileRoute('/home')({
 function HomePage() {
   const navigate = Route.useNavigate()
 
-  // TODO(설정): 설정 화면 라우트가 생기면 onOpenSettings에 연결한다
   return (
     <HomeScreen
       getIdeaHref={(idea) => `/ideas/${idea.id}`}
       onOpenArchive={() => void navigate({ to: '/archive' })}
-      onOpenSettings={() => {}}
+      onOpenSettings={() => void navigate({ to: '/settings' })}
     />
   )
 }

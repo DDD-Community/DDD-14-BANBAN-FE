@@ -20,8 +20,9 @@ export function getRouter() {
       if (import.meta.env.DEV && import.meta.env.MODE === 'mock') {
         const { network } = await import('virtual:msw')
         const { createMockHandlers } = await import('@/shared/mocks/handlers')
+        const { accountHandlers } = await import('@/features/account/mocks')
         network.configure({
-          handlers: createMockHandlers(location.origin),
+          handlers: [...createMockHandlers(location.origin), ...accountHandlers(location.origin)],
           onUnhandledFrame: 'bypass',
         })
         await network.enable()

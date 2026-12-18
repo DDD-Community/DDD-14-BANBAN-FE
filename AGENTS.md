@@ -1,5 +1,10 @@
 # 프로젝트 작업 규칙
 
+## 테스트 계정 빌드
+
+- `pnpm dev:test`, `pnpm build:app:test`, `pnpm cap:sync:test`, `pnpm ios:testflight:test`는 `VITE_ACCOUNT_DEMO=true`로 기기 내 테스트 계정을 활성화한다. 실제 소셜 인증으로 설명하지 않는다. 기본 배포 빌드에는 이 값을 활성화하지 않는다.
+- TestFlight 배포 스크립트는 Xcode 26 이상과 iOS 26 이상 SDK를 빌드 전에 검사한다. 구형 Xcode에서 Capacitor API가 보이지 않는 오류를 패키지 소스 수정이나 검사 우회로 숨기지 않는다. 환경 업데이트 기준은 README의 iOS TestFlight 배포 절을 따른다.
+
 ## 실행 기준
 
 - 기술 스택·실행 명령은 `package.json`, Node.js 버전은 `.nvmrc`를 기준으로 한다. 실행·배포 안내는 `README.md`를 확인한다.
@@ -28,6 +33,8 @@
 
 ## 웹 프리렌더와 Capacitor
 
+- Capacitor `registerPlugin()`의 Proxy를 async 함수에서 직접 반환하거나 Promise로 감싸지 않는다. `then`이 네이티브 호출로 해석돼 무한 대기할 수 있으므로 일반 객체의 메서드로 감싸 반환한다.
+
 - 웹은 공개 페이지 프리렌더 + SPA 셸, 앱은 `dist/client/index.html`을 여는 SPA다. `src/routes/spa-shell.tsx`와 웹·앱 빌드 분기를 유지한다. 웹의 미생성 경로 fallback은 `/_shell.html`이다.
 - 모듈 최상위·loader·초기 렌더에서 브라우저·네이티브 전용 API를 호출하지 않는다. 브라우저 접근은 effect·이벤트에서, 브라우저 전용 모듈 import는 필요한 시점에 실행한다. 저장된 설정이나 플랫폼별 UI는 마운트 후 반영한다.
 - 네이티브 기능은 `shared/platform`에서 플랫폼·플러그인 사용 가능 여부를 확인하고 웹 대체 동작 또는 미지원 처리를 둔다.
@@ -42,6 +49,8 @@
 
 ## 변경별 검증
 
+- 예시 카드 저장 흐름 E2E는 `mock` 모드의 웹 빌드로 실행한다. 실제 보관함 조회·저장·삭제는 인증 요청·응답 변환 테스트로 별도 검증하고, 기본 웹·앱 빌드도 검증한다.
+
 여러 종류에 해당하면 검증을 함께 수행한다.
 
 | 변경 종류                                    | 실행할 검증                                                     |
@@ -53,7 +62,7 @@
 
 - 테스트 명령은 `package.json`을 기준으로 한다. 단위·컴포넌트 테스트는 대상 파일 옆 `*.test.ts(x)`에 두고 `@/shared/test/render`의 `renderWithProviders`로 렌더한다. E2E는 `e2e/`에 핵심 흐름만 둔다. 공통 UI는 `src/shared/ui/<컴포넌트>/`에 두고 같은 폴더의 `*.stories.tsx`로 피그마 상태별 화면을 확인한다. 기능은 정상·로딩·빈 결과·실패 상태, 로직은 경계값, 버그 수정은 재현 조건을 확인한다. 테스트 환경이 없으면 검증하지 못한 범위를 보고한다.
 - 각 빌드 직후 웹의 공개 페이지 HTML·`_shell.html`, 앱의 `index.html` 생성을 확인한다.
-- `pnpm check`에 모듈 및 기능 폴더 간 런타임 순환 참조 검사가 포함된다. PR 및 `main` 푸시 CI에서는 이어서 `pnpm check:unused`로 미사용 파일·export·의존성을 검사하고, `pnpm test:imports`, `pnpm test:msw`, 웹·앱 빌드를 순서대로 검증한다.
+- `pnpm check`에 모듈 및 기능 폴더 간 런타임 순환 참조 검사가 포함된다. PR 및 `main` 푸시 CI에서는 이어서 `pnpm check:unused`, `pnpm test:imports`, `pnpm test:msw`, `pnpm test`를 실행한다. `pnpm test:e2e`가 웹을 빌드하고 Chromium·모바일 WebKit에서 테스트한 뒤 웹 HTML을 확인하고 앱을 빌드한다.
 - 결과에는 변경 내용·검증 결과·미검증 범위를 남긴다. 검사 실패를 규칙 비활성화나 제외 대상 확대로 숨기지 않는다.
 
 ## 문서 관리

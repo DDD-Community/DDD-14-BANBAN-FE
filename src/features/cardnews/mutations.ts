@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { saveIdea, unsaveIdea, unsaveIdeas, type IdeaCard, type TodayIdeas } from './api'
+import { usesLocalIdeas } from './bookmarks'
 import { ideaKeys } from './queries'
 
 interface ToggleSaveInput {
@@ -17,7 +18,12 @@ export function useToggleSaveIdea() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ id, saved }: ToggleSaveInput) => (saved ? saveIdea(id) : unsaveIdea(id)),
+    mutationFn: ({ id, saved }: ToggleSaveInput) => {
+      const idea =
+        queryClient.getQueryData<IdeaCard>(ideaKeys.detail(id)) ??
+        queryClient.getQueryData<TodayIdeas>(ideaKeys.today())?.ideas.find((item) => item.id === id)
+      return saved ? saveIdea(id, idea?.bookmarkSource) : unsaveIdea(id, idea?.bookmarkSource)
+    },
     onMutate: async ({ id, saved }) => {
       await queryClient.cancelQueries({ queryKey: ideaKeys.all })
       const previousToday = queryClient.getQueryData<TodayIdeas>(ideaKeys.today())
@@ -40,7 +46,13 @@ export function useToggleSaveIdea() {
         queryClient.setQueryData(ideaKeys.detail(id), context.previousDetail)
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ideaKeys.all }),
+    onSettled: (_data, _error, { id }) =>
+      queryClient.invalidateQueries({
+        queryKey: ideaKeys.all,
+        // 저장 해제 후에도 현재 상세를 계속 보고 다시 저장할 수 있다.
+        predicate: (query) =>
+          usesLocalIdeas() || query.queryKey[1] !== 'detail' || query.queryKey[2] !== id,
+      }),
   })
 }
 

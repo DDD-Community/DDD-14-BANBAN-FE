@@ -1,6 +1,13 @@
 import type { Category } from '@/shared/lib/category'
 import { devAiCardNews, foodCardNews, sportsCardNews } from './fixtures/cardNews'
-import type { CardNews } from './model'
+import type { BookmarkSource, CardNews } from './model'
+import {
+  bookmarkId,
+  deleteBookmarks,
+  fetchBookmarks,
+  saveBookmark,
+  usesLocalIdeas,
+} from './bookmarks'
 
 /** 저장 여부가 붙은 카드뉴스. 홈 카드·보관함 썸네일이 북마크 상태를 그릴 때 쓴다. */
 export interface IdeaCard extends CardNews {
@@ -59,6 +66,7 @@ export async function fetchTodayIdeas(): Promise<TodayIdeas> {
 
 /** 보관함 목록. 최근에 저장한 것부터 */
 export async function fetchSavedIdeas(): Promise<IdeaCard[]> {
+  if (!usesLocalIdeas()) return fetchBookmarks()
   await wait()
   return [...savedIds]
     .reverse()
@@ -69,6 +77,11 @@ export async function fetchSavedIdeas(): Promise<IdeaCard[]> {
 
 /** 아이디어 하나(카드뉴스 넘겨보기). 없는 id면 IdeaNotFoundError */
 export async function fetchIdea(id: string): Promise<IdeaCard> {
+  if (id.startsWith('bookmark:') && !usesLocalIdeas()) {
+    const idea = (await fetchSavedIdeas()).find((item) => item.id === id)
+    if (!idea) throw new IdeaNotFoundError(id)
+    return idea
+  }
   await wait()
   const card = todayCards.find((item) => item.id === id)
   if (!card) throw new IdeaNotFoundError(id)
@@ -82,19 +95,37 @@ export class IdeaNotFoundError extends Error {
   }
 }
 
-export async function saveIdea(id: string): Promise<void> {
+export async function saveIdea(id: string, source?: BookmarkSource): Promise<void> {
+  if (!usesLocalIdeas()) {
+    if (!source) throw new Error('예시 아이디어는 실제 보관함에 저장할 수 없어요.')
+    return saveBookmark(source)
+  }
   await wait()
   if (!savedIds.includes(id)) savedIds.push(id)
 }
 
-export async function unsaveIdea(id: string): Promise<void> {
-  await wait()
-  const index = savedIds.indexOf(id)
-  if (index !== -1) savedIds.splice(index, 1)
+export async function unsaveIdea(id: string, source?: BookmarkSource): Promise<void> {
+  if (!usesLocalIdeas() && source) {
+    const idea = (await fetchBookmarks()).find(
+      ({ bookmarkSource }) =>
+        bookmarkSource?.categoryId === source.categoryId &&
+        bookmarkSource.date === source.date &&
+        bookmarkSource.rank === source.rank,
+    )
+    if (idea) await unsaveIdeas([idea.id])
+    return
+  }
+  return unsaveIdeas([id])
 }
 
 /** 보관함에서 여러 개를 한 번에 뺀다(편집 → 선택 삭제) */
 export async function unsaveIdeas(ids: string[]): Promise<void> {
+  if (!usesLocalIdeas()) {
+    const bookmarkIds = ids.map(bookmarkId)
+    if (bookmarkIds.some((id) => id === undefined))
+      throw new Error('저장한 아이디어를 찾을 수 없어요.')
+    return deleteBookmarks(bookmarkIds.filter((id) => id !== undefined))
+  }
   await wait()
   for (const id of ids) {
     const index = savedIds.indexOf(id)
