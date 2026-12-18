@@ -48,39 +48,49 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
 
   return (
     <div className="flex min-h-dvh flex-col bg-real-white pt-[env(safe-area-inset-top)]">
+      {/* 디자인 QA(12/17): 좌우 여백 20px, 왼쪽 로고 글자 없음, 설정은 더보기 아이콘 */}
       <Header
-        title="뜰각"
+        title={<span className="sr-only">뜰각</span>}
         titleAs="p"
+        className="px-5"
         actions={
           <>
             <HeaderTextButton onClick={onOpenArchive}>보관함</HeaderTextButton>
-            <IconButton icon="setting" label="설정" onClick={onOpenSettings} />
+            <IconButton icon="more" label="설정" onClick={onOpenSettings} />
           </>
         }
       />
-      <main className="flex flex-col gap-6 px-5 pt-2 pb-10">
-        <section className="flex flex-col gap-6">
+      <main className="flex flex-col px-5 pt-2 pb-10">
+        <section className="flex flex-col gap-5">
           <TodayHeading date={today.date} interest={today.interest} />
-          {today.nextIdeaAt && (
-            <NextIdeaCountdown
-              target={today.nextIdeaAt}
-              onEnd={() => void queryClient.invalidateQueries({ queryKey: ideaKeys.today() })}
-            />
-          )}
-          {today.ideas.length > 0 ? (
-            <IdeaDeck ideas={today.ideas} getHref={getIdeaHref} onToggleSave={handleToggleSave} />
-          ) : (
-            <p className="flex h-[400px] items-center justify-center rounded-lg bg-gray-100 text-body-2 text-fg-tertiary">
-              오늘의 아이디어를 준비하고 있어요
-            </p>
-          )}
+          {/* 남은 시간은 카드 묶음과 붙여 12px 간격으로 둔다 */}
+          <div className="flex flex-col gap-3">
+            {today.nextIdeaAt && (
+              <NextIdeaCountdown
+                target={today.nextIdeaAt}
+                onEnd={() => void queryClient.invalidateQueries({ queryKey: ideaKeys.today() })}
+              />
+            )}
+            {today.ideas.length > 0 ? (
+              <IdeaDeck ideas={today.ideas} getHref={getIdeaHref} onToggleSave={handleToggleSave} />
+            ) : (
+              <p className="flex h-[326px] items-center justify-center rounded-lg bg-gray-100 text-body-2 text-fg-tertiary">
+                오늘의 아이디어를 준비하고 있어요
+              </p>
+            )}
+          </div>
         </section>
         {keywords.isSuccess ? (
-          <KeywordSection rankings={keywords.data} />
+          <KeywordSection rankings={keywords.data} className="pt-[22px]" />
         ) : keywords.isError ? (
-          <LoadError message="키워드를 불러오지 못했어요" onRetry={() => void keywords.refetch()} />
+          <div className="pt-[22px]">
+            <LoadError
+              message="키워드를 불러오지 못했어요"
+              onRetry={() => void keywords.refetch()}
+            />
+          </div>
         ) : (
-          <KeywordSectionSkeleton />
+          <KeywordSectionSkeleton className="pt-[22px]" />
         )}
       </main>
       <Toast message={toast} onClose={() => setToast(null)} />

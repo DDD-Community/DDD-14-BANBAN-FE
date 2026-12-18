@@ -386,12 +386,36 @@ const icons = {
     size: 12,
     body: (
       <path
-        d="M2.25 4.5L4.75 7L9.75 2"
+        d="M2.25 6L4.75 8.5L9.75 3.5"
         strokeWidth="1.5"
         strokeMiterlimit="10"
         strokeLinecap="square"
         stroke="currentColor"
       />
+    ),
+  },
+  /** 24px 체크. 상세 하단 '저장됨' 버튼 */
+  'check-large': {
+    size: 24,
+    body: (
+      <path
+        d="M4.5 12L9.5 17L19.5 7"
+        strokeWidth="2"
+        strokeMiterlimit="10"
+        strokeLinecap="square"
+        stroke="currentColor"
+      />
+    ),
+  },
+  /** 더보기(가로 점 3개). 홈 헤더의 설정 버튼 */
+  more: {
+    size: 24,
+    body: (
+      <>
+        <path d="M6.43859 10.5605H3.55859V13.4405H6.43859V10.5605Z" fill="currentColor" />
+        <path d="M13.4386 10.5605H10.5586V13.4405H13.4386V10.5605Z" fill="currentColor" />
+        <path d="M20.4386 10.5605H17.5586V13.4405H20.4386V10.5605Z" fill="currentColor" />
+      </>
     ),
   },
   clock: {

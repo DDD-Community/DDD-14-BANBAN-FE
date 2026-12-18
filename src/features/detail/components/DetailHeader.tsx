@@ -44,7 +44,7 @@ export function DetailHeader({
           label={saved ? '보관함에서 빼기' : '보관함에 저장'}
           aria-pressed={saved}
           onClick={onToggleSave}
-          className={saved ? 'text-lime' : 'text-white'}
+          className={saved ? 'text-lime drop-shadow-[0_1px_2px_rgb(0_0_0/0.25)]' : 'text-white'}
         />
         {onShare && (
           <IconButton icon="share" label="공유하기" onClick={onShare} className="text-white" />
