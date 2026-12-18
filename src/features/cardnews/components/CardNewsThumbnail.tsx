@@ -1,3 +1,5 @@
+import type { MouseEvent } from 'react'
+import { useRouter } from '@tanstack/react-router'
 import { cn } from '@/shared/lib/cn'
 import type { CardNews } from '../model'
 import { cardNewsThemes } from '../themes'
@@ -39,11 +41,27 @@ export function CardNewsThumbnail({
 }: CardNewsThumbnailProps) {
   const { Cover } = cardNewsThemes[data.category]
   const scale = sizes[size]
+  const router = useRouter({ warn: false })
+
+  // '자세히 보기' 링크의 터치 영역이 카드 아래쪽 글 상자에만 걸려 있어서(테마마다 다름)
+  // 사진 쪽을 눌러도 상세로 가도록 카드 전체에서 받는다. 링크·저장 버튼은 각자 처리한다.
+  const handleClick = (event: MouseEvent<HTMLElement>) => {
+    if (!router || (event.target as Element).closest('a, button')) return
+    void router.navigate({ href, viewTransition: true })
+  }
 
   return (
+    // 키보드·화면 낭독은 안쪽 '자세히 보기' 링크로 이동한다
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
       aria-label={data.ideaName}
-      className={cn('relative shrink-0 overflow-hidden', className)}
+      onClick={handleClick}
+      className={cn(
+        'relative shrink-0 cursor-pointer overflow-hidden',
+        // 누르는 순간 살짝 눌리는 느낌을 줘서 이동이 시작됐다는 걸 알린다
+        'transition-transform duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none',
+        className,
+      )}
       style={{
         width: COVER.width * scale,
         height: COVER.height * scale,
