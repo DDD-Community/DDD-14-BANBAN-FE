@@ -151,6 +151,7 @@ Repository Secrets ([워크플로](./.github/workflows/ios-testflight.yml)):
 Repository Variables:
 
 - `VITE_API_BASE_URL`: 앱이 호출할 백엔드 기본 주소
+- `VITE_INTEREST_CATEGORY_IDS`: 관심 분야와 `categoryId` 대응표를 바꿀 때 쓰는 JSON 객체(없으면 코드 기본값)
 
 ### 로컬 맥에서 배포
 
