@@ -38,7 +38,7 @@ export function DetailHeader({
         />
       </div>
       <ViewToggle value={viewMode} onValueChange={onViewModeChange} background="image" />
-      <div className="flex items-center justify-end gap-4">
+      <div className="flex w-16 items-center justify-end gap-4">
         <IconButton
           icon={saved ? 'bookmark-filled' : 'bookmark-line'}
           label={saved ? '보관함에서 빼기' : '보관함에 저장'}
