@@ -98,12 +98,20 @@ test('새 계정의 선택이 설정에 반영되고 로그아웃과 탈퇴를 �
   await expect(page.getByRole('button', { name: /관심 분야 음식/ })).toBeVisible()
   const restart = page.getByRole('button', { name: '온보딩 다시 시작' })
   await restart.click()
+  await page
+    .getByRole('dialog', { name: '온보딩을 다시 시작할까요?' })
+    .getByRole('button', { name: '다시 시작', exact: true })
+    .click()
   await expect(page).toHaveURL(/\/onboarding\?restart=true$/)
   await expect(next).toBeDisabled()
   await page.getByRole('button', { name: '뒤로 가기' }).click()
   await expect(page.getByRole('button', { name: /관심 분야 음식/ })).toBeVisible()
 
   await restart.click()
+  await page
+    .getByRole('dialog', { name: '온보딩을 다시 시작할까요?' })
+    .getByRole('button', { name: '다시 시작', exact: true })
+    .click()
   await page.getByRole('radio', { name: '스포츠' }).click()
   await next.click()
   await page.getByRole('radio', { name: /실용적인 툴/ }).click()
@@ -243,9 +251,7 @@ test('푸시 설정 유지와 토큰 만료 후 재시도 및 로그인 복귀�
   expect(session).toBeNull()
 })
 
-test('가입 후 홈·북마크가 같은 인증을 사용하고 새로고침 뒤에도 저장 상태를 복원한다', async ({
-  page,
-}) => {
+test('관심 분야 변경과 온보딩 재시작 뒤 홈·보관함을 갱신한다', async ({ page }) => {
   await page.goto('/login')
   await page.getByRole('button', { name: 'Apple로 로그인하기' }).click()
   await page.getByRole('radio', { name: /개발/ }).click()
@@ -267,18 +273,47 @@ test('가입 후 홈·북마크가 같은 인증을 사용하고 새로고침 �
   const restored = page.waitForRequest((r) => r.url().endsWith('/bookmarks'))
   await page.reload()
   expect((await restored).headers().authorization).toBe(authorization)
-  await page.getByRole('button', { name: '편집' }).click()
-  await page
-    .locator('label')
-    .filter({ has: page.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' }) })
-    .click()
-  await page.getByRole('button', { name: '1개 삭제' }).click()
-  const deleted = page.waitForRequest(
-    (r) => r.method() === 'DELETE' && r.url().includes('/bookmarks?'),
+  const openSettings = page.getByRole('button', { name: '설정', exact: true })
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+  await openSettings.click()
+  await page.getByRole('button', { name: /관심 분야 개발/ }).click()
+  await page.getByRole('radio', { name: '음식' }).click()
+  const food = page.waitForResponse((r) => r.url().includes('/trend-ideas/card-news?categoryId=5'))
+  await page.getByRole('button', { name: '변경하기' }).click()
+  expect((await food).status()).toBe(200)
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+  await expect(page.getByText('오늘의 아이디어를 준비하고 있어요')).toBeVisible()
+  await expect(page.getByRole('link', { name: /MCP 서버 비교 보드/ })).toHaveCount(0)
+
+  await openSettings.click()
+  const restart = page.getByRole('button', { name: '온보딩 다시 시작' })
+  const confirm = page.getByRole('dialog', { name: '온보딩을 다시 시작할까요?' })
+  await restart.click()
+  await expect(confirm).toContainText('삭제한 아이디어는 복구할 수 없어요.')
+  await confirm.getByRole('button', { name: '다시 시작', exact: true }).click()
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+  await page.getByRole('button', { name: '보관함', exact: true }).click()
+  await expect(page.getByText('저장한 아이디어 1개')).toBeVisible()
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+  await openSettings.click()
+  await restart.click()
+  await confirm.getByRole('button', { name: '다시 시작', exact: true }).click()
+  await page.getByRole('radio', { name: /개발/ }).click()
+  await page.getByRole('button', { name: '다음' }).click()
+  await page.getByRole('radio', { name: /실용적인 툴/ }).click()
+  await page.getByRole('button', { name: '다음' }).click()
+  await page.getByRole('button', { name: '시작하기' }).click()
+  const deleted = page.waitForResponse(
+    (r) => r.request().method() === 'DELETE' && r.url().includes('/bookmarks?'),
   )
-  await page.getByRole('button', { name: '확인' }).click()
-  expect((await deleted).headers().authorization).toBe(authorization)
-  await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
-  await page.goto('/home')
+  await page.getByRole('dialog').getByRole('button', { name: '허용 안 함' }).click()
+  const reset = await deleted
+  expect(reset.ok()).toBe(true)
+  expect(reset.request().headers().authorization).toBe(authorization)
+  await expect(page).toHaveURL(/\/home$/)
+  await expect(page.getByRole('link', { name: /MCP 서버 비교 보드/ })).toBeVisible()
   await expect(page.getByRole('button', { name: '보관함에 저장' })).toHaveCount(3)
+  await page.getByRole('button', { name: '보관함', exact: true }).click()
+  await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
 })
