@@ -75,6 +75,7 @@ export function toCardNews(
     ideaName: idea,
     whyNow: {
       ...interestMetric(searchVolume, increasePercentage),
+      caption: searchVolume != null ? `검색량 ${searchVolume.toLocaleString('ko-KR')}` : '',
       source: [...new Set(posts.map((post) => post.source).filter(Boolean))].join(' · '),
       description: aiAnalysis.background ?? '',
       conclusion: aiAnalysis.painPoints ?? '',

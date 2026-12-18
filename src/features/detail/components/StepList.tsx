@@ -20,9 +20,11 @@ export function StepList({ steps, className }: { steps: Step[]; className?: stri
           >
             {index + 1}
           </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <p className="text-body-2-b text-fg-primary">{step.title}</p>
-            <p className="text-body-3 text-fg-secondary">{step.description}</p>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <p className="text-head-3 text-fg-primary">{step.title}</p>
+            {step.description && (
+              <p className="text-body-2 text-fg-secondary">{step.description}</p>
+            )}
           </div>
         </li>
       ))}

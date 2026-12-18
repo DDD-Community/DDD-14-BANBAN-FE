@@ -35,6 +35,8 @@ export interface CardNews {
   whyNow: {
     metricLabel: string
     value: string
+    /** 상세 검색어 카드 둘째 줄(피그마 {metric_caption}). 서버에 따로 없어 검색량으로 채운다 */
+    caption?: string
     source: string
     description: RichText
     /** '= ' 뒤에 붙는 결론 */

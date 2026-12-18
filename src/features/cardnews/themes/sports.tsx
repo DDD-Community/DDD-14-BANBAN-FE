@@ -2,7 +2,6 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import paper from '../assets/sports-paper.webp'
 import tape from '../assets/sports-tape.webp'
-import titleBg from '../assets/sports-title-bg.webp'
 import { CoverBookmark, DetailLink, KeywordChip, PostLink, PostMeta } from '../components/parts'
 import { RichText } from '../components/RichText'
 import type { CardNewsTheme, CoverProps, SlideProps } from './types'
@@ -42,11 +41,9 @@ function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
       <div className="absolute bottom-0 left-0 flex w-full flex-col gap-3 px-[30px] pt-2.5 pb-[30px]">
         <div className="flex flex-col items-start gap-2">
           <KeywordChip>{data.keyword}</KeywordChip>
-          <div
-            className="flex w-full flex-col gap-1 bg-cover"
-            style={{ backgroundImage: `url(${titleBg})` }}
-          >
-            {data.hook && <p className="truncate text-body-3 text-fg-tertiary">{data.hook}</p>}
+          {/* 제목 뒤 종이 배경은 디자인 QA(12/18)에서 뺐다 */}
+          <div className="flex w-full flex-col gap-1">
+            {data.hook && <p className="truncate text-body-3 text-fg-primary">{data.hook}</p>}
             <h3
               className={cn(
                 'line-clamp-3 font-berry text-[32px] leading-[38px] tracking-[1px] whitespace-pre-line',

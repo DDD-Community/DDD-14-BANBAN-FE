@@ -8,7 +8,8 @@ interface KeywordCardProps {
   name: string
   /** 예: GitHub 트렌딩 · 12. 1. 수집 */
   meta: string
-  metric: { icon: IconName; value: ReactNode; label: string }
+  /** 없으면 오른쪽 수치를 그리지 않는다(상세 검색어 카드, 디자인 QA 12/18) */
+  metric?: { icon: IconName; value: ReactNode; label: string }
   className?: string
 }
 
@@ -26,13 +27,15 @@ export function KeywordCard({ prefix, name, meta, metric, className }: KeywordCa
           {prefix && <span className="font-light tracking-normal">{prefix}</span>}
           <span className="truncate">{name}</span>
         </p>
-        <p className="text-body-3 text-fg-tertiary">{meta}</p>
+        {meta && <p className="text-body-3 text-fg-tertiary">{meta}</p>}
       </div>
-      <p className="flex shrink-0 items-center gap-1 text-head-3 text-fg-primary">
-        <Icon name={metric.icon} size={20} className="text-lime" />
-        <span className="sr-only">{metric.label} </span>
-        {metric.value}
-      </p>
+      {metric && (
+        <p className="flex shrink-0 items-center gap-1 text-head-3 text-fg-primary">
+          <Icon name={metric.icon} size={20} className="text-lime" />
+          <span className="sr-only">{metric.label} </span>
+          {metric.value}
+        </p>
+      )}
     </div>
   )
 }

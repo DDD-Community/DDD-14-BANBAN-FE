@@ -28,7 +28,7 @@ export function DetailHeader({
   className,
 }: DetailHeaderProps) {
   return (
-    <header className={cn('flex h-11 items-center justify-between px-4 text-white', className)}>
+    <header className={cn('flex h-11 items-center justify-between px-5 text-white', className)}>
       <div className="flex w-16 items-center">
         <IconButton
           icon="chevron-backward"

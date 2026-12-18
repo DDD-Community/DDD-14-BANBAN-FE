@@ -24,6 +24,7 @@ export function fromIdeaCard(idea: IdeaCard): IdeaDetail {
 
   return {
     category: idea.category,
+    coverImage: idea.coverImage,
     categoryName: idea.categoryName,
     keyword: idea.keyword,
     hook: idea.hook,
@@ -32,14 +33,19 @@ export function fromIdeaCard(idea: IdeaCard): IdeaDetail {
     summary: plain(idea.whyNow.description),
     sources,
     sourceSummary: idea.whyNow.source,
+    // 디자인 QA(12/18): 검색어 카드는 '검색어/키워드'와 지표 설명만, 오른쪽 수치는 뺀다
     keywordCard: {
+      prefix: '검색어/',
       name: idea.keyword.replace(/^#/, ''),
-      meta: idea.whyNow.source,
-      metric: { icon: 'star', value: idea.whyNow.value, label: idea.whyNow.metricLabel },
+      meta: idea.whyNow.caption || idea.whyNow.source,
     },
     whyNow: {
       stats: [
-        { label: idea.whyNow.metricLabel, value: idea.whyNow.value, icon: 'star' },
+        {
+          label: idea.whyNow.metricLabel === '관심도' ? '검색 관심도' : idea.whyNow.metricLabel,
+          value: idea.whyNow.value,
+          icon: 'lightning',
+        },
         { label: '관련 글', value: `${idea.reactions.posts.length}건`, icon: 'folder' },
       ],
       insight: { title: idea.whyNow.conclusion, description: plain(idea.whyNow.description) },

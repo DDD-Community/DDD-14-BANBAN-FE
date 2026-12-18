@@ -15,13 +15,15 @@ export interface IdeaDetail {
   title: string
   ideaName: string
   summary: string
+  /** 제목 영역 뒤 사진. 없으면 카테고리 색을 깐다 */
+  coverImage?: string
   sources: Source[]
   sourceSummary: string
   keywordCard: {
     prefix?: string
     name: string
     meta: string
-    metric: { icon: IconName; value: string; label: string }
+    metric?: { icon: IconName; value: string; label: string }
   }
   whyNow: {
     stats: [StatData, StatData]

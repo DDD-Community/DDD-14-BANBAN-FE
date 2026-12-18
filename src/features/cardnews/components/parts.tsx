@@ -40,13 +40,15 @@ export function CoverBookmark({
       aria-pressed={saved}
       onClick={onToggle}
       className={cn(
-        'absolute top-[30px] left-[242px] z-10 flex size-12 items-center justify-center rounded-full bg-real-white/30',
+        // 홈 카드 덱(261px)에서 카드 우측 상단 16px, 터치 영역 48px이 되도록 320px 기준 값으로 적는다(디자인 QA 12/18)
+        'absolute top-5 right-5 z-10 flex size-[59px] items-center justify-center rounded-full bg-real-white/30',
         'outline-none focus-visible:ring-2 focus-visible:ring-lime',
         className,
       )}
     >
       <Icon
         name={saved ? 'bookmark-filled' : 'bookmark'}
+        size={29}
         className={saved ? 'text-lime' : 'text-fg-primary'}
       />
     </button>
