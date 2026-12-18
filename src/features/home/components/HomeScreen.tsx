@@ -21,13 +21,23 @@ interface HomeScreenProps {
   getIdeaHref: (idea: IdeaCard) => string
   onOpenArchive: () => void
   onOpenSettings: () => void
+  /** 처음 보여 줄 오늘의 아이디어 카드 번호(0부터) */
+  cardIndex?: number
+  /** 오늘의 아이디어 카드를 넘기면 알린다. 상세에서 돌아왔을 때 보던 카드를 보여 주려고 쓴다 */
+  onCardIndexChange?: (index: number) => void
 }
 
 /**
  * 홈 화면. 오늘의 아이디어는 라우트 loader가 미리 받아 두고(Suspense),
  * 키워드 순위는 따로 받아서 늦게 와도 카드가 먼저 보이게 한다.
  */
-export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeScreenProps) {
+export function HomeScreen({
+  getIdeaHref,
+  onOpenArchive,
+  onOpenSettings,
+  cardIndex,
+  onCardIndexChange,
+}: HomeScreenProps) {
   const queryClient = useQueryClient()
   const { data: today } = useSuspenseQuery(todayIdeasQueryOptions())
   const keywords = useQuery(keywordRankingsQueryOptions())
@@ -72,7 +82,13 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
               />
             )}
             {today.ideas.length > 0 ? (
-              <IdeaDeck ideas={today.ideas} getHref={getIdeaHref} onToggleSave={handleToggleSave} />
+              <IdeaDeck
+                ideas={today.ideas}
+                getHref={getIdeaHref}
+                onToggleSave={handleToggleSave}
+                initialIndex={cardIndex}
+                onIndexChange={onCardIndexChange}
+              />
             ) : (
               <p className="flex h-[326px] items-center justify-center rounded-lg bg-gray-100 text-body-2 text-fg-tertiary">
                 오늘의 아이디어를 준비하고 있어요
