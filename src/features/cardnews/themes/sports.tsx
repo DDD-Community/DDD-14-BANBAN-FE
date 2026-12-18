@@ -2,7 +2,14 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import paper from '../assets/sports-paper.webp'
 import tape from '../assets/sports-tape.webp'
-import { CoverBookmark, DetailLink, KeywordChip, PostLink, PostMeta } from '../components/parts'
+import {
+  CoverBookmark,
+  CoverImage,
+  DetailLink,
+  KeywordChip,
+  PostLink,
+  PostMeta,
+} from '../components/parts'
 import { RichText } from '../components/RichText'
 import type { CardNewsTheme, CoverProps, SlideProps } from './types'
 
@@ -32,9 +39,9 @@ function Cover({ data, mode, saved = false, onToggleSave, href }: CoverProps) {
     <div className="absolute inset-0" style={paperStyle}>
       {data.coverImage && (
         // 피그마 확정 썸네일: 사진 위쪽 절반이 줄 노트 배경으로 옅어진다
-        <img
+        <CoverImage
           src={data.coverImage}
-          alt=""
+          fallback={data.coverFallback}
           className="absolute inset-x-0 top-0 h-[260px] w-full object-cover [mask-image:linear-gradient(to_bottom,black_60%,transparent)]"
         />
       )}

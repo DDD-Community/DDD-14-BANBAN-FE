@@ -17,6 +17,7 @@ export interface IdeaDetail {
   summary: string
   /** 제목 영역 뒤 사진. 없으면 카테고리 색을 깐다 */
   coverImage?: string
+  coverFallback?: string
   sources: Source[]
   sourceSummary: string
   keywordCard: {

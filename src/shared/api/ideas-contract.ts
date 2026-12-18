@@ -28,6 +28,8 @@ export interface CardNewsListResponse {
     keyword: string
     title?: string | null
     imageKey?: string | null
+    /** 분야 사진 구글 드라이브 '보기' 링크 */
+    imageUrl?: string | null
     hook?: string | null
   }[]
 }
@@ -60,6 +62,8 @@ export interface CardNewsDetailResponse {
   date: string
   card: CardResponse
   title?: string | null
+  /** 카드 사진 구글 드라이브 '보기' 링크(12/18 추가). 지금은 분야마다 한 장이다 */
+  imageUrl?: string | null
   slides?: { heading: string; body: string }[] | null
   ideas?: CardNewsIdea[] | null
 }

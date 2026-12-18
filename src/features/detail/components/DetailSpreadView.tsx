@@ -1,3 +1,4 @@
+import { CoverImage } from '@/features/cardnews'
 import { cn } from '@/shared/lib/cn'
 import type { ViewMode } from '@/shared/ui/view-toggle/ViewToggle'
 import { categoryLabel } from '@/shared/lib/category'
@@ -68,7 +69,11 @@ export function DetailSpreadView({
         >
           {idea.coverImage && (
             <div aria-hidden className="absolute inset-0 -z-10 bg-real-black">
-              <img src={idea.coverImage} alt="" className="size-full object-cover object-top" />
+              <CoverImage
+                src={idea.coverImage}
+                fallback={idea.coverFallback}
+                className="size-full object-cover object-top"
+              />
               <div className={cn('absolute inset-0', heroShade)} />
             </div>
           )}

@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { cn } from '@/shared/lib/cn'
 import { Icon } from '@/shared/ui/icon/Icon'
@@ -136,5 +136,31 @@ export function PostLink({
       {children}
       <span className="sr-only">(원문 새 창)</span>
     </a>
+  )
+}
+
+/**
+ * 카드 표지 사진. 서버 사진(구글 드라이브)을 못 불러오면 분야별 내장 사진으로 바꿔 그린다.
+ */
+export function CoverImage({
+  src,
+  fallback,
+  className,
+}: {
+  src: string
+  fallback?: string
+  className?: string
+}) {
+  const [failed, setFailed] = useState<string>()
+  const current = failed === src && fallback ? fallback : src
+  return (
+    <img
+      src={current}
+      alt=""
+      className={className}
+      onError={() => {
+        if (current !== fallback) setFailed(src)
+      }}
+    />
   )
 }
