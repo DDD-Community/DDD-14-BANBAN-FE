@@ -81,16 +81,16 @@ export function HomeScreen({ getIdeaHref, onOpenArchive, onOpenSettings }: HomeS
           </div>
         </section>
         {keywords.isSuccess ? (
-          <KeywordSection rankings={keywords.data} className="pt-[22px]" />
+          <KeywordSection rankings={keywords.data} className="pt-6" />
         ) : keywords.isError ? (
-          <div className="pt-[22px]">
+          <div className="pt-6">
             <LoadError
               message="키워드를 불러오지 못했어요"
               onRetry={() => void keywords.refetch()}
             />
           </div>
         ) : (
-          <KeywordSectionSkeleton className="pt-[22px]" />
+          <KeywordSectionSkeleton className="pt-6" />
         )}
       </main>
       <Toast message={toast} onClose={() => setToast(null)} />

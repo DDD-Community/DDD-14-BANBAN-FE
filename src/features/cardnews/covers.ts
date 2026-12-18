@@ -8,7 +8,7 @@ import sports from './assets/cover-sports.webp'
 
 /**
  * 관심 분야별 카드뉴스 표지 사진(디자이너 전달, 12/14).
- * 서버가 카드마다 이미지를 주지 않아서 분야마다 같은 사진을 쓴다. 원본은 1080×1350 webp로 줄였다.
+ * 서버가 카드마다 이미지를 주지 않아서 분야마다 같은 사진을 쓴다. 원본은 1080×1350 webp로 줄였다. AI·개발 사진은 디자인 QA(12/18)에서 바꿨다(683×1024).
  */
 const covers: Record<InterestCategory, string> = {
   DEV_AI: devAi,
