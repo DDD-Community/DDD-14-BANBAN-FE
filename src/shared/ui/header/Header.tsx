@@ -16,7 +16,7 @@ interface HeaderProps extends Omit<ComponentProps<'header'>, 'title'> {
   titleAs?: ElementType
 }
 
-/** 피그마 Header — 높이 44px, 좌우 여백 16px. */
+/** 피그마 Header — 높이 40px, 왼쪽 여백 16px·오른쪽 20px. */
 export function Header({
   title,
   align = 'left',
@@ -38,21 +38,21 @@ export function Header({
   if (align === 'center') {
     return (
       <header
-        className={cn('grid h-11 grid-cols-[1fr_auto_1fr] items-center px-4', className)}
+        className={cn('grid h-10 grid-cols-[1fr_auto_1fr] items-center pr-5 pl-4', className)}
         {...props}
       >
         <div className="flex justify-start">{back}</div>
         <Title className="truncate text-center text-head-3 text-fg-primary">{title}</Title>
-        <div className="flex items-center justify-end gap-3">{actions}</div>
+        <div className="flex items-center justify-end gap-4">{actions}</div>
       </header>
     )
   }
 
   return (
-    <header className={cn('flex h-11 items-center px-4', className)} {...props}>
+    <header className={cn('flex h-10 items-center pr-5 pl-4', className)} {...props}>
       {back}
       <Title className="min-w-0 flex-1 truncate text-head-3 text-fg-primary">{title}</Title>
-      {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-4">{actions}</div>}
     </header>
   )
 }

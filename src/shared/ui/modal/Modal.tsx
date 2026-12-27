@@ -24,28 +24,31 @@ export const ModalClose = Dialog.Close
 interface ModalContentProps extends Omit<ComponentProps<typeof Dialog.Content>, 'title'> {
   title: ReactNode
   description?: ReactNode
+  /** 피그마 modal(알림 물어보기)은 기본값, 피그마 Dialog(삭제·차단 확인)는 small */
+  size?: 'medium' | 'small'
 }
 
 export function ModalContent({
   title,
   description,
+  size = 'medium',
   className,
   children,
   ...props
 }: ModalContentProps) {
   return (
     <Dialog.Portal>
-      {/* 딤 배경: 검정 50%(디자인 확인 완료) */}
+      {/* 피그마 Dim — 검정 40% */}
       <Dialog.Overlay
         className={cn(
-          'fixed inset-0 z-50 bg-real-black/50',
+          'fixed inset-0 z-50 bg-real-black/40',
           'data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in motion-reduce:animate-none',
         )}
       />
       <Dialog.Content
         className={cn(
           'fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-40px)] max-w-80 -translate-x-1/2 -translate-y-1/2 flex-col gap-5',
-          'rounded-lg bg-real-white px-5 pt-6 pb-5 outline-none',
+          'rounded-3xl bg-real-white px-5 pt-6 pb-5 outline-none',
           'data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in motion-reduce:animate-none',
           className,
         )}
@@ -54,9 +57,21 @@ export function ModalContent({
         {...props}
       >
         <div className="flex flex-col items-center gap-1 text-center">
-          <Dialog.Title className="w-full text-head-2 text-fg-primary">{title}</Dialog.Title>
+          <Dialog.Title
+            className={cn(
+              'w-full text-fg-primary',
+              size === 'small' ? 'text-head-2-s' : 'text-head-2',
+            )}
+          >
+            {title}
+          </Dialog.Title>
           {description && (
-            <Dialog.Description className="w-full text-body-1 text-fg-secondary">
+            <Dialog.Description
+              className={cn(
+                'w-full text-fg-secondary',
+                size === 'small' ? 'text-body-2' : 'text-body-1',
+              )}
+            >
               {description}
             </Dialog.Description>
           )}
@@ -96,7 +111,7 @@ interface ConfirmModalProps {
 }
 
 /**
- * 피그마 Modal 그대로의 '취소 / 확인' 확인 창. 대부분의 경우 이것만 쓰면 된다.
+ * 피그마 Dialog 그대로의 '취소 / 확인' 확인 창. 대부분의 경우 이것만 쓰면 된다.
  * 버튼 구성이 다르면 Modal·ModalContent·ModalActions를 직접 조합한다.
  *
  * @example
@@ -117,15 +132,24 @@ export function ConfirmModal({
 
   return (
     <Modal open={open} onOpenChange={onOpenChange}>
-      <ModalContent title={shownTitle} description={shownDescription}>
+      <ModalContent size="small" title={shownTitle} description={shownDescription}>
         <ModalActions>
           <ModalClose asChild>
-            <Button variant="tertiary" size="medium" className="flex-1">
+            <Button
+              variant="tertiary"
+              size="medium"
+              className="flex-1 text-body-1 text-fg-secondary"
+            >
               {cancelLabel}
             </Button>
           </ModalClose>
           <ModalClose asChild>
-            <Button variant="black" size="medium" className="flex-1" onClick={onConfirm}>
+            <Button
+              variant="black"
+              size="medium"
+              className="flex-1 text-head-3"
+              onClick={onConfirm}
+            >
               {confirmLabel}
             </Button>
           </ModalClose>
