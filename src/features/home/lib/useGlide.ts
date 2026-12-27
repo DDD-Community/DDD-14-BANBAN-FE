@@ -21,14 +21,14 @@ export function useGlide(initial: number) {
     setPosition(next)
   }
 
-  const glide = (target: number) => {
+  const glide = (target: number, duration = DURATION_MS) => {
     const from = latest.current
     if (from === target || prefersReducedMotion()) return jump(target)
     cancelAnimationFrame(frame.current)
     let startedAt: number | undefined
     const step = (now: number) => {
       startedAt ??= now
-      const progress = Math.min((now - startedAt) / DURATION_MS, 1)
+      const progress = Math.min((now - startedAt) / duration, 1)
       latest.current = from + (target - from) * (1 - (1 - progress) ** 3)
       setPosition(latest.current)
       if (progress < 1) frame.current = requestAnimationFrame(step)

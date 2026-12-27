@@ -103,6 +103,7 @@ export function HomeScreen({
               key={ideas[0]?.id}
               ideas={ideas}
               initialIndex={index}
+              spinIn={!ideaId && !date}
               onIndexChange={(next) => setSelectedId(ideas[next]?.id)}
               onSettle={(next) => onIdeaChange(ideas[next]?.id)}
               className="min-h-[300px] flex-1"
@@ -134,14 +135,19 @@ export function HomeScreen({
 function HomeTitle({ daysBefore }: { daysBefore: number }) {
   return (
     <h1 className="mt-[33px] flex items-center gap-1 px-5 text-title-1 whitespace-nowrap text-gray-700">
-      {daysBefore > 0 ? (
-        `${daysBefore}일 전`
-      ) : (
-        <>
-          <Icon name="fire" size={30} className="text-navy" />
-          오늘의
-        </>
-      )}{' '}
+      <span
+        key={daysBefore}
+        className="flex animate-fade-in items-center gap-1 motion-reduce:animate-none"
+      >
+        {daysBefore > 0 ? (
+          `${daysBefore}일 전`
+        ) : (
+          <>
+            <Icon name="fire" size={30} className="text-navy" />
+            오늘의
+          </>
+        )}
+      </span>{' '}
       <span className="bg-lime-200 text-real-black">뜰각은?</span>
     </h1>
   )
@@ -159,7 +165,7 @@ function DescriptionCard({ idea, className }: { idea: IdeaSummary; className?: s
       {[idea.description, idea.solution].filter(Boolean).map((line) => (
         <li
           key={line}
-          className="relative before:absolute before:top-[9px] before:-left-3 before:size-[3px] before:rounded-full before:bg-fg-secondary"
+          className="relative animate-fade-in before:absolute before:top-[9px] before:-left-3 before:size-[3px] before:rounded-full before:bg-fg-secondary motion-reduce:animate-none"
         >
           <span className="line-clamp-2">{line}</span>
         </li>
@@ -176,8 +182,8 @@ export function HomeScreenSkeleton() {
       aria-label="불러오는 중"
       className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-white px-5 pt-[calc(env(safe-area-inset-top)+73px)] pb-[max(20px,env(safe-area-inset-bottom))]"
     >
-      <div className="h-[39px] w-48 rounded-lg bg-gray-150" />
-      <div className="flex flex-1 flex-col items-start justify-center gap-10 pl-[104px]">
+      <div className="h-[39px] w-48 animate-pulse rounded-lg bg-gray-150 motion-reduce:animate-none" />
+      <div className="flex flex-1 animate-pulse flex-col items-start justify-center gap-10 pl-[104px] motion-reduce:animate-none">
         <div className="h-7 w-24 rounded-lg bg-gray-150" />
         <div className="h-14 w-52 rounded-lg bg-gray-150" />
         <div className="h-10 w-36 rounded-lg bg-gray-150" />

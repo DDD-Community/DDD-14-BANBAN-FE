@@ -36,6 +36,9 @@ type Story = StoryObj<typeof meta>
 /** 최신 아이디어 위에는 날짜만 있다 */
 export const Default: Story = { name: '처음 (최신 아이디어)' }
 
+/** 홈을 처음 열 때. 살짝 돌아와 멈춰서 돌려 고르는 휠이라는 걸 보여 준다 */
+export const SpinIn: Story = { name: '처음 열 때 돌아와 멈춤', args: { spinIn: true } }
+
 /** 지난 날짜로 넘어가면 날짜 칸이 사이에 끼어 있다 */
 export const PreviousDay: Story = { name: '1일 전으로 넘어갈 때', args: { initialIndex: 4 } }
 
