@@ -232,6 +232,16 @@
   /* 토스트가 떠오르고 옅어질 때 */
   --animate-toast-in: toast-in 250ms ease-out;
   --animate-toast-out: fade-out 200ms ease-in forwards;
+  /*
+   * 홈 → 상세 전환(피그마 '제안) flow-idea-detail').
+   * 홈: 고른 점이 250ms ease-in으로 퍼지고 400ms linear로 화면을 덮는다.
+   * 상세: 덮인 라임이 200ms에 걷히고, 라임이 위에서 내려오며 내용이 600ms ease-in으로 나타난다.
+   */
+  --animate-bloom: bloom 650ms forwards;
+  --animate-bloom-backdrop: fade-in 250ms ease-in;
+  --animate-bloom-clear: fade-out 200ms ease-out forwards;
+  --animate-bloom-fall: bloom-fall 600ms ease-in 200ms backwards;
+  --animate-bloom-appear: fade-in 600ms ease-in 200ms backwards;
 
   @keyframes fade-in {
     from {
@@ -259,7 +269,29 @@
       transform: translateY(16px);
     }
   }
+  @keyframes bloom {
+    from {
+      /* 휠에서 고른 점의 크기: 22px / 298px */
+      transform: scale(0.074);
+      animation-timing-function: ease-in;
+    }
+    38.5% {
+      transform: scale(1);
+      animation-timing-function: linear;
+    }
+    to {
+      transform: scale(var(--bloom-cover));
+    }
+  }
+  @keyframes bloom-fall {
+    from {
+      transform: scaleY(0);
+    }
+  }
 }
+
+/* 홈에서 라임으로 덮인 채 넘어온 상세가 라임을 걷어 내는 동안(data-blooming) */
+@custom-variant blooming (&:where([data-blooming] *));
 
 @layer base {
   body {

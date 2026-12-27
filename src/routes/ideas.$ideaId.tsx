@@ -1,8 +1,24 @@
-import { createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
+import { useState } from 'react'
+import {
+  createFileRoute,
+  useLocation,
+  useRouter,
+  type ErrorComponentProps,
+} from '@tanstack/react-router'
 import { CommentSection, TryCards } from '@/features/community'
 import { DetailScreen, DetailScreenSkeleton } from '@/features/detail'
 import { IdeaNotFoundError, ideaQueryOptions, savedIdsQueryOptions } from '@/features/idea'
 import { LoadError } from '@/shared/ui/load-error/LoadError'
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** 홈이 화면을 라임으로 덮은 채 상세로 넘긴 시각 */
+    bloomedAt?: number
+  }
+}
+
+/** 이보다 늦게 열렸으면 그사이 스켈레톤을 봤거나 새로 고친 것이라 전환을 잇지 않는다(라우터 pendingMs) */
+const BLOOM_VALID_MS = 1000
 
 export const Route = createFileRoute('/ideas/$ideaId')({
   // 저장 상태가 사용자마다 달라서 기기에서만 그린다
@@ -26,10 +42,13 @@ function IdeaPage() {
   const { ideaId } = Route.useParams()
   const { comment } = Route.useSearch()
   const router = useRouter()
+  const bloomedAt = useLocation({ select: ({ state }) => state.bloomedAt ?? 0 })
+  const [bloomed] = useState(() => Date.now() - bloomedAt < BLOOM_VALID_MS)
 
   return (
     <DetailScreen
       ideaId={ideaId}
+      bloomed={bloomed}
       onBack={() => {
         // 홈·보관함에서 열었으면 보던 곳으로, 링크로 바로 들어왔으면 홈으로
         if (router.history.canGoBack()) router.history.back()

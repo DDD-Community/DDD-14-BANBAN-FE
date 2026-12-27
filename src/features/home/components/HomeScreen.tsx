@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ideaKeys, recentIdeasQueryOptions, type IdeaSummary } from '@/features/idea'
@@ -9,10 +9,14 @@ import { Button } from '@/shared/ui/button/Button'
 import { Header } from '@/shared/ui/header/Header'
 import { IconButton } from '@/shared/ui/icon-button/IconButton'
 import { Icon } from '@/shared/ui/icon/Icon'
+import { prefersReducedMotion } from '../lib/motion'
+import { Bloom } from './Bloom'
 import { IdeaWheel } from './IdeaWheel'
 
 interface HomeScreenProps {
   getIdeaHref: (idea: IdeaSummary) => string
+  /** '아이디어 보기'를 눌러 고른 점이 화면을 라임으로 다 덮으면 부른다. 이때 상세로 넘긴다 */
+  onOpenIdea: (idea: IdeaSummary) => void
   /** 처음 보여 줄 아이디어. 상세에서 돌아왔을 때 보던 아이디어 */
   ideaId?: string
   /** 처음 보여 줄 날짜. 새 아이디어 알림을 눌렀을 때 그날의 첫 아이디어를 보여 준다 */
@@ -29,6 +33,7 @@ interface HomeScreenProps {
 /** 홈. 최근 3일 치 아이디어를 휠에서 골라 상세로 간다. 열 때마다 최신 아이디어부터 보여 준다 */
 export function HomeScreen({
   getIdeaHref,
+  onOpenIdea,
   ideaId,
   date,
   onIdeaChange,
@@ -54,6 +59,20 @@ export function HomeScreen({
   )
   const idea = ideas[index]
 
+  const main = useRef<HTMLElement>(null)
+  const [bloom, setBloom] = useState<{ x: number; y: number } | null>(null)
+  const handleOpen = (event: MouseEvent) => {
+    const dot = main.current?.querySelector('[data-selected-dot]')
+    // 새 탭으로 열거나 '동작 줄이기'를 켰으면 전환 없이 링크대로 간다
+    const newTab = event.metaKey || event.ctrlKey || event.shiftKey
+    if (!idea || !dot || newTab || prefersReducedMotion()) return
+    event.preventDefault()
+    const { left, top, width, height } = dot.getBoundingClientRect()
+    setBloom({ x: left + width / 2, y: top + height / 2 })
+    // 돌아왔을 때 보던 아이디어가 그대로 있게 주소에 남긴다
+    onIdeaChange(idea.id)
+  }
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-white pt-[env(safe-area-inset-top)]">
       <Header
@@ -75,7 +94,7 @@ export function HomeScreen({
           </>
         }
       />
-      <main className="flex flex-1 flex-col">
+      <main ref={main} className="flex flex-1 flex-col">
         <HomeTitle daysBefore={idea ? daysAgo(idea.date, today) : 0} />
         {idea ? (
           <>
@@ -94,9 +113,12 @@ export function HomeScreen({
                 <DescriptionCard idea={idea} className="absolute inset-x-0 bottom-0" />
               </div>
               <Button asChild className="mt-[42px]">
-                <Link to={getIdeaHref(idea)}>아이디어 보기</Link>
+                <Link to={getIdeaHref(idea)} onClick={handleOpen}>
+                  아이디어 보기
+                </Link>
               </Button>
             </div>
+            {bloom && <Bloom {...bloom} onCovered={() => onOpenIdea(idea)} />}
           </>
         ) : (
           <p className="m-auto pb-40 text-body-1 text-fg-tertiary">

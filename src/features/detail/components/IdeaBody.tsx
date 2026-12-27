@@ -9,11 +9,10 @@ interface IdeaBodyProps {
   onOpenSources: () => void
 }
 
-/** 상세 본문: 표지 → 무슨 일이야? → 뭐가 불편한데? → 이걸 만들면 뜰각 → 추천 기능 */
+/** 상세 본문: 무슨 일이야? → 뭐가 불편한데? → 이걸 만들면 뜰각 → 추천 기능 */
 export function IdeaBody({ idea, onOpenSources }: IdeaBodyProps) {
   return (
     <>
-      <Cover idea={idea} />
       <StorySection title={`${idea.keyword}, 무슨 일이야?`} text={idea.happening}>
         {idea.sources.length > 0 && (
           <button
@@ -38,12 +37,18 @@ export function IdeaBody({ idea, onOpenSources }: IdeaBodyProps) {
   )
 }
 
-/** 피그마 Intro */
-function Cover({ idea }: { idea: Idea }) {
+/** 피그마 Intro. 홈에서 이어질 때는 라임이 위에서 내려오고 글이 뒤따라 나타난다 */
+export function Cover({ idea }: { idea: Idea }) {
   return (
-    <section className="flex min-h-[270px] flex-col items-start justify-end gap-2 bg-linear-to-b from-lime to-white px-5 pt-1 pb-5">
-      <p className="rounded-lg bg-black px-2 py-1 text-body-2 text-lime">#{idea.keyword}</p>
-      <div className="flex w-full items-end">
+    <section className="relative isolate flex min-h-[270px] flex-col items-start justify-end gap-2 px-5 pt-1 pb-5">
+      <span
+        aria-hidden
+        className="absolute inset-0 -z-10 origin-top bg-linear-to-b from-lime to-white blooming:animate-bloom-fall"
+      />
+      <p className="rounded-lg bg-black px-2 py-1 text-body-2 text-lime blooming:animate-bloom-appear">
+        #{idea.keyword}
+      </p>
+      <div className="flex w-full items-end blooming:animate-bloom-appear">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-big text-fg-primary">{idea.name}</h1>
           <p className="px-1 text-body-1 text-fg-secondary">{idea.hook}</p>

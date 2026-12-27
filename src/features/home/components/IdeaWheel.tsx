@@ -228,6 +228,7 @@ function IdeaRow({ id, idea, look, style, onSelect }: IdeaRowProps) {
       />
       <span
         aria-hidden
+        data-selected-dot={look === 'selected' || undefined}
         className={cn(
           'pointer-events-none absolute -translate-1/2 rounded-full transition-[width,height,background-color]',
           EASE,

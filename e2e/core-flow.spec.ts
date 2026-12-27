@@ -24,6 +24,17 @@ test('휠에서 고른 아이디어를 상세로 열고, 돌아오면 그 자리
   await expect(selectedIdea(page)).toContainText('중고 옷 시세 비교')
 })
 
+test('홈에서 퍼진 라임을 상세가 이어받아 걷고, 끝나면 전환 표시를 지운다', async ({ page }) => {
+  await page.goto('/home')
+  await page.getByRole('link', { name: '아이디어 보기' }).click()
+
+  // 표시가 남아 있으면 댓글을 쓰고 아래 버튼이 다시 보일 때마다 나타나는 움직임이 되풀이된다
+  const blooming = page.locator('[data-blooming]')
+  await blooming.waitFor({ state: 'attached' })
+  await blooming.waitFor({ state: 'detached' })
+  await expect(page.getByRole('heading', { level: 1, name: '특별관 비교 서비스' })).toBeVisible()
+})
+
 test('지난 날짜로 넘어가면 제목이 바뀌고 마지막에서 멈춘다', async ({ page }) => {
   await page.goto('/home')
   await page.getByRole('listbox', { name: '아이디어' }).focus()

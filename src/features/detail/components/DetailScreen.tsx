@@ -14,7 +14,7 @@ import { Header } from '@/shared/ui/header/Header'
 import { IconButton } from '@/shared/ui/icon-button/IconButton'
 import { Icon } from '@/shared/ui/icon/Icon'
 import { Toast, type Notify } from '@/shared/ui/toast/Toast'
-import { IdeaBody } from './IdeaBody'
+import { Cover, IdeaBody } from './IdeaBody'
 import { SourcesSheet } from './SourcesSheet'
 
 /**
@@ -25,17 +25,21 @@ const SHARE_URL: string | undefined = undefined
 
 interface DetailScreenProps {
   ideaId: string
+  /** 홈이 라임으로 덮은 화면을 이어받아 걷어 내며 연다 */
+  bloomed?: boolean
   onBack: () => void
   /** 본문 아래에 이어지는 하트·댓글. 안내 문구는 notify로 같은 토스트에 띄운다 */
   children?: (notify: Notify) => ReactNode
 }
 
 /** 아이디어 상세. 위 헤더와 아래 버튼은 스크롤해도 그대로 있다 */
-export function DetailScreen({ ideaId, onBack, children }: DetailScreenProps) {
+export function DetailScreen({ ideaId, bloomed = false, onBack, children }: DetailScreenProps) {
   const { data: idea } = useSuspenseQuery(ideaQueryOptions(ideaId))
   const { data: savedIds } = useQuery(savedIdsQueryOptions())
   const saved = savedIds?.some((item) => item.ideaId === ideaId) ?? false
   const toggleSave = useToggleSaveIdea(ideaId)
+  // 끝나면 꺼 둔다. 켜 둔 채면 댓글을 쓰고 아래 버튼이 다시 보일 때마다 나타나는 움직임이 되풀이된다
+  const [blooming, setBlooming] = useState(bloomed)
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [toast, setToast] = useState<{ message: string; failed: boolean } | null>(null)
   const notify: Notify = (message, failed = false) => setToast({ message, failed })
@@ -58,11 +62,22 @@ export function DetailScreen({ ideaId, onBack, children }: DetailScreenProps) {
   }
 
   return (
-    <div className="group/detail mx-auto min-h-dvh max-w-[480px] bg-white">
+    <div
+      data-blooming={blooming || undefined}
+      onAnimationEnd={({ animationName }) => animationName === 'bloom-fall' && setBlooming(false)}
+      className="group/detail mx-auto min-h-dvh max-w-[480px] bg-white"
+    >
+      {blooming && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-50 animate-bloom-clear bg-lime"
+        />
+      )}
       <div className="sticky top-0 z-10 bg-real-white pt-[env(safe-area-inset-top)]">
         <Header
           title={null}
           titleAs="div"
+          className="blooming:animate-bloom-appear"
           onBack={onBack}
           actions={
             <>
@@ -77,11 +92,14 @@ export function DetailScreen({ ideaId, onBack, children }: DetailScreenProps) {
         />
       </div>
       <main>
-        <IdeaBody idea={idea} onOpenSources={() => setSourcesOpen(true)} />
-        {children?.(notify)}
+        <Cover idea={idea} />
+        <div className="blooming:animate-bloom-appear">
+          <IdeaBody idea={idea} onOpenSources={() => setSourcesOpen(true)} />
+          {children?.(notify)}
+        </div>
       </main>
       {/* 피그마 BottomCTA. 댓글을 쓰는 동안에는 키보드 위로 올라오지 않게 숨긴다 */}
-      <div className="sticky bottom-0 z-10 flex gap-2.5 bg-real-white px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] group-has-[textarea:focus]/detail:hidden">
+      <div className="sticky bottom-0 z-10 flex gap-2.5 bg-real-white px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] group-has-[textarea:focus]/detail:hidden blooming:*:animate-bloom-appear">
         <Button
           onClick={handleToggleSave}
           className={cn('h-[54px] flex-1', saved && 'bg-gray-100 active:bg-gray-200')}

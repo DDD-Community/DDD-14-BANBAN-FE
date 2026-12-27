@@ -35,6 +35,7 @@ async function setup({
   queryClient.setDefaultOptions({ queries: { staleTime: Infinity } })
   queryClient.setQueryData(ideaKeys.recent(), data)
   const onIdeaChange = vi.fn()
+  const onOpenIdea = vi.fn()
   const router = createRouter({
     history: createMemoryHistory(),
     routeTree: createRootRoute({
@@ -42,6 +43,7 @@ async function setup({
         <Suspense>
           <HomeScreen
             getIdeaHref={({ id }) => `/ideas/${id}`}
+            onOpenIdea={onOpenIdea}
             onIdeaChange={onIdeaChange}
             onOpenSettings={vi.fn()}
             onOpenNotifications={vi.fn()}
@@ -55,7 +57,7 @@ async function setup({
   // 테스트용 라우터라 앱에 등록한 라우터 타입과 다르다
   const utils = renderWithProviders(<RouterProvider router={router as never} />, { queryClient })
   await screen.findByRole('heading', { level: 1 })
-  return { ...utils, queryClient, onIdeaChange }
+  return { ...utils, router, queryClient, onIdeaChange, onOpenIdea }
 }
 
 beforeEach(() => {
@@ -79,6 +81,29 @@ describe('HomeScreen', () => {
       'href',
       '/ideas/2026-12-27-%ED%8A%B9%EB%B3%84%EA%B4%80%20%EB%B9%84%EA%B5%90',
     )
+  })
+
+  it('버튼을 누르면 라임이 화면을 다 덮은 뒤에 상세로 넘긴다', async () => {
+    const { user, onIdeaChange, onOpenIdea } = await setup()
+
+    await user.click(screen.getByRole('link', { name: '아이디어 보기' }))
+    // 돌아왔을 때 보던 자리로 오게 고른 아이디어를 먼저 남긴다
+    expect(onIdeaChange).toHaveBeenLastCalledWith('2026-12-27-특별관 비교')
+    expect(onOpenIdea).not.toHaveBeenCalled()
+
+    act(() => {
+      vi.advanceTimersByTime(650)
+    })
+    expect(onOpenIdea).toHaveBeenCalledExactlyOnceWith(ideas[0])
+  })
+
+  it("기기에서 '동작 줄이기'를 켰으면 전환 없이 바로 상세로 간다", async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const { user, router, onOpenIdea } = await setup()
+
+    await user.click(screen.getByRole('link', { name: '아이디어 보기' }))
+    expect(router.history.location.pathname).toMatch(/^\/ideas\/2026-12-27-/)
+    expect(onOpenIdea).not.toHaveBeenCalled()
   })
 
   it('고른 아이디어의 날짜에 따라 제목이 바뀌고 설명도 같이 바뀐다', async () => {

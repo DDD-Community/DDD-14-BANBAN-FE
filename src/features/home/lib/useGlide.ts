@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { prefersReducedMotion } from './motion'
 
 /** 확정 디자인의 휠 전환: 0.4초, ease-out */
 const DURATION_MS = 400
-
-const prefersReducedMotion = () =>
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /**
  * 휠의 지금 위치. glide는 목표까지 부드럽게, jump는 바로 옮긴다.
