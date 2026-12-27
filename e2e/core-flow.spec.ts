@@ -1,67 +1,41 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 /**
- * UT(12/19) 핵심 시나리오 중 FE 담당 구간: 홈 → 카드뉴스 → 아이디어 저장 → 보관함 확인.
- * 홈의 빈 결과·오류를 독립적으로 재현하기 위해 /home에서 시작한다.
- * API 응답과 북마크는 dev:mock의 MSW 핸들러에서 제공한다.
+ * 핵심 흐름: 홈 휠에서 고르기 → 상세 → 보관함.
+ * 홈의 빈 결과·오류를 따로 재현하려고 /home에서 시작한다.
+ * API 응답은 dev:mock의 예시 서버(shared/mocks/example-server.ts)가 준다.
  */
-test('홈에서 카드뉴스를 넘겨 보고 저장하면 보관함에서 다시 볼 수 있다', async ({ page }) => {
+const selectedIdea = (page: Page) => page.getByRole('option', { selected: true })
+
+test('휠에서 고른 아이디어를 상세로 열고, 돌아오면 그 자리에 있다', async ({ page }) => {
   await page.goto('/home')
-  await expect(page.getByRole('heading', { name: '오늘의 뜰각' })).toBeVisible()
-  await expect(
-    page.getByRole('list', { name: '오늘의 아이디어' }).getByRole('listitem'),
-  ).toHaveCount(3)
+  await expect(page.getByRole('heading', { name: '오늘의 뜰각은?' })).toBeVisible()
+  await expect(page.getByRole('option')).toHaveCount(15)
+  await expect(selectedIdea(page)).toContainText('특별관 비교 서비스')
 
-  // 홈 카드 → 카드뉴스
-  await page.getByRole('link', { name: /MCP 서버 비교 보드/ }).click()
-  await expect(page).toHaveURL(/\/ideas\/1-2026-12-01-1$/)
-  const progress = page.getByRole('progressbar')
-  await expect(progress).toHaveAttribute('aria-valuenow', '1')
+  // 아래에 보이는 아이디어를 누르면 가운데로 온다
+  await page.getByRole('option', { name: /중고 옷 시세 비교/ }).click()
+  await expect(selectedIdea(page)).toContainText('중고 옷 시세 비교')
+  await expect(page.getByText('무신사 유즈드는 옷을 사고파는 중고 거래 서비스예요.')).toBeVisible()
 
-  // 4장 끝까지 넘기기
-  for (const step of ['2', '3', '4']) {
-    await page.getByRole('button', { name: '다음' }).click()
-    await expect(progress).toHaveAttribute('aria-valuenow', step)
-  }
-
-  // 마지막 장에서 저장 → 토스트 → 버튼이 '보관함에서 보기'로 바뀜
-  await page.getByRole('button', { name: '보관함에 저장' }).last().click()
-  await expect(page.getByText('보관함에 저장했어요', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '보관함에서 보기' }).click()
-
-  // 보관함에서 확인하고 다시 열기
-  await expect(page).toHaveURL(/\/archive$/)
-  await expect(page.getByText('저장한 아이디어 1개')).toBeVisible()
-  await page.reload()
-  await page.getByRole('link', { name: /MCP 서버 비교 보드/ }).click()
-  await expect(page).toHaveURL(/\/ideas\/1-2026-12-01-1$/)
-  await expect(page.getByRole('button', { name: '보관함에서 빼기' })).toBeVisible()
-  await page.getByRole('radio', { name: '펼쳐보기' }).click()
-  await expect(page).toHaveURL(/view=spread$/)
-  await expect(
-    page.getByRole('heading', { name: 'MCP 서버, 비교해주면 어때?', level: 1 }),
-  ).toBeVisible()
+  await page.getByRole('link', { name: '아이디어 보기' }).click()
+  await expect(page).toHaveURL(/\/ideas\/2-\d{4}-\d{2}-\d{2}-2$/)
+  await page.goBack()
+  await expect(selectedIdea(page)).toContainText('중고 옷 시세 비교')
 })
 
-test('보관함에서 골라 삭제하면 목록에서 빠지고 알림이 뜬다', async ({ page }) => {
+test('지난 날짜로 넘어가면 제목이 바뀌고 마지막에서 멈춘다', async ({ page }) => {
   await page.goto('/home')
-  await expect(page.getByRole('heading', { name: '오늘의 뜰각' })).toBeVisible()
-  await page.getByRole('button', { name: '보관함에 저장' }).first().click()
-  await expect(page.getByRole('button', { name: '보관함에서 빼기' })).toHaveCount(1)
+  await page.getByRole('listbox', { name: '아이디어' }).focus()
 
-  await page.getByRole('button', { name: '보관함', exact: true }).click()
-  await expect(page.getByText('저장한 아이디어 1개')).toBeVisible()
+  for (let count = 0; count < 5; count++) await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('heading', { name: '1일 전 뜰각은?' })).toBeVisible()
+  await expect(selectedIdea(page)).toContainText('마켓 지도 모음')
 
-  await page.getByRole('button', { name: '편집' }).click()
-  // 편집 중에는 카드 전체가 선택 영역(label)이라 카드를 누르면 체크된다
-  const select = page.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' })
-  await page.locator('label').filter({ has: select }).click()
-  await expect(select).toBeChecked()
-  await page.getByRole('button', { name: '1개 삭제' }).click()
-  await page.getByRole('button', { name: '확인' }).click()
-
-  await expect(page.getByRole('dialog', { name: '삭제되었습니다.' })).toBeVisible()
-  await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('heading', { name: '2일 전 뜰각은?' })).toBeVisible()
+  await expect(selectedIdea(page)).toContainText('동네 러닝 짝 찾기')
 })
 
 test('로그인 뒤 화면은 검색에 노출되지 않는다', async ({ page }) => {
@@ -73,24 +47,24 @@ test('로그인 뒤 화면은 검색에 노출되지 않는다', async ({ page }
   }
 })
 
-test('오늘의 아이디어 요청 중에는 로딩 상태가 보인다', async ({ page }) => {
+test('아이디어를 받는 동안에는 로딩 상태가 보인다', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('banban.mock.trend-scenario', 'slow'))
   await page.goto('/home')
   await expect(page.getByLabel('불러오는 중')).toBeVisible()
-  await expect(page.getByRole('heading', { name: '오늘의 뜰각' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '오늘의 뜰각은?' })).toBeVisible()
 })
 
-test('응답에 카드가 없으면 준비 중 안내를 보여 준다', async ({ page }) => {
+test('아이디어가 없으면 준비 중 안내를 보여 준다', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('banban.mock.trend-scenario', 'empty'))
   await page.goto('/home')
   await expect(page.getByText('오늘의 아이디어를 준비하고 있어요')).toBeVisible()
 })
 
-test('오늘의 아이디어를 불러오지 못한 뒤 다시 시도할 수 있다', async ({ page }) => {
+test('아이디어를 불러오지 못한 뒤 다시 시도할 수 있다', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('banban.mock.trend-scenario', 'error'))
   await page.goto('/home')
   await expect(page.getByText('오늘의 아이디어를 불러오지 못했어요')).toBeVisible()
   await page.evaluate(() => sessionStorage.removeItem('banban.mock.trend-scenario'))
   await page.getByRole('button', { name: '다시 시도' }).click()
-  await expect(page.getByRole('heading', { name: '오늘의 뜰각' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '오늘의 뜰각은?' })).toBeVisible()
 })

@@ -35,7 +35,7 @@ export interface CardNewsListResponse {
 }
 
 /** 카드뉴스 문구. 아직 생성되지 않은 카드는 ideas가 빈 배열로 온다 */
-export interface CardNewsIdea {
+interface CardNewsIdea {
   keyword?: string | null
   image_key?: string | null
   hook?: string | null
@@ -66,12 +66,6 @@ export interface CardNewsDetailResponse {
   imageUrl?: string | null
   slides?: { heading: string; body: string }[] | null
   ideas?: CardNewsIdea[] | null
-}
-
-/** GET /trend-ideas/popular-keywords — 분야별 인기 키워드(1위부터) */
-export interface PopularKeywordsResponse {
-  date: string
-  categories: { categoryId: number; keywords: string[] }[]
 }
 
 export interface SaveBookmarkRequest {

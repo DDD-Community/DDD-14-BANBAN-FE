@@ -18,14 +18,10 @@ export interface Idea extends IdeaSummary {
   hook: string
   happening: string
   pain: string
-  features: IdeaFeature[]
+  /** 뜰각이 추천하는 핵심 기능 2~3개 */
+  features: { name: string; reason: string }[]
   /** 참고한 글(최대 3개). 없으면 화면에서 숨긴다 */
   sources: IdeaSource[]
-}
-
-export interface IdeaFeature {
-  name: string
-  reason: string
 }
 
 export interface IdeaSource {

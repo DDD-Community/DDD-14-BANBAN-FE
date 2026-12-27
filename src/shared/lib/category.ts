@@ -11,16 +11,6 @@ export const categoryLabel: Record<Category, string> = {
 export type InterestCategory =
   'DEV_AI' | 'GAME' | 'SHOPPING_FASHION' | 'SPORTS' | 'ENTERTAINMENT' | 'FOOD'
 
-/** 관심 분야 이름. 온보딩·설정의 분야 이름과 같다. */
-export const interestLabel: Record<InterestCategory, string> = {
-  DEV_AI: '개발 · AI 도구',
-  GAME: '게임',
-  SHOPPING_FASHION: '쇼핑 · 패션',
-  SPORTS: '스포츠',
-  ENTERTAINMENT: '연예',
-  FOOD: '음식',
-}
-
 // 피그마 확정 디자인(카드뉴스 '01. 개발•AI, 게임', '연예, 쇼핑패션 썸네일')대로
 // GAME은 개발·AI 테마, SHOPPING_FASHION은 연예 테마를 쓴다.
 const themeByInterest: Record<InterestCategory, Category> = {

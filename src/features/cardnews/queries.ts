@@ -16,7 +16,7 @@ function retry(failureCount: number, error: Error) {
   return failureCount < 1
 }
 
-export function todayIdeasQueryOptions() {
+function todayIdeasQueryOptions() {
   return queryOptions({
     queryKey: ideaKeys.today(),
     queryFn: ({ client, signal }) =>

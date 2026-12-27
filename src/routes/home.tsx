@@ -1,21 +1,27 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useQueryErrorResetBoundary } from '@tanstack/react-query'
-import { todayIdeasQueryOptions } from '@/features/cardnews'
 import { HomeScreen, HomeScreenSkeleton } from '@/features/home'
+import { recentIdeasQueryOptions } from '@/features/idea'
 import { LoadError } from '@/shared/ui/load-error/LoadError'
 
+interface HomeSearch {
+  /** 보던 아이디어. 상세에서 뒤로 왔을 때 그 자리로 돌아온다 */
+  idea?: string
+  /** 새 아이디어 알림을 받은 날. 그날의 첫 아이디어부터 보여 준다 */
+  date?: string
+}
+
 export const Route = createFileRoute('/home')({
-  // 로그인한 사용자마다 내용이 달라서 프리렌더·서버 렌더 없이 기기에서만 그린다
+  // 로그인한 사용자만 보는 화면이라 프리렌더·서버 렌더 없이 기기에서만 그린다
   ssr: false,
-  // ?card=1 이면 2번째 카드부터 보여 준다. 상세에서 뒤로 왔을 때 보던 카드로 돌아오게 한다(검수 12/19)
-  validateSearch: (search: Record<string, unknown>): { card?: number } => {
-    const card = Number(search.card)
-    return Number.isInteger(card) && card > 0 ? { card } : {}
-  },
+  validateSearch: (search: Record<string, unknown>): HomeSearch => ({
+    ...(typeof search.idea === 'string' && { idea: search.idea }),
+    ...(typeof search.date === 'string' && { date: search.date }),
+  }),
   head: () => ({
     meta: [{ title: '뜰각' }, { name: 'robots', content: 'noindex' }],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(todayIdeasQueryOptions()),
+  loader: ({ context }) => context.queryClient.ensureQueryData(recentIdeasQueryOptions()),
   pendingComponent: HomeScreenSkeleton,
   errorComponent: HomeErrorPage,
   component: HomePage,
@@ -23,22 +29,27 @@ export const Route = createFileRoute('/home')({
 
 function HomePage() {
   const navigate = Route.useNavigate()
-  const { card } = Route.useSearch()
+  const { idea, date } = Route.useSearch()
 
   return (
     <HomeScreen
-      getIdeaHref={(idea) => `/ideas/${idea.id}`}
-      onOpenArchive={() => void navigate({ to: '/archive' })}
-      onOpenSettings={() => void navigate({ to: '/settings' })}
-      cardIndex={card}
-      // 넘길 때마다 기록이 쌓이지 않게 지금 주소만 바꾼다
-      onCardIndexChange={(index) =>
+      // 홈을 보는 중에 다른 날 알림을 누르면 그날 아이디어로 다시 연다
+      key={date}
+      ideaId={idea}
+      date={date}
+      getIdeaHref={({ id }) => `/ideas/${id}`}
+      // 고를 때마다 기록이 쌓이지 않게 지금 주소만 바꾼다
+      onIdeaChange={(ideaId) =>
         void navigate({
-          search: index > 0 ? { card: index } : {},
+          search: (previous) => (ideaId ? { ...previous, idea: ideaId } : {}),
           replace: true,
           resetScroll: false,
         })
       }
+      onOpenSettings={() => void navigate({ to: '/settings' })}
+      // TODO(알림함): 알림함 라우트가 들어오면 연결하고, 안 읽은 알림 여부를 hasUnread로 넘긴다
+      onOpenNotifications={() => {}}
+      onOpenArchive={() => void navigate({ to: '/archive' })}
     />
   )
 }
@@ -48,7 +59,7 @@ function HomeErrorPage() {
   const { reset } = useQueryErrorResetBoundary()
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-real-white">
+    <main className="flex min-h-dvh items-center justify-center bg-white">
       <LoadError
         message="오늘의 아이디어를 불러오지 못했어요"
         onRetry={() => {
