@@ -113,7 +113,7 @@ export function CommentSection({ ideaId, focusCommentId, onNotify }: CommentSect
 
 function CommentsSkeleton({ rows = 2 }: { rows?: number }) {
   return (
-    <div aria-hidden className="flex flex-col gap-4">
+    <div aria-hidden className="flex animate-pulse flex-col gap-4 motion-reduce:animate-none">
       {Array.from({ length: rows }, (_, row) => (
         <div key={row} className="flex flex-col gap-3 border-b-[1.5px] border-gray-150 pb-4">
           <div className="h-5 w-20 rounded bg-gray-150" />

@@ -38,6 +38,7 @@ export function DetailScreen({ ideaId, bloomed = false, onBack, children }: Deta
   const { data: savedIds } = useQuery(savedIdsQueryOptions())
   const saved = savedIds?.some((item) => item.ideaId === ideaId) ?? false
   const toggleSave = useToggleSaveIdea(ideaId)
+  const [saveTouched, setSaveTouched] = useState(false)
   // 끝나면 꺼 둔다. 켜 둔 채면 댓글을 쓰고 아래 버튼이 다시 보일 때마다 나타나는 움직임이 되풀이된다
   const [blooming, setBlooming] = useState(bloomed)
   const [sourcesOpen, setSourcesOpen] = useState(false)
@@ -47,6 +48,7 @@ export function DetailScreen({ ideaId, bloomed = false, onBack, children }: Deta
   const handleToggleSave = () => {
     // 빠르게 두 번 눌러 저장하자마자 풀리는 일을 막는다
     if (toggleSave.isPending) return
+    setSaveTouched(true)
     toggleSave.mutate(!saved, {
       onSuccess: () => notify(saveToastMessage(!saved)),
       onError: () => notify(saveToastMessage(!saved, true), true),
@@ -85,6 +87,7 @@ export function DetailScreen({ ideaId, bloomed = false, onBack, children }: Deta
                 icon={saved ? 'bookmark-filled' : 'bookmark-line'}
                 label={saved ? '보관함에서 빼기' : '보관함에 저장'}
                 onClick={handleToggleSave}
+                className={cn(saved && saveTouched && 'animate-pop motion-reduce:animate-none')}
               />
               <IconButton icon="share" label="공유하기" onClick={handleShare} />
             </>
@@ -102,7 +105,10 @@ export function DetailScreen({ ideaId, bloomed = false, onBack, children }: Deta
       <div className="sticky bottom-0 z-10 flex gap-2.5 bg-real-white px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] group-has-[textarea:focus]/detail:hidden blooming:*:animate-bloom-appear">
         <Button
           onClick={handleToggleSave}
-          className={cn('h-[54px] flex-1', saved && 'bg-gray-100 active:bg-gray-200')}
+          className={cn(
+            'h-[54px] flex-1 transition-colors duration-200',
+            saved && 'bg-gray-100 active:bg-gray-200',
+          )}
         >
           {saved ? '저장했어요' : '보관함에 저장'}
         </Button>
@@ -148,7 +154,10 @@ export function DetailScreenSkeleton() {
         <div className="h-5 w-44 rounded-lg bg-black/10" />
       </div>
       {[0, 1].map((section) => (
-        <div key={section} className="flex flex-col gap-4 p-7">
+        <div
+          key={section}
+          className="flex animate-pulse flex-col gap-4 p-7 motion-reduce:animate-none"
+        >
           <div className="h-6 w-40 rounded-lg bg-gray-150" />
           <div className="h-24 rounded-lg bg-gray-150" />
         </div>

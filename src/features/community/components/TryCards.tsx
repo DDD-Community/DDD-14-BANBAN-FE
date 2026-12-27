@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Notify } from '@/shared/ui/toast/Toast'
 import builderImage from '../assets/try-builder.png'
@@ -42,6 +43,7 @@ function TryCard({
   const { data, isPending, refetch } = useQuery(reactionsQueryOptions(ideaId))
   const toggle = useToggleReaction(ideaId, type)
   const { count, reacted = false } = data?.[type] ?? {}
+  const [pressed, setPressed] = useState(false)
 
   return (
     <button
@@ -52,6 +54,7 @@ function TryCard({
       onClick={() => {
         // 하트 수를 못 받았으면 누를 때 다시 받는다
         if (!data) return void refetch()
+        setPressed(true)
         toggle.mutate(!reacted, {
           onError: () => onNotify('하트를 남기지 못했어요', true),
         })
@@ -63,7 +66,7 @@ function TryCard({
         <span className="text-head-2-s text-fg-primary">{title}</span>
         <span className="text-body-3-r text-fg-tertiary">{description}</span>
       </span>
-      <HeartCount filled={reacted} count={count} className="text-chips" />
+      <HeartCount filled={reacted} count={count} popping={pressed} className="text-chips" />
     </button>
   )
 }
