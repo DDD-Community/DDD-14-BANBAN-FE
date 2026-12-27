@@ -56,16 +56,12 @@ it('요청 실패와 잘못된 응답을 빈 목록으로 바꾸지 않는다', 
   request.mockResolvedValue({ count: 1 })
   await expect(fetchBookmarks()).rejects.toThrow('보관함 응답')
 })
-it('실제 모드에서 목록 API를 사용하고 테스트 계정은 기존 목록을 사용한다', async () => {
+it('보관함 목록에 북마크 ID를 같이 담는다', async () => {
   const { fetchSavedIdeas } = await import('./api')
   vi.stubEnv('VITE_ACCOUNT_DEMO', 'false')
   vi.stubEnv('MODE', 'production')
   request.mockResolvedValue({ count: 1, items: [item] })
   await expect(fetchSavedIdeas()).resolves.toMatchObject([{ bookmarkId: 'bookmark-1' }])
-  request.mockClear()
-  vi.stubEnv('VITE_ACCOUNT_DEMO', 'true')
-  await expect(fetchSavedIdeas()).resolves.toEqual([])
-  expect(request).not.toHaveBeenCalled()
 })
 
 it('실제 카드의 식별자로 저장하고 보관함 ID들을 한 요청으로 삭제한다', async () => {

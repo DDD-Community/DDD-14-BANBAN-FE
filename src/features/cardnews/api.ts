@@ -1,5 +1,6 @@
 import { ApiError } from '@/shared/api/client'
 import { contentRequest as apiRequest } from '@/features/account/public'
+import { ideaIdOf, parseIdeaId } from '@/features/idea'
 import type {
   BookmarksResponse,
   CardNewsDetailResponse,
@@ -18,7 +19,7 @@ import {
 import { coverFor } from './covers'
 import { nextIdeaAt } from './next-idea'
 import type { CardNews } from './model'
-import { ideaIdOf, parseIdeaId, toCardNews, toCardNewsFromDetail } from './response'
+import { toCardNews, toCardNewsFromDetail } from './response'
 
 export interface IdeaCard extends CardNews {
   saved: boolean
@@ -37,8 +38,6 @@ export async function fetchTodayIdeas(
   getSavedIdeas: () => Promise<IdeaCard[]>,
   signal?: AbortSignal,
 ): Promise<TodayIdeas> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true')
-    return (await import('./demo')).fetchTodayIdeas()
   const { interestCategory, notificationTime } = await apiRequest<UserPreferenceResponse>(
     '/users/me/preferences',
     { signal },
@@ -101,8 +100,6 @@ async function fetchDetailOrUndefined(source: SaveBookmarkRequest, signal?: Abor
 }
 
 export async function fetchSavedIdeas(signal?: AbortSignal): Promise<IdeaCard[]> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true')
-    return (await import('./demo')).fetchSavedIdeas()
   const items = await fetchBookmarkItems(signal)
   /*
    * TODO(백엔드 확인): 보관함 목록에 카드뉴스 문구가 없어 저장한 카드마다 detail을 한 번씩 부른다.
@@ -134,7 +131,6 @@ export async function fetchIdea(
   today: TodayIdeas | undefined,
   getSavedIdeas: () => Promise<IdeaCard[]>,
 ): Promise<IdeaCard> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true') return (await import('./demo')).fetchIdea(id)
   const current = today?.ideas.find((idea) => idea.id === id)
   if (current) return current
   const source = parseIdeaId(id)
@@ -161,10 +157,6 @@ export class IdeaNotFoundError extends Error {
 }
 
 export async function saveIdea(id: string): Promise<string | undefined> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true') {
-    await (await import('./demo')).saveIdea(id)
-    return
-  }
   const body = parseIdeaId(id)
   if (!body) throw new IdeaNotFoundError(id)
   try {
@@ -183,7 +175,6 @@ export function unsaveIdea(id: string, known?: IdeaCard[]) {
 }
 
 export async function unsaveIdeas(ids: string[], known: IdeaCard[] = []): Promise<void> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true') return (await import('./demo')).unsaveIdeas(ids)
   if (ids.length === 0) return
   const bookmarkIdByIdea = new Map(
     known.filter((idea) => idea.bookmarkId).map((idea) => [idea.id, idea.bookmarkId]),

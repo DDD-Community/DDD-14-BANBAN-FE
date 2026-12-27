@@ -108,3 +108,58 @@ export interface UserPreferenceResponse {
   /** 설정에서 고른 받는 시간 'HH:MM'(한국 시간) */
   notificationTime?: string | null
 }
+
+/*
+ * UT 이후 새 화면(홈 휠·세로 상세)이 쓰는 응답.
+ * TODO(서버 명세): 아직 서버에 없어 기획서 '키값' 표와 지금 상세 응답 모양을 합쳐 가정했다.
+ * 명세가 나오면 이 아래 타입과 features/idea의 경로·변환만 맞추면 된다. 화면은 바꾸지 않는다.
+ */
+
+/** AI가 쓰는 칸. 이름은 기획서 '키값' 그대로다 */
+export interface IdeaContent {
+  /** # 없이 최대 12자 */
+  keyword: string
+  /** 최대 14자 */
+  idea_name: string
+  /** 키워드가 무엇인지 */
+  description: string
+  /** 표지의 상황 한 줄 */
+  hook: string
+  /** [keyword], 무슨 일이야? */
+  happening: string
+  /** 참고한 글. card.sources에서의 위치(1부터, 최대 3개) */
+  picks?: number[] | null
+  /** 그래서 뭐가 불편한데? */
+  pain: string
+  /** 만들면 어떻게 해결되는지 한 문장 */
+  solution: string
+  /** 뜰각이 추천하는 핵심 기능 2~3개 */
+  features: { name: string; reason: string }[]
+}
+
+export interface IdeaSourceResponse {
+  /** 글이 올라온 곳. press가 없으면 이 값을 보여 준다 */
+  type: string
+  title: string
+  url: string
+  excerpt?: string | null
+  /** 참고한 글 창에 나오는 언론사 이름 */
+  press?: string | null
+  /** 글이 나온 날 'YYYY-MM-DD' */
+  publishedAt?: string | null
+}
+
+/** 최근 3일 치 아이디어. 최신 날짜부터, 같은 날은 rank 순서 */
+export interface RecentIdeasResponse {
+  ideas: (SaveBookmarkRequest &
+    Pick<IdeaContent, 'keyword' | 'idea_name' | 'description' | 'solution'>)[]
+}
+
+/** 지금 card-news/detail 응답에서 ideas의 칸만 새 키값으로 바뀐 모양 */
+export interface IdeaDetailResponse {
+  categoryId: number
+  date: string
+  card: Omit<CardResponse, 'sources'> & { sources?: IdeaSourceResponse[] | null }
+  /** 아직 문구를 만들지 못했으면 빈 배열 */
+  ideas: IdeaContent[]
+}
