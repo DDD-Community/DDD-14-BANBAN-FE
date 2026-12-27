@@ -43,8 +43,8 @@ API_KEY_PATH="${APP_STORE_CONNECT_API_KEY_PATH:-}"
 API_KEY_ID="${APP_STORE_CONNECT_API_KEY_ID:-}"
 API_ISSUER_ID="${APP_STORE_CONNECT_API_ISSUER_ID:-}"
 
-ARCHIVE_EXTRA_ARGS=()
-EXPORT_EXTRA_ARGS=()
+# 로컬은 Xcode에 로그인된 계정으로, CI는 API 키로 Apple에 접속한다
+SIGNING_ARGS=(-allowProvisioningUpdates)
 
 if [[ -n "$API_KEY_PATH" || -n "$API_KEY_ID" || -n "$API_ISSUER_ID" ]]; then
   if [[ -z "$API_KEY_PATH" || -z "$API_KEY_ID" || -z "$API_ISSUER_ID" ]]; then
@@ -55,19 +55,14 @@ if [[ -n "$API_KEY_PATH" || -n "$API_KEY_ID" || -n "$API_ISSUER_ID" ]]; then
     echo "API 키 파일을 찾을 수 없습니다: $API_KEY_PATH" >&2
     exit 1
   fi
-  # xcodebuild -authenticationKeyPath는 절대 경로만 허용한다
-  API_KEY_ABS_PATH="$(cd "$(dirname "$API_KEY_PATH")" && pwd)/$(basename "$API_KEY_PATH")"
   # 아카이브도 API 키로 서명해야 App.entitlements(Apple 로그인 등)가 앱에 들어간다.
   # 서명 없이 아카이브하면 내보내기 단계에서 entitlement가 빠진 채 올라갈 수 있다.
-  AUTH_ARGS=(
-    -authenticationKeyPath "$API_KEY_ABS_PATH"
+  SIGNING_ARGS+=(
+    # xcodebuild -authenticationKeyPath는 절대 경로만 허용한다
+    -authenticationKeyPath "$(cd "$(dirname "$API_KEY_PATH")" && pwd)/$(basename "$API_KEY_PATH")"
     -authenticationKeyID "$API_KEY_ID"
     -authenticationKeyIssuerID "$API_ISSUER_ID"
   )
-  ARCHIVE_EXTRA_ARGS=(-allowProvisioningUpdates "${AUTH_ARGS[@]}")
-  EXPORT_EXTRA_ARGS=("${AUTH_ARGS[@]}")
-else
-  ARCHIVE_EXTRA_ARGS=(-allowProvisioningUpdates)
 fi
 
 # 웹 앱을 SPA 셸로 빌드해서 iOS 프로젝트에 복사한다
@@ -81,14 +76,13 @@ xcodebuild archive \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE_PATH" \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-  "${ARCHIVE_EXTRA_ARGS[@]}"
+  "${SIGNING_ARGS[@]}"
 
 # ExportOptions.plist의 destination이 upload라서 내보내기와 동시에 App Store Connect로 올라간다
 xcodebuild -exportArchive \
   -archivePath "$ARCHIVE_PATH" \
   -exportOptionsPlist ios/ExportOptions.plist \
   -exportPath "$BUILD_DIR/export" \
-  -allowProvisioningUpdates \
-  "${EXPORT_EXTRA_ARGS[@]}"
+  "${SIGNING_ARGS[@]}"
 
 echo "업로드 완료: 빌드 $BUILD_NUMBER. App Store Connect에서 처리가 끝나면 TestFlight에 나타납니다."
