@@ -142,6 +142,12 @@ Apple 계정에 로그인하지 않아도 팀원 누구나 GitHub에서 TestFlig
 2. 배포할 브랜치(UT는 `local-testflight`)와 `build_number`(TestFlight 마지막 빌드 번호 + 1)를 입력합니다. 테스트 계정 모드 빌드가 필요하면 `demo_account`를 켭니다.
 3. 업로드 처리가 끝나면 App Store Connect > TestFlight에서 테스터 그룹에 빌드를 추가합니다.
 
+서명은 이렇게 동작합니다.
+
+- 아카이브는 인증서 없이 만들고, 올릴 때 Apple이 관리하는 배포 인증서로 서명합니다. 빌드해도 Apple 계정에 개발 인증서가 늘지 않습니다.
+- 올리기 전에 `App.entitlements`의 앱 권한(Apple 로그인 등)이 빠지지 않았는지 확인하고, 빠졌으면 올리지 않고 멈춥니다. 권한을 추가할 때는 Apple Developer > Identifiers에서 앱에 그 기능이 켜져 있어야 합니다.
+- 서명 설정이나 앱 권한을 바꿨다면 `check_only`를 켜고 먼저 실행합니다. 올리지 않고 서명과 앱 권한만 확인합니다.
+
 Repository Secrets ([워크플로](./.github/workflows/ios-testflight.yml)):
 
 - `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID`: App Store Connect > 사용자 및 액세스 > 통합 > App Store Connect API의 팀 키 정보
