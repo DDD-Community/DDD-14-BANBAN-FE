@@ -1,6 +1,7 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, type ComponentProps, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { cn } from '@/shared/lib/cn'
+import { useContentWhileClosing } from '@/shared/lib/useContentWhileClosing'
 import { Button } from '../button/Button'
 
 /**
@@ -85,16 +86,6 @@ export function ModalContent({
 /** 모달 하단 버튼 줄. 버튼에 flex-1을 주면 피그마처럼 반반 나뉜다. */
 export function ModalActions({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('flex w-full items-center gap-2', className)} {...props} />
-}
-
-/**
- * 닫히는 동안(fade-out) 내용이 먼저 바뀌거나 비지 않게, 열려 있을 때 보여 준 값을 붙잡아 둔다.
- * 예: 닫으면서 제목을 null로 지우면 상자보다 제목이 먼저 사라져 보인다.
- */
-function useContentWhileClosing<T>(open: boolean, value: T): T {
-  const [shown, setShown] = useState(value)
-  if (open && shown !== value) setShown(value)
-  return open ? value : shown
 }
 
 interface ConfirmModalProps {
