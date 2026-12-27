@@ -6,8 +6,6 @@ import type { CardNewsPost } from '../model'
 
 /** 썸네일 디자인 기준 크기(px). 다른 크기는 이 상자를 통째로 확대·축소해서 그린다. */
 export const COVER = { width: 320, height: 400 }
-/** 상세 장 디자인 기준 크기(px) */
-export const SLIDE = { width: 393, height: 491.25 }
 
 /** 표지 왼쪽 위 키워드 칩 (#MCP). 모든 테마 공통. */
 export function KeywordChip({ children, className }: { children: ReactNode; className?: string }) {
