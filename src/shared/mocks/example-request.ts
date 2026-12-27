@@ -1,7 +1,8 @@
 import { ApiError } from '../api/client'
 import { createExampleServer } from './example-server.ts'
 
-const LATENCY_MS = 300
+/** 로딩 상태도 볼 수 있게 서버처럼 조금 늦게 답한다 */
+const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 300
 const handle = createExampleServer()
 
 /** 테스트 계정 빌드에서 apiRequest 대신 쓴다. 응답·오류 모양은 apiRequest와 같다 */
