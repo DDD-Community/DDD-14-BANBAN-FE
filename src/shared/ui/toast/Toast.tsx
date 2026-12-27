@@ -2,6 +2,9 @@ import * as ToastPrimitive from '@radix-ui/react-toast'
 import { cn } from '@/shared/lib/cn'
 import { CheckCircle } from '../check-circle/CheckCircle'
 
+/** 화면 안쪽에서 토스트를 띄울 때 넘기는 함수 모양 */
+export type Notify = (message: string, failed?: boolean) => void
+
 interface ToastProps {
   /** 보여 줄 문구. null이면 닫힌 상태 */
   message: string | null
