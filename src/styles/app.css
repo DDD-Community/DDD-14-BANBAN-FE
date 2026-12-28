@@ -80,10 +80,12 @@
  * 피그마 변수 이름과 코드 클래스 대응:
  *   gray/50~900      → gray-50~900        (bg-gray-100, text-gray-400 …)
  *   primary/lime     → lime               (bg-lime)
+ *   lime/50·200      → lime-50, lime-200  (안 읽은 알림 배경, 홈 제목 강조·버튼 눌림)
  *   base/white       → white   (#FAFAFA)  base/real white → real-white (#FFFFFF)
  *   base/black       → black   (#0A0B0A)  base/real black → real-black (#000000)
  *   text/primary 등  → fg-primary 등      (text-fg-primary)
  *   border/default   → line-default       (border-line-default)
+ *   icon/default     → navy    (#141B34)  status/alert → red (#FF2E2E)
  */
 @theme {
   --color-*: initial;
@@ -92,6 +94,7 @@
 
   --color-gray-50: #fafafa;
   --color-gray-100: #f5f5f5;
+  --color-gray-150: #f2f2f2;
   --color-gray-200: #e5e5e5;
   --color-gray-300: #d4d4d4;
   --color-gray-400: #a3a3a3;
@@ -102,11 +105,14 @@
   --color-gray-900: #171717;
 
   --color-lime: #d1ff5f;
+  --color-lime-50: #f6ffe1;
+  --color-lime-200: #d0f876;
   --color-white: #fafafa;
   --color-real-white: #ffffff;
   --color-black: #0a0b0a;
   --color-real-black: #000000;
-  --color-red: #ff383c;
+  --color-red: #ff2e2e;
+  --color-navy: #141b34;
   --color-kakao: #fee502;
   --color-naver: #03c75a;
 
@@ -136,65 +142,93 @@
 
   /*
    * 타이포그래피 — text-<이름> 하나로 크기·행간·자간·굵기를 함께 적용한다.
-   * 자간은 피그마 텍스트 스타일이 실제로 렌더하는 값을 따랐다(퍼센트 단위는 em으로 옮김).
-   * body-1 자간은 타이포 표 값 -0.25px로 통일한다(일부 화면의 -0.25%는 디자인 확인 후 표 값으로 정리).
+   * UT 이후 디자인 시스템부터 행간 140%, 자간 -2.5%로 같다. button만 피그마 Button 컴포넌트 값(20px, -0.2%)을 따른다.
    */
   --text-*: initial;
   --text-big: 32px;
-  --text-big--line-height: 38px;
-  --text-big--letter-spacing: 1px;
+  --text-big--line-height: 1.4;
+  --text-big--letter-spacing: -0.025em;
   --text-big--font-weight: 700;
+  --text-title-1: 28px;
+  --text-title-1--line-height: 1.4;
+  --text-title-1--letter-spacing: -0.025em;
+  --text-title-1--font-weight: 600;
   --text-head-1: 24px;
-  --text-head-1--line-height: 28px;
-  --text-head-1--letter-spacing: 1px;
+  --text-head-1--line-height: 1.4;
+  --text-head-1--letter-spacing: -0.025em;
   --text-head-1--font-weight: 600;
   --text-head-2: 20px;
-  --text-head-2--line-height: 24px;
-  --text-head-2--letter-spacing: -0.005em;
+  --text-head-2--line-height: 1.4;
+  --text-head-2--letter-spacing: -0.025em;
   --text-head-2--font-weight: 600;
   --text-head-2-b: 20px;
-  --text-head-2-b--line-height: 24px;
-  --text-head-2-b--letter-spacing: -0.005em;
+  --text-head-2-b--line-height: 1.4;
+  --text-head-2-b--letter-spacing: -0.025em;
   --text-head-2-b--font-weight: 700;
+  --text-head-2-s: 18px;
+  --text-head-2-s--line-height: 1.4;
+  --text-head-2-s--letter-spacing: -0.025em;
+  --text-head-2-s--font-weight: 600;
   --text-head-3: 16px;
-  --text-head-3--line-height: 20px;
-  --text-head-3--letter-spacing: -0.01em;
+  --text-head-3--line-height: 1.4;
+  --text-head-3--letter-spacing: -0.025em;
   --text-head-3--font-weight: 600;
   --text-body-1: 16px;
-  --text-body-1--line-height: 24px;
-  --text-body-1--letter-spacing: -0.25px;
+  --text-body-1--line-height: 1.4;
+  --text-body-1--letter-spacing: -0.025em;
   --text-body-1--font-weight: 500;
   --text-body-2: 14px;
-  --text-body-2--line-height: 20px;
-  --text-body-2--letter-spacing: -0.25px;
+  --text-body-2--line-height: 1.4;
+  --text-body-2--letter-spacing: -0.025em;
   --text-body-2--font-weight: 500;
   --text-body-2-b: 14px;
-  --text-body-2-b--line-height: 20px;
-  --text-body-2-b--letter-spacing: -0.5px;
+  --text-body-2-b--line-height: 1.4;
+  --text-body-2-b--letter-spacing: -0.025em;
   --text-body-2-b--font-weight: 700;
+  --text-body-2-sb: 14px;
+  --text-body-2-sb--line-height: 1.4;
+  --text-body-2-sb--letter-spacing: -0.025em;
+  --text-body-2-sb--font-weight: 600;
+  --text-body-2-r: 14px;
+  --text-body-2-r--line-height: 1.4;
+  --text-body-2-r--letter-spacing: -0.025em;
+  --text-body-2-r--font-weight: 400;
   --text-body-3: 12px;
-  --text-body-3--line-height: 16px;
-  --text-body-3--letter-spacing: 0;
+  --text-body-3--line-height: 1.4;
+  --text-body-3--letter-spacing: -0.025em;
   --text-body-3--font-weight: 500;
+  --text-body-3-sb: 12px;
+  --text-body-3-sb--line-height: 1.4;
+  --text-body-3-sb--letter-spacing: -0.025em;
+  --text-body-3-sb--font-weight: 600;
+  --text-body-3-r: 12px;
+  --text-body-3-r--line-height: 1.4;
+  --text-body-3-r--letter-spacing: -0.025em;
+  --text-body-3-r--font-weight: 400;
   --text-button: 16px;
   --text-button--line-height: 20px;
   --text-button--letter-spacing: -0.002em;
   --text-button--font-weight: 700;
   --text-chips: 12px;
-  --text-chips--line-height: 16px;
-  --text-chips--letter-spacing: -0.005em;
+  --text-chips--line-height: 1.4;
+  --text-chips--letter-spacing: -0.025em;
   --text-chips--font-weight: 700;
   --text-caption: 10px;
-  --text-caption--line-height: 12px;
-  --text-caption--letter-spacing: 2px;
+  --text-caption--line-height: 1.4;
+  --text-caption--letter-spacing: -0.025em;
   --text-caption--font-weight: 500;
 
   /* 피그마 Drop Shadow/2 */
   --shadow-drop-2: 0 2px 4px 0 rgb(39 39 39 / 0.1);
+  /* 피그마 Shadow/Card — 홈 설명 카드, 상세의 흰 카드 */
+  --shadow-card: 0 4px 16px 0 rgb(0 0 0 / 0.06);
 
   /* 모달이 떴다가 사라질 때 (Radix data-state=open/closed에 붙여 쓴다) */
   --animate-fade-in: fade-in 200ms ease-out;
   --animate-fade-out: fade-out 300ms ease-in forwards;
+  /* 바텀시트가 아래에서 올라오고 내려갈 때 */
+  --animate-sheet-in: sheet-in 300ms ease-out;
+  --animate-sheet-out: sheet-out 250ms ease-in forwards;
 
   @keyframes fade-in {
     from {
@@ -204,6 +238,16 @@
   @keyframes fade-out {
     to {
       opacity: 0;
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(calc(100% + 24px));
+    }
+  }
+  @keyframes sheet-out {
+    to {
+      transform: translateY(calc(100% + 24px));
     }
   }
 }
