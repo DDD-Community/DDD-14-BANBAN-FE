@@ -38,6 +38,61 @@ test('지난 날짜로 넘어가면 제목이 바뀌고 마지막에서 멈춘�
   await expect(selectedIdea(page)).toContainText('동네 러닝 짝 찾기')
 })
 
+test('상세에서 저장한 아이디어를 보관함에서 다시 열고, 저장을 풀 수 있다', async ({ page }) => {
+  await page.goto('/home')
+  await page.getByRole('link', { name: '아이디어 보기' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: '특별관 비교 서비스' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '듄3, 무슨 일이야?' })).toBeVisible()
+
+  // 아래 버튼으로 저장 → 토스트 → 헤더 북마크도 같이 바뀐다
+  await page.getByRole('button', { name: '보관함에 저장' }).last().click()
+  await expect(page.getByText('보관함에 저장했어요', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '저장했어요' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '보관함에서 빼기' })).toBeVisible()
+
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+  await page.getByRole('button', { name: '보관함', exact: true }).click()
+  await expect(page).toHaveURL(/\/archive$/)
+  await page.getByRole('link', { name: /특별관 비교 서비스/ }).click()
+
+  await expect(page.getByRole('heading', { level: 1, name: '특별관 비교 서비스' })).toBeVisible()
+  await page.getByRole('button', { name: '보관함에서 빼기' }).click()
+  await expect(page.getByText('보관함에서 삭제했어요', { exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
+})
+
+test('참고한 글 창을 열고 바깥을 누르면 닫힌다', async ({ page }) => {
+  await page.goto('/home')
+  await page.getByRole('link', { name: '아이디어 보기' }).click()
+  await page.getByRole('button', { name: '참고한 글 3' }).click()
+
+  const sheet = page.getByRole('dialog', { name: '참고한 글 3' })
+  await expect(sheet.getByRole('listitem')).toHaveCount(3)
+  await page.mouse.click(200, 60)
+  await expect(sheet).toBeHidden()
+})
+
+test('보관함에서 골라 삭제하면 목록에서 빠지고 알림이 뜬다', async ({ page }) => {
+  await page.goto('/home')
+  await page.getByRole('link', { name: '아이디어 보기' }).click()
+  await page.getByRole('button', { name: '보관함에 저장' }).first().click()
+  await expect(page.getByRole('button', { name: '저장했어요' })).toBeVisible()
+  await page.goto('/archive')
+  await expect(page.getByText('저장한 아이디어 1개')).toBeVisible()
+
+  await page.getByRole('button', { name: '편집' }).click()
+  // 편집 중에는 카드 전체가 선택 영역(label)이라 카드를 누르면 체크된다
+  const select = page.getByRole('checkbox', { name: '특별관 비교 서비스 선택' })
+  await page.locator('label').filter({ has: select }).click()
+  await expect(select).toBeChecked()
+  await page.getByRole('button', { name: '1개 삭제' }).click()
+  await page.getByRole('button', { name: '확인' }).click()
+
+  await expect(page.getByRole('dialog', { name: '삭제되었습니다.' })).toBeVisible()
+  await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
+})
+
 test('로그인 뒤 화면은 검색에 노출되지 않는다', async ({ page }) => {
   for (const path of ['/home', '/archive', '/ideas/1-2026-12-01-1']) {
     await page.goto(path)
