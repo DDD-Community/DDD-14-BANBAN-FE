@@ -35,6 +35,22 @@ test('홈에서 퍼진 라임을 상세가 이어받아 걷고, 끝나면 전환
   await expect(page.getByRole('heading', { level: 1, name: '특별관 비교 서비스' })).toBeVisible()
 })
 
+test('보관함은 옆에서 밀려 들어오고, 뒤로 가면 반대로 나간다', async ({ page }) => {
+  const transition = (type: string) =>
+    page.waitForFunction(
+      (name) => document.documentElement.matches(`:active-view-transition-type(${name})`),
+      type,
+    )
+  await page.goto('/home')
+  const open = page.getByRole('button', { name: '보관함' })
+  await open.waitFor()
+
+  await Promise.all([transition('push'), open.click()])
+  await expect(page.getByRole('heading', { level: 1, name: '보관함' })).toBeVisible()
+  await Promise.all([transition('pop'), page.getByRole('button', { name: '뒤로 가기' }).click()])
+  await expect(page.getByRole('link', { name: '아이디어 보기' })).toBeVisible()
+})
+
 test('지난 날짜로 넘어가면 제목이 바뀌고 마지막에서 멈춘다', async ({ page }) => {
   await page.goto('/home')
   await page.getByRole('listbox', { name: '아이디어' }).focus()

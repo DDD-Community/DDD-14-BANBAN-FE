@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ideaKeys, recentIdeasQueryOptions, type IdeaSummary } from '@/features/idea'
@@ -12,6 +12,9 @@ import { Icon } from '@/shared/ui/icon/Icon'
 import { prefersReducedMotion } from '../lib/motion'
 import { Bloom } from './Bloom'
 import { IdeaWheel } from './IdeaWheel'
+
+/** 휠이 돌아와 멈추는 움직임은 앱을 켜고 처음 한 번만 보여 준다. 보관함에서 돌아올 때 화면과 같이 움직이면 어수선하다 */
+let hasSpunIn = false
 
 interface HomeScreenProps {
   getIdeaHref: (idea: IdeaSummary) => string
@@ -59,6 +62,11 @@ export function HomeScreen({
   )
   const idea = ideas[index]
 
+  const [spinIn] = useState(() => !hasSpunIn && !ideaId && !date)
+  useEffect(() => {
+    hasSpunIn = true
+  }, [])
+
   const main = useRef<HTMLElement>(null)
   const [bloom, setBloom] = useState<{ x: number; y: number } | null>(null)
   const handleOpen = (event: MouseEvent) => {
@@ -103,7 +111,7 @@ export function HomeScreen({
               key={ideas[0]?.id}
               ideas={ideas}
               initialIndex={index}
-              spinIn={!ideaId && !date}
+              spinIn={spinIn}
               onIndexChange={(next) => setSelectedId(ideas[next]?.id)}
               onSettle={(next) => onIdeaChange(ideas[next]?.id)}
               className="min-h-[300px] flex-1"

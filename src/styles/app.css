@@ -317,3 +317,49 @@
     @apply font-sans text-fg-primary antialiased break-keep wrap-break-word;
   }
 }
+
+/*
+ * 홈 ↔ 보관함. 새 화면이 오른쪽에서 밀고 들어오고, 뒤로 가면 반대로 나간다(확정 디자인 '(Push)').
+ * 어떤 이동에 쓰는지는 router.tsx가 정한다.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:active-view-transition-type(push, pop) {
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+      animation: push 300ms ease-out both;
+    }
+  }
+
+  html:active-view-transition-type(push) {
+    &::view-transition-old(root) {
+      --push-to: -100%;
+    }
+    &::view-transition-new(root) {
+      --push-from: 100%;
+    }
+  }
+
+  html:active-view-transition-type(pop) {
+    &::view-transition-old(root) {
+      --push-to: 100%;
+    }
+    &::view-transition-new(root) {
+      --push-from: -100%;
+    }
+  }
+}
+
+@keyframes push {
+  from {
+    translate: var(--push-from, 0);
+  }
+  to {
+    translate: var(--push-to, 0);
+  }
+}
