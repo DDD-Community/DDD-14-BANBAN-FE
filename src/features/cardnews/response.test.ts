@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { CardNewsDetailResponse, CardResponse } from '@/shared/api/ideas-contract'
-import { parseIdeaId, toCardNews, toCardNewsFromDetail } from './response'
+import { toCardNews, toCardNewsFromDetail } from './response'
 
 const card: CardResponse = {
   keyword: 'MCP',
@@ -28,7 +28,7 @@ it('카드의 식별자와 실제 응답 내용을 화면 모델에 연결한다
     'dev-ai',
   )
 
-  expect(parseIdeaId(result.id)).toEqual({ categoryId: 18, date: '2026-12-01', rank: 2 })
+  expect(result.id).toBe('18-2026-12-01-2')
   expect(result).toMatchObject({
     keyword: '#MCP',
     categoryName: 'Technology',
@@ -48,12 +48,6 @@ it('카드의 식별자와 실제 응답 내용을 화면 모델에 연결한다
     actionPlan: { target: '개발자', steps: [{ title: '비교 표', description: '' }], estimate: '' },
   })
   expect(result.coverImage).toBeUndefined()
-})
-
-it('존재하지 않는 날짜와 부적합한 순위를 식별자로 받지 않는다', () => {
-  expect(parseIdeaId('18-2026-02-30-2')).toBeUndefined()
-  expect(parseIdeaId('18-2026-12-01-0')).toBeUndefined()
-  expect(parseIdeaId('mcp-board')).toBeUndefined()
 })
 
 it('분석과 출처의 표시 필드가 비어 있으면 키워드를 제목으로 표시한다', () => {

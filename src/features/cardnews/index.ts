@@ -1,12 +1,6 @@
 // 다른 기능(홈·보관함)과 라우트가 쓰는 카드뉴스 공개 인터페이스
 export { IdeaNotFoundError, type IdeaCard } from './api'
-export {
-  ideaKeys,
-  ideaQueryOptions,
-  refreshTodayIdeas,
-  savedIdeasQueryOptions,
-  todayIdeasQueryOptions,
-} from './queries'
+export { ideaKeys, ideaQueryOptions, refreshTodayIdeas, savedIdeasQueryOptions } from './queries'
 export { useDeleteSavedIdeas, useToggleSaveIdea } from './mutations'
 export { saveToastMessage } from './messages'
 export { CardNewsThumbnail } from './components/CardNewsThumbnail'
