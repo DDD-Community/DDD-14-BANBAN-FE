@@ -47,8 +47,10 @@ export function Toast({
         key={shownMessage ?? 'closed'}
         open={open}
         onOpenChange={(next) => !next && onClose()}
+        // 포커스가 들어오면 Radix가 닫는 시간을 멈춘다. 손으로 누른 안내가 계속 떠 있지 않게 막는다
+        onMouseDown={(event) => event.preventDefault()}
         className={cn(
-          'flex items-center gap-2 rounded-2xl bg-black py-4 pr-6 text-head-3 whitespace-nowrap text-fg-white drop-shadow-[2px_4px_2px_rgb(0_0_0/0.08)]',
+          'pointer-events-auto flex items-center gap-2 rounded-2xl bg-black py-4 pr-6 text-head-3 whitespace-nowrap text-fg-white drop-shadow-[2px_4px_2px_rgb(0_0_0/0.08)]',
           'data-[state=closed]:animate-toast-out data-[state=open]:animate-toast-in motion-reduce:animate-none',
           shownFailed ? 'pl-6' : 'pl-5',
         )}
@@ -58,7 +60,8 @@ export function Toast({
       </ToastPrimitive.Root>
       <ToastPrimitive.Viewport
         className={cn(
-          'fixed inset-x-0 bottom-[calc(109px+max(20px,env(safe-area-inset-bottom)))] z-50 flex justify-center outline-none',
+          // 안내 양옆의 빈 곳이 뒤에 있는 버튼을 막지 않게 한다
+          'pointer-events-none fixed inset-x-0 bottom-[calc(109px+max(20px,env(safe-area-inset-bottom)))] z-50 flex justify-center outline-none',
           className,
         )}
       />
