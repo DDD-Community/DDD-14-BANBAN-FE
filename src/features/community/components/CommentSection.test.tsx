@@ -65,13 +65,16 @@ describe('댓글 보기', () => {
     const { user } = setup()
 
     expect(await screen.findByText('댓글 3개')).toBeInTheDocument()
-    expect(screen.queryByText('동네별로 나눠서 보면 편할 것 같아요.')).not.toBeInTheDocument()
+    // 접힌 답글은 높이만 0이라, 누르거나 읽을 수 없게 막혀 있는지 본다
+    const folded = () =>
+      screen.getByText('동네별로 나눠서 보면 편할 것 같아요.').closest('[inert]') !== null
+    expect(folded()).toBe(true)
 
     await user.click(screen.getAllByRole('button', { name: '답글 1개 더보기' })[1]!)
-    expect(screen.getByText('동네별로 나눠서 보면 편할 것 같아요.')).toBeInTheDocument()
+    expect(folded()).toBe(false)
 
     await user.click(screen.getByRole('button', { name: '답글 접기' }))
-    expect(screen.queryByText('동네별로 나눠서 보면 편할 것 같아요.')).not.toBeInTheDocument()
+    expect(folded()).toBe(true)
   })
 
   it('댓글이 없으면 첫 댓글을 남기도록 안내한다', async () => {

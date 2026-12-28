@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ideaKeys, recentIdeasQueryOptions, type IdeaSummary } from '@/features/idea'
@@ -9,10 +9,17 @@ import { Button } from '@/shared/ui/button/Button'
 import { Header } from '@/shared/ui/header/Header'
 import { IconButton } from '@/shared/ui/icon-button/IconButton'
 import { Icon } from '@/shared/ui/icon/Icon'
+import { prefersReducedMotion } from '../lib/motion'
+import { Bloom } from './Bloom'
 import { IdeaWheel } from './IdeaWheel'
+
+/** 휠이 돌아와 멈추는 움직임은 앱을 켜고 처음 한 번만 보여 준다. 보관함에서 돌아올 때 화면과 같이 움직이면 어수선하다 */
+let hasSpunIn = false
 
 interface HomeScreenProps {
   getIdeaHref: (idea: IdeaSummary) => string
+  /** '아이디어 보기'를 눌러 고른 점이 화면을 라임으로 다 덮으면 부른다. 이때 상세로 넘긴다 */
+  onOpenIdea: (idea: IdeaSummary) => void
   /** 처음 보여 줄 아이디어. 상세에서 돌아왔을 때 보던 아이디어 */
   ideaId?: string
   /** 처음 보여 줄 날짜. 새 아이디어 알림을 눌렀을 때 그날의 첫 아이디어를 보여 준다 */
@@ -29,6 +36,7 @@ interface HomeScreenProps {
 /** 홈. 최근 3일 치 아이디어를 휠에서 골라 상세로 간다. 열 때마다 최신 아이디어부터 보여 준다 */
 export function HomeScreen({
   getIdeaHref,
+  onOpenIdea,
   ideaId,
   date,
   onIdeaChange,
@@ -54,6 +62,25 @@ export function HomeScreen({
   )
   const idea = ideas[index]
 
+  const [spinIn] = useState(() => !hasSpunIn && !ideaId && !date)
+  useEffect(() => {
+    hasSpunIn = true
+  }, [])
+
+  const main = useRef<HTMLElement>(null)
+  const [bloom, setBloom] = useState<{ x: number; y: number } | null>(null)
+  const handleOpen = (event: MouseEvent) => {
+    const dot = main.current?.querySelector('[data-selected-dot]')
+    // 새 탭으로 열거나 '동작 줄이기'를 켰으면 전환 없이 링크대로 간다
+    const newTab = event.metaKey || event.ctrlKey || event.shiftKey
+    if (!idea || !dot || newTab || prefersReducedMotion()) return
+    event.preventDefault()
+    const { left, top, width, height } = dot.getBoundingClientRect()
+    setBloom({ x: left + width / 2, y: top + height / 2 })
+    // 돌아왔을 때 보던 아이디어가 그대로 있게 주소에 남긴다
+    onIdeaChange(idea.id)
+  }
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-white pt-[env(safe-area-inset-top)]">
       <Header
@@ -75,7 +102,7 @@ export function HomeScreen({
           </>
         }
       />
-      <main className="flex flex-1 flex-col">
+      <main ref={main} className="flex flex-1 flex-col">
         <HomeTitle daysBefore={idea ? daysAgo(idea.date, today) : 0} />
         {idea ? (
           <>
@@ -84,6 +111,7 @@ export function HomeScreen({
               key={ideas[0]?.id}
               ideas={ideas}
               initialIndex={index}
+              spinIn={spinIn}
               onIndexChange={(next) => setSelectedId(ideas[next]?.id)}
               onSettle={(next) => onIdeaChange(ideas[next]?.id)}
               className="min-h-[300px] flex-1"
@@ -94,9 +122,12 @@ export function HomeScreen({
                 <DescriptionCard idea={idea} className="absolute inset-x-0 bottom-0" />
               </div>
               <Button asChild className="mt-[42px]">
-                <Link to={getIdeaHref(idea)}>아이디어 보기</Link>
+                <Link to={getIdeaHref(idea)} onClick={handleOpen}>
+                  아이디어 보기
+                </Link>
               </Button>
             </div>
+            {bloom && <Bloom {...bloom} onCovered={() => onOpenIdea(idea)} />}
           </>
         ) : (
           <p className="m-auto pb-40 text-body-1 text-fg-tertiary">
@@ -112,14 +143,19 @@ export function HomeScreen({
 function HomeTitle({ daysBefore }: { daysBefore: number }) {
   return (
     <h1 className="mt-[33px] flex items-center gap-1 px-5 text-title-1 whitespace-nowrap text-gray-700">
-      {daysBefore > 0 ? (
-        `${daysBefore}일 전`
-      ) : (
-        <>
-          <Icon name="fire" size={30} className="text-navy" />
-          오늘의
-        </>
-      )}{' '}
+      <span
+        key={daysBefore}
+        className="flex animate-fade-in items-center gap-1 motion-reduce:animate-none"
+      >
+        {daysBefore > 0 ? (
+          `${daysBefore}일 전`
+        ) : (
+          <>
+            <Icon name="fire" size={30} className="text-navy" />
+            오늘의
+          </>
+        )}
+      </span>{' '}
       <span className="bg-lime-200 text-real-black">뜰각은?</span>
     </h1>
   )
@@ -137,7 +173,7 @@ function DescriptionCard({ idea, className }: { idea: IdeaSummary; className?: s
       {[idea.description, idea.solution].filter(Boolean).map((line) => (
         <li
           key={line}
-          className="relative before:absolute before:top-[9px] before:-left-3 before:size-[3px] before:rounded-full before:bg-fg-secondary"
+          className="relative animate-fade-in before:absolute before:top-[9px] before:-left-3 before:size-[3px] before:rounded-full before:bg-fg-secondary motion-reduce:animate-none"
         >
           <span className="line-clamp-2">{line}</span>
         </li>
@@ -154,8 +190,8 @@ export function HomeScreenSkeleton() {
       aria-label="불러오는 중"
       className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-white px-5 pt-[calc(env(safe-area-inset-top)+73px)] pb-[max(20px,env(safe-area-inset-bottom))]"
     >
-      <div className="h-[39px] w-48 rounded-lg bg-gray-150" />
-      <div className="flex flex-1 flex-col items-start justify-center gap-10 pl-[104px]">
+      <div className="h-[39px] w-48 animate-pulse rounded-lg bg-gray-150 motion-reduce:animate-none" />
+      <div className="flex flex-1 animate-pulse flex-col items-start justify-center gap-10 pl-[104px] motion-reduce:animate-none">
         <div className="h-7 w-24 rounded-lg bg-gray-150" />
         <div className="h-14 w-52 rounded-lg bg-gray-150" />
         <div className="h-10 w-36 rounded-lg bg-gray-150" />

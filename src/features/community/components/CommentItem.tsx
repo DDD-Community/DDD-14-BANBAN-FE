@@ -42,7 +42,7 @@ export function CommentItem({
   return (
     <li
       id={commentElementId(comment.id)}
-      className="flex flex-col gap-4 border-b-[1.5px] border-gray-150 pb-4"
+      className="flex animate-slide-down flex-col gap-4 border-b-[1.5px] border-gray-150 pb-4 motion-reduce:animate-none"
     >
       <article aria-label={`${comment.author.nickname}님의 댓글`} className="flex flex-col gap-5">
         <CommentText comment={comment} onOpenMenu={actions.onOpenMenu} />
@@ -61,7 +61,7 @@ export function CommentItem({
       </article>
 
       {replies.length > 0 && (
-        <div className="-mt-1 flex flex-col gap-3">
+        <div className="-mt-1 flex flex-col">
           <button
             type="button"
             aria-expanded={expanded}
@@ -74,21 +74,34 @@ export function CommentItem({
             <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={16} />
             {expanded ? '답글 접기' : `답글 ${replies.length}개 더보기`}
           </button>
-          {expanded && (
-            <ul className="flex flex-col gap-2 pl-4">
-              {replies.map((reply) => (
-                <li key={reply.id} id={commentElementId(reply.id)}>
-                  <article
-                    aria-label={`${reply.author.nickname}님의 답글`}
-                    className="flex flex-col gap-4 rounded-lg bg-gray-100 p-4"
+          {/* 접힌 답글도 그려 두고 높이만 0으로 줄인다. 그래야 펼칠 때와 접을 때 모두 부드럽게 움직인다 */}
+          <div
+            inert={!expanded}
+            className={cn(
+              'grid transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none',
+              expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0',
+            )}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <ul className="flex flex-col gap-2 pt-3 pl-4">
+                {replies.map((reply) => (
+                  <li
+                    key={reply.id}
+                    id={commentElementId(reply.id)}
+                    className="animate-slide-down motion-reduce:animate-none"
                   >
-                    <CommentText comment={reply} onOpenMenu={actions.onOpenMenu} />
-                    <LikeButton comment={reply} {...actions} className="self-end" />
-                  </article>
-                </li>
-              ))}
-            </ul>
-          )}
+                    <article
+                      aria-label={`${reply.author.nickname}님의 답글`}
+                      className="flex flex-col gap-4 rounded-lg bg-gray-100 p-4"
+                    >
+                      <CommentText comment={reply} onOpenMenu={actions.onOpenMenu} />
+                      <LikeButton comment={reply} {...actions} className="self-end" />
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
       )}
 
@@ -142,19 +155,21 @@ function LikeButton({
   className,
 }: Pick<CommentActions, 'ideaId' | 'onNotify'> & { comment: Comment; className?: string }) {
   const toggleLike = useToggleCommentLike(ideaId, comment.id)
+  const [pressed, setPressed] = useState(false)
   return (
     <button
       type="button"
       aria-pressed={comment.liked}
       aria-label={`하트 ${comment.likeCount}개`}
-      onClick={() =>
+      onClick={() => {
+        setPressed(true)
         toggleLike.mutate(!comment.liked, {
           onError: () => onNotify('하트를 남기지 못했어요', true),
         })
-      }
+      }}
       className={cn(smallButton, className)}
     >
-      <HeartCount filled={comment.liked} count={comment.likeCount} />
+      <HeartCount filled={comment.liked} count={comment.likeCount} popping={pressed} />
     </button>
   )
 }

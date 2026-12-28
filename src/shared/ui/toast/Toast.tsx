@@ -1,5 +1,6 @@
 import * as ToastPrimitive from '@radix-ui/react-toast'
 import { cn } from '@/shared/lib/cn'
+import { useContentWhileClosing } from '@/shared/lib/useContentWhileClosing'
 import { CheckCircle } from '../check-circle/CheckCircle'
 
 /** 화면 안쪽에서 토스트를 띄울 때 넘기는 함수 모양 */
@@ -35,20 +36,25 @@ export function Toast({
   duration = 3000,
   className,
 }: ToastProps) {
+  const open = message !== null
+  const shownMessage = useContentWhileClosing(open, message)
+  const shownFailed = useContentWhileClosing(open, failed)
+
   return (
     <ToastPrimitive.Provider duration={duration} swipeDirection="down">
       <ToastPrimitive.Root
         // 같은 문구를 연달아 띄워도 다시 나타나도록 문구가 바뀔 때마다 새로 그린다
-        key={message ?? 'closed'}
-        open={message !== null}
-        onOpenChange={(open) => !open && onClose()}
+        key={shownMessage ?? 'closed'}
+        open={open}
+        onOpenChange={(next) => !next && onClose()}
         className={cn(
           'flex items-center gap-2 rounded-2xl bg-black py-4 pr-6 text-head-3 whitespace-nowrap text-fg-white drop-shadow-[2px_4px_2px_rgb(0_0_0/0.08)]',
-          failed ? 'pl-6' : 'pl-5',
+          'data-[state=closed]:animate-toast-out data-[state=open]:animate-toast-in motion-reduce:animate-none',
+          shownFailed ? 'pl-6' : 'pl-5',
         )}
       >
-        {!failed && <CheckCircle checked size={20} />}
-        <ToastPrimitive.Title>{message}</ToastPrimitive.Title>
+        {!shownFailed && <CheckCircle checked size={20} />}
+        <ToastPrimitive.Title>{shownMessage}</ToastPrimitive.Title>
       </ToastPrimitive.Root>
       <ToastPrimitive.Viewport
         className={cn(

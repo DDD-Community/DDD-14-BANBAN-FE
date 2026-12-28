@@ -1,4 +1,13 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import {
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react'
 import type { IdeaSummary } from '@/features/idea'
 import { cn } from '@/shared/lib/cn'
 import { formatMonthDay } from '@/shared/lib/date'
@@ -20,6 +29,8 @@ const RADIUS = 285.3
 const STEP = 90
 /** 고른 칸 위아래로 이만큼은 눌러도 넘어가지 않는다(px) */
 const CENTER_ZONE = 50
+/** spinIn일 때 이만큼(칸) 아래에서 돌아와 멈춘다 */
+const SPIN_IN = 1.5
 /** 처음·마지막을 지나서 끌면 이만큼만 따라온다 */
 const EDGE_RESIST = 0.3
 
@@ -35,6 +46,8 @@ interface IdeaWheelProps {
   ideas: IdeaSummary[]
   /** 처음 고른 아이디어 번호(0부터) */
   initialIndex?: number
+  /** 처음 열 때 살짝 돌아와 멈춘다. 돌려서 고르는 휠이라는 걸 보여 준다 */
+  spinIn?: boolean
   /** 고른 아이디어가 바뀔 때마다 부른다. 끄는 중에도 가운데에 온 것이 바뀌면 부른다 */
   onIndexChange: (index: number) => void
   /** 손을 떼거나 눌러서 고르기가 끝나면 부른다 */
@@ -49,6 +62,7 @@ interface IdeaWheelProps {
 export function IdeaWheel({
   ideas,
   initialIndex = 0,
+  spinIn = false,
   onIndexChange,
   onSettle,
   className,
@@ -58,7 +72,11 @@ export function IdeaWheel({
   const ideaRows = useMemo(() => days.flatMap((day) => day.ideas.map(({ row }) => row)), [days])
   const rowOf = (index: number) => ideaRows[index] ?? 0
   const [index, setIndex] = useState(initialIndex)
-  const { position, current, jump, glide } = useGlide(rowOf(initialIndex))
+  const { position, current, jump, glide } = useGlide(rowOf(initialIndex) - (spinIn ? SPIN_IN : 0))
+  const arrive = useEffectEvent(() => {
+    if (spinIn) glide(rowOf(initialIndex), 600)
+  })
+  useLayoutEffect(() => arrive(), [])
   const dragStart = useRef<number>(undefined)
 
   const change = (next: number) => {
@@ -228,6 +246,7 @@ function IdeaRow({ id, idea, look, style, onSelect }: IdeaRowProps) {
       />
       <span
         aria-hidden
+        data-selected-dot={look === 'selected' || undefined}
         className={cn(
           'pointer-events-none absolute -translate-1/2 rounded-full transition-[width,height,background-color]',
           EASE,

@@ -38,6 +38,13 @@ function HomePage() {
       ideaId={idea}
       date={date}
       getIdeaHref={({ id }) => `/ideas/${id}`}
+      onOpenIdea={({ id }) =>
+        void navigate({
+          to: '/ideas/$ideaId',
+          params: { ideaId: id },
+          state: { bloomedAt: Date.now() },
+        })
+      }
       // 고를 때마다 기록이 쌓이지 않게 지금 주소만 바꾼다
       onIdeaChange={(ideaId) =>
         void navigate({
