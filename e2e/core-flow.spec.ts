@@ -73,6 +73,47 @@ test('참고한 글 창을 열고 바깥을 누르면 닫힌다', async ({ page 
   await expect(sheet).toBeHidden()
 })
 
+test('댓글과 답글을 남기고 내 댓글을 지운다', async ({ page }) => {
+  await page.goto('/home')
+  await page.getByRole('link', { name: '아이디어 보기' }).click()
+  await page.getByRole('button', { name: /^빌더로/ }).click()
+  await expect(page.getByRole('button', { name: /^빌더로/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  await page.getByRole('textbox', { name: '댓글 쓰기' }).fill('지금 당장 만들어 보고 싶어요')
+  await page.getByRole('button', { name: '댓글 등록' }).click()
+  await expect(page.getByText('댓글을 등록했어요', { exact: true })).toBeVisible()
+  await expect(page.getByText('댓글 4개')).toBeVisible()
+
+  const comments = page.getByRole('article')
+  await comments.filter({ hasText: '졸린 수달' }).getByRole('button', { name: '답글달기' }).click()
+  await page.getByRole('textbox', { name: '답글 쓰기' }).fill('저도요')
+  await page.getByRole('button', { name: '답글 등록' }).click()
+  await expect(comments.filter({ hasText: '저도요' }).last()).toBeVisible()
+
+  await comments
+    .filter({ hasText: '지금 당장 만들어 보고 싶어요' })
+    .getByRole('button', { name: /댓글 메뉴$/ })
+    .click()
+  await page.getByRole('button', { name: '삭제하기' }).click()
+  await page.getByRole('button', { name: '확인' }).click()
+  await expect(page.getByText('댓글을 삭제했어요', { exact: true })).toBeVisible()
+  await expect(page.getByText('댓글 3개')).toBeVisible()
+})
+
+test('답글 주소로 들어오면 그 답글을 펼쳐서 보여 준다', async ({ page }) => {
+  await page.goto('/home')
+  await page.getByRole('link', { name: '아이디어 보기' }).click()
+  await page.getByText('댓글 3개').waitFor()
+  const { pathname } = new URL(page.url())
+  const ideaId = pathname.split('/').at(-1)!
+
+  await page.goto(`${pathname}?comment=${encodeURIComponent(`${ideaId}:3:1`)}`)
+  await expect(page.getByRole('article', { name: '느긋한 판다님의 답글' })).toBeInViewport()
+})
+
 test('보관함에서 골라 삭제하면 목록에서 빠지고 알림이 뜬다', async ({ page }) => {
   await page.goto('/home')
   await page.getByRole('link', { name: '아이디어 보기' }).click()

@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
+import { CommentSection, TryCards } from '@/features/community'
 import { DetailScreen, DetailScreenSkeleton } from '@/features/detail'
 import { IdeaNotFoundError, ideaQueryOptions, savedIdsQueryOptions } from '@/features/idea'
 import { LoadError } from '@/shared/ui/load-error/LoadError'
@@ -6,6 +7,9 @@ import { LoadError } from '@/shared/ui/load-error/LoadError'
 export const Route = createFileRoute('/ideas/$ideaId')({
   // 저장 상태가 사용자마다 달라서 기기에서만 그린다
   ssr: false,
+  // ?comment=ID 이면 그 댓글이나 답글로 바로 간다. 답글 알림과 '내가 쓴 댓글'에서 쓴다
+  validateSearch: (search: Record<string, unknown>): { comment?: string } =>
+    typeof search.comment === 'string' ? { comment: search.comment } : {},
   head: () => ({ meta: [{ title: '뜰각' }, { name: 'robots', content: 'noindex' }] }),
   loader: ({ context: { queryClient }, params }) =>
     Promise.all([
@@ -20,6 +24,7 @@ export const Route = createFileRoute('/ideas/$ideaId')({
 
 function IdeaPage() {
   const { ideaId } = Route.useParams()
+  const { comment } = Route.useSearch()
   const router = useRouter()
 
   return (
@@ -30,7 +35,14 @@ function IdeaPage() {
         if (router.history.canGoBack()) router.history.back()
         else void router.navigate({ to: '/home' })
       }}
-    />
+    >
+      {(notify) => (
+        <>
+          <TryCards ideaId={ideaId} onNotify={notify} />
+          <CommentSection ideaId={ideaId} focusCommentId={comment} onNotify={notify} />
+        </>
+      )}
+    </DetailScreen>
   )
 }
 

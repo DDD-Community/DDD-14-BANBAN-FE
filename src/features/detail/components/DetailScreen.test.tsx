@@ -40,7 +40,7 @@ function setup(data: Partial<Idea> = {}) {
   return renderWithProviders(
     <Suspense>
       <DetailScreen ideaId={idea.id} onBack={vi.fn()}>
-        <p>댓글 자리</p>
+        {() => <p>댓글 자리</p>}
       </DetailScreen>
     </Suspense>,
     { queryClient },

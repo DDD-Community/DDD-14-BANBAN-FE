@@ -26,8 +26,8 @@ const SHARE_URL: string | undefined = undefined
 interface DetailScreenProps {
   ideaId: string
   onBack: () => void
-  /** 본문 아래에 이어지는 하트·댓글 */
-  children?: ReactNode
+  /** 본문 아래에 이어지는 하트·댓글. 안내 문구는 notify로 같은 토스트에 띄운다 */
+  children?: (notify: Notify) => ReactNode
 }
 
 /** 아이디어 상세. 위 헤더와 아래 버튼은 스크롤해도 그대로 있다 */
@@ -58,7 +58,7 @@ export function DetailScreen({ ideaId, onBack, children }: DetailScreenProps) {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-white">
+    <div className="group/detail mx-auto min-h-dvh max-w-[480px] bg-white">
       <div className="sticky top-0 z-10 bg-real-white pt-[env(safe-area-inset-top)]">
         <Header
           title={null}
@@ -78,10 +78,10 @@ export function DetailScreen({ ideaId, onBack, children }: DetailScreenProps) {
       </div>
       <main>
         <IdeaBody idea={idea} onOpenSources={() => setSourcesOpen(true)} />
-        {children}
+        {children?.(notify)}
       </main>
-      {/* 피그마 BottomCTA */}
-      <div className="sticky bottom-0 z-10 flex gap-2.5 bg-real-white px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">
+      {/* 피그마 BottomCTA. 댓글을 쓰는 동안에는 키보드 위로 올라오지 않게 숨긴다 */}
+      <div className="sticky bottom-0 z-10 flex gap-2.5 bg-real-white px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] group-has-[textarea:focus]/detail:hidden">
         <Button
           onClick={handleToggleSave}
           className={cn('h-[54px] flex-1', saved && 'bg-gray-100 active:bg-gray-200')}
