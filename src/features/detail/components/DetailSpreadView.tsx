@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react'
 import { CoverImage } from '@/features/cardnews'
+import { Header } from '@/shared/ui/header/Header'
+import { IconButton } from '@/shared/ui/icon-button/IconButton'
 import { cn } from '@/shared/lib/cn'
 import type { ViewMode } from '@/shared/ui/view-toggle/ViewToggle'
 import { categoryLabel } from '@/shared/lib/category'
@@ -33,6 +36,8 @@ const heroShade = 'bg-linear-to-b from-transparent from-[-13.8%] to-real-black t
 
 interface DetailSpreadViewProps {
   idea: IdeaDetail
+  comments?: ReactNode
+  commentJump?: boolean
   saved: boolean
   onToggleSave: () => void
   onOpenArchive: () => void
@@ -49,6 +54,8 @@ interface DetailSpreadViewProps {
  */
 export function DetailSpreadView({
   idea,
+  comments,
+  commentJump,
   saved,
   onToggleSave,
   onOpenArchive,
@@ -59,6 +66,26 @@ export function DetailSpreadView({
 }: DetailSpreadViewProps) {
   return (
     <div className="relative min-h-dvh bg-real-white pb-[92px]">
+      {commentJump && (
+        <Header
+          title={<span className="sr-only">아이디어 상세</span>}
+          titleAs="div"
+          align="center"
+          onBack={onBack}
+          className="sticky top-0 z-30 h-[calc(44px+env(safe-area-inset-top))] bg-real-white pt-[env(safe-area-inset-top)]"
+          actions={
+            <>
+              <IconButton
+                icon={saved ? 'bookmark-filled' : 'bookmark-line'}
+                label={saved ? '보관함에서 빼기' : '보관함에 저장'}
+                aria-pressed={saved}
+                onClick={onToggleSave}
+              />
+              {onShare && <IconButton icon="share" label="공유하기" onClick={onShare} />}
+            </>
+          }
+        />
+      )}
       <main>
         {/* 디자인 QA(12/18): 헤더·제목 영역 뒤에 분야 사진을 깐다. 높이는 제목 길이를 따라 늘어난다 */}
         <div
@@ -77,14 +104,16 @@ export function DetailSpreadView({
               <div className={cn('absolute inset-0', heroShade)} />
             </div>
           )}
-          <DetailHeader
-            viewMode="spread"
-            onViewModeChange={onViewModeChange}
-            onBack={onBack}
-            saved={saved}
-            onToggleSave={onToggleSave}
-            onShare={onShare}
-          />
+          {!commentJump && (
+            <DetailHeader
+              viewMode="spread"
+              onViewModeChange={onViewModeChange}
+              onBack={onBack}
+              saved={saved}
+              onToggleSave={onToggleSave}
+              onShare={onShare}
+            />
+          )}
           <div className="flex flex-col gap-3 px-5 pt-[173px] pb-6">
             <div className="flex flex-col gap-2">
               <ul className="flex gap-1">
@@ -149,6 +178,7 @@ export function DetailSpreadView({
         </DetailSection>
 
         <SectionGap />
+        {comments}
       </main>
 
       <DetailBottomCTA

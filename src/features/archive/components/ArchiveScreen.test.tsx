@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
 import * as client from '@/shared/api/client'
 import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -8,8 +8,8 @@ import { ArchiveScreen } from './ArchiveScreen'
 
 afterEach(() => vi.unstubAllEnvs())
 
-function setup(saved: IdeaCard[], readOnly = false) {
-  vi.stubEnv('MODE', 'mock')
+function setup(saved: IdeaCard[], readOnly = false, mode = 'mock') {
+  vi.stubEnv('MODE', mode)
   const queryClient = createTestQueryClient()
   queryClient.setDefaultOptions({ queries: { staleTime: Infinity } })
   queryClient.setQueryData(ideaKeys.saved(), saved)
@@ -18,17 +18,22 @@ function setup(saved: IdeaCard[], readOnly = false) {
   )
   const onGoHome = vi.fn()
   const onBack = vi.fn()
-  const utils = renderWithProviders(
-    <Suspense>
-      <ArchiveScreen
-        readOnly={readOnly}
-        getIdeaHref={(idea) => `/ideas/${idea.id}`}
-        onBack={onBack}
-        onGoHome={onGoHome}
-      />
-    </Suspense>,
-    { queryClient },
-  )
+  function TestArchive() {
+    const [tab, setTab] = useState<'ideas' | 'comments'>('ideas')
+    return (
+      <Suspense>
+        <ArchiveScreen
+          tab={tab}
+          onTabChange={setTab}
+          readOnly={readOnly}
+          getIdeaHref={(idea) => `/ideas/${idea.id}`}
+          onBack={onBack}
+          onGoHome={onGoHome}
+        />
+      </Suspense>
+    )
+  }
+  const utils = renderWithProviders(<TestArchive />, { queryClient })
   return { ...utils, onGoHome, onBack }
 }
 
@@ -46,7 +51,7 @@ describe('ArchiveScreen', () => {
   it('저장한 아이디어를 개수와 함께 보여 준다', () => {
     setup(saved)
 
-    expect(screen.getByText('저장한 아이디어 2개')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '저장한 아이디어 2' })).toBeInTheDocument()
     expect(
       within(screen.getByRole('list', { name: '저장한 아이디어' })).getAllByRole('listitem'),
     ).toHaveLength(2)
@@ -76,6 +81,34 @@ describe('ArchiveScreen', () => {
 
     expect(onBack).not.toHaveBeenCalled()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('목업 댓글만 삭제하고 저장한 아이디어는 유지한다', async () => {
+    const { user } = setup(saved)
+    await user.click(screen.getByRole('button', { name: '내가 쓴 댓글 1' }))
+    expect(screen.getByRole('link', { name: /MCP 서버 비교 보드/ })).toHaveAttribute(
+      'href',
+      '/ideas/1-2026-12-01-1?view=spread&comment=preview-comment',
+    )
+    await user.click(screen.getByRole('button', { name: '편집' }))
+    await user.click(screen.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' }))
+    await user.click(screen.getByRole('button', { name: '1개 삭제' }))
+    await user.click(screen.getByRole('button', { name: '확인' }))
+    expect(await screen.findByRole('dialog', { name: '삭제되었습니다.' })).toBeInTheDocument()
+    expect(screen.getByText('아직 내가 쓴 댓글이 없어요')).toBeInTheDocument()
+    expect(screen.getByText('저장한 아이디어 2')).toBeInTheDocument()
+    expect(client.apiRequest).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ method: 'DELETE' }),
+    )
+  })
+
+  it('운영 모드에서는 목업 댓글을 노출하지 않는다', async () => {
+    const { user } = setup(saved, false, 'app')
+    await user.click(screen.getByRole('button', { name: '내가 쓴 댓글' }))
+    expect(screen.getByText('댓글 보관함을 준비 중이에요')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '편집' })).not.toBeInTheDocument()
   })
 
   it('비어 있으면 안내와 홈으로 가는 버튼만 보여 준다', async () => {

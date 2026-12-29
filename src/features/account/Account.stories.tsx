@@ -54,6 +54,7 @@ function SettingsPreview({ initialEdit }: { initialEdit?: EditField }) {
     )
   return (
     <SettingsScreen
+      preview
       preferences={values}
       edit={edit}
       onEdit={setEdit}
@@ -83,6 +84,14 @@ export const Purpose: Story = {
 export const Time: Story = {
   name: '알림 시간 변경',
   render: () => <SettingsPreview initialEdit="hour" />,
+}
+export const Nickname: Story = {
+  ...Settings,
+  name: '닉네임 변경',
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /닉네임/ }))
+    await expect(canvas.getByRole('textbox', { name: '닉네임' })).toHaveValue('뜰각러')
+  },
 }
 export const LogoutDialog: Story = {
   ...Settings,

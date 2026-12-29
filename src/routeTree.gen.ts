@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SpaShellRouteImport } from './routes/spa-shell'
@@ -36,6 +37,11 @@ const HomeRoute = HomeRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/archive': typeof ArchiveRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/settings': typeof SettingsRoute
   '/spa-shell': typeof SpaShellRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/archive': typeof ArchiveRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/settings': typeof SettingsRoute
   '/spa-shell': typeof SpaShellRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/archive': typeof ArchiveRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/settings': typeof SettingsRoute
   '/spa-shell': typeof SpaShellRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/archive'
     | '/home'
     | '/login'
+    | '/notifications'
     | '/onboarding'
     | '/settings'
     | '/spa-shell'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/archive'
     | '/home'
     | '/login'
+    | '/notifications'
     | '/onboarding'
     | '/settings'
     | '/spa-shell'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/archive'
     | '/home'
     | '/login'
+    | '/notifications'
     | '/onboarding'
     | '/settings'
     | '/spa-shell'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   ArchiveRoute: typeof ArchiveRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
+  NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
   SettingsRoute: typeof SettingsRoute
   SpaShellRoute: typeof SpaShellRoute
@@ -162,6 +175,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -200,6 +220,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArchiveRoute: ArchiveRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
+  NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,
   SettingsRoute: SettingsRoute,
   SpaShellRoute: SpaShellRoute,

@@ -8,7 +8,7 @@ import {
   sportsCardNews,
 } from '@/features/cardnews'
 import { ArchiveEmpty } from './ArchiveEmpty'
-import { ArchiveGrid } from './ArchiveGrid'
+import { ArchiveList } from './ArchiveList'
 
 const ideas = [devAiCardNews, sportsCardNews, foodCardNews, entertainmentCardNews].map((card) => ({
   ...card,
@@ -19,9 +19,9 @@ interface StoryArgs {
   editing: boolean
 }
 
-/** 보관함 2열. '편집 중'을 켜면 카드를 눌러 선택할 수 있다 */
+/** 보관함 목록. '편집 중'을 켜면 카드를 눌러 선택할 수 있다 */
 const meta = {
-  title: 'features/archive/ArchiveGrid',
+  title: 'features/archive/ArchiveList',
   args: { editing: false },
   argTypes: { editing: { name: '편집 중' } },
   decorators: [
@@ -34,9 +34,15 @@ const meta = {
   render: function Render({ editing }) {
     const [selectedIds, setSelectedIds] = useState<string[]>([])
     return (
-      <ArchiveGrid
-        ideas={ideas}
-        getHref={(idea) => `#${idea.id}`}
+      <ArchiveList
+        label="저장한 아이디어"
+        entries={ideas.map((idea) => ({
+          id: idea.id,
+          title: idea.ideaName,
+          keyword: idea.keyword,
+          description: idea.hook,
+          href: `#${idea.id}`,
+        }))}
         editing={editing}
         selectedIds={selectedIds}
         onToggleSelect={(id) =>

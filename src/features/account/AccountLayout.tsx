@@ -1,7 +1,19 @@
 import type { ReactNode } from 'react'
-export function AccountLayout({ children }: { children: ReactNode }) {
+import { cn } from '@/shared/lib/cn'
+export function AccountLayout({
+  children,
+  className,
+}: {
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-real-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <main
+      className={cn(
+        'mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-real-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
+        className,
+      )}
+    >
       {children}
     </main>
   )
