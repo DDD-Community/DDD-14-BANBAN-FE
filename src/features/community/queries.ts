@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
+import { queryOptions } from '@tanstack/react-query'
 import { ideaKeys } from '@/features/idea'
 import { exampleMode, fetchComments, fetchMyComments, fetchReactions } from './api'
 
@@ -30,10 +30,8 @@ export function reactionsQueryOptions(ideaId: string) {
 }
 
 export function commentsQueryOptions(ideaId: string) {
-  return infiniteQueryOptions({
+  return queryOptions({
     queryKey: communityKeys.comments(ideaId),
-    queryFn: ({ pageParam, signal }) => fetchComments(ideaId, pageParam, signal),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.nextCursor,
+    queryFn: ({ signal }) => fetchComments(ideaId, signal),
   })
 }

@@ -196,9 +196,9 @@ describe('ArchiveScreen', () => {
     sessionStorage.clear()
     vi.stubEnv('VITE_ACCOUNT_DEMO', 'true')
     const { categoryId, date, rank } = exampleIdeas()[0]!
-    const path = `/ideas/${categoryId}-${date}-${rank}/comments`
+    const path = `/trend-ideas/card-news/comments?categoryId=${categoryId}&date=${date}&rank=${rank}`
     const content = '테스트 계정으로 작성한 댓글'
-    await exampleRequest(path, { method: 'POST', body: JSON.stringify({ content }) })
+    await exampleRequest(path, { method: 'POST', body: JSON.stringify({ body: content }) })
     const { user } = setup([], false, 'test')
     await user.click(await screen.findByRole('button', { name: '내가 쓴 댓글 1' }))
     expect(screen.getByText(content)).toBeVisible()
@@ -207,8 +207,8 @@ describe('ArchiveScreen', () => {
     await user.click(screen.getByRole('button', { name: '1개 삭제' }))
     await user.click(screen.getByRole('button', { name: '확인' }))
     expect(await screen.findByText('아직 작성한 댓글이 없어요')).toBeVisible()
-    const { items } = await exampleRequest<{ items: { content: string }[] }>(path)
-    expect(items.map((item) => item.content)).not.toContain(content)
+    const comments = await exampleRequest<{ body: string }[]>(path)
+    expect(comments.map((comment) => comment.body)).not.toContain(content)
     expect(client.apiRequest).not.toHaveBeenCalled()
     sessionStorage.clear()
   })

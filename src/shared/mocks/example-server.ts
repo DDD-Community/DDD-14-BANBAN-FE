@@ -1,6 +1,5 @@
 import type {
   CommentResponse,
-  CommentsResponse,
   MyCommentsResponse,
   ReactionsResponse,
 } from '../api/community-contract.ts'
@@ -20,8 +19,8 @@ interface State {
   /** 내가 쓴 댓글과 답글(parentId가 있으면 답글). 최신이 앞 */
   written: { id: string; ideaId: string; parentId?: string; content: string }[]
   deleted: string[]
-  /** 차단한 사람 ID */
   readNotifications: string[]
+  /** 차단한 사람 ID */
   blocked: string[]
 }
 
@@ -41,14 +40,14 @@ const emptyState = (): State => ({
 })
 /** 하트를 누른 다른 사람 수 */
 const OTHERS_HEARTS = { USER: 12, BUILDER: 11 }
-const COMMENTS_PER_PAGE = 10
-const MAX_COMMENT_LENGTH = 200
-/** 예시 서버에서 나의 닉네임. 처음에는 서버가 무작위로 정해 준다 */
-const MY_NICKNAME = '멋쟁이 강아지'
+const MY_ID = 'me'
+/** 테스트 계정의 기본 닉네임(features/account)과 같다. 다르면 내 댓글을 알아보지 못한다 */
+const MY_NICKNAME = '뜰각러'
 
 const ok = (body: object, status = 200): Reply => ({ status, body })
 const done: Reply = { status: 204 }
-const fail = (status: number, code: string): Reply => ({ status, body: { code } })
+/** 실제 서버도 댓글 쪽 404에는 code가 없다 */
+const fail = (status: number, code?: string): Reply => ({ status, body: { code } })
 
 const sameIdea = (a: SaveBookmarkRequest, b: SaveBookmarkRequest) =>
   a.categoryId === b.categoryId && a.date === b.date && a.rank === b.rank
@@ -58,12 +57,6 @@ const toggled = (list: string[], value: string, on: boolean) => [
   ...list.filter((item) => item !== value),
   ...(on ? [value] : []),
 ]
-
-function contentOf(body: unknown) {
-  const { content } = (body ?? {}) as { content?: unknown }
-  if (typeof content !== 'string' || !content.trim() || content.length > MAX_COMMENT_LENGTH) return
-  return content.trim()
-}
 
 /**
  * 서버 대신 예시 데이터로 답하는 작은 서버.
@@ -91,106 +84,93 @@ export function createExampleServer(
   const idOf = ({ categoryId, date, rank }: ExampleIdea) => [categoryId, date, rank].join('-')
   // 답글 알림이 가리키는 원댓글을 개발용 보관함에서도 내 댓글로 보여 준다.
   const first = seedMyComment && exampleIdeas(now())[0]
-  const seededId = first ? idOf(first) + ':2' : undefined
+  const seeded = first ? [{ id: idOf(first) + ':2', ideaId: idOf(first) }] : []
 
-  /** 지우거나 차단하지 않은 댓글인지 */
-  const isVisible = ({ id, author }: CommentResponse) => {
-    const { deleted, blocked } = read()
-    return !deleted.includes(id) && !blocked.includes(author.id)
-  }
-
-  /** 내가 쓴 글과 하트를 반영한 댓글. 최신이 앞, 답글은 달린 순서. 숨길 댓글도 들어 있다 */
+  /** 서버처럼 댓글과 답글을 한 목록으로, 오래된 것부터 준다 */
   const commentsOf = (ideaId: string): CommentResponse[] => {
-    const { hearts, written } = read()
+    const { hearts, written, deleted, blocked } = read()
+    const examples = exampleComments(ideaId)
+      .reverse()
+      .flatMap(({ replies, ...comment }) => [
+        { ...comment, parentId: null },
+        ...replies.map((reply) => ({ ...reply, parentId: comment.id })),
+      ])
     const mine = written
       .filter((item) => item.ideaId === ideaId)
-      .map(({ id, parentId, content }) => ({
+      .reverse()
+      .map(({ parentId = null, ...item }) => ({
+        ...item,
         parentId,
-        comment: {
-          id,
-          author: { id: 'me', nickname: MY_NICKNAME },
-          mine: true,
-          content,
-          likeCount: 0,
-          liked: false,
-          replies: [],
-        } satisfies CommentResponse,
+        author: { id: MY_ID, nickname: MY_NICKNAME },
+        likeCount: 0,
       }))
-    const withHeart = (comment: CommentResponse): CommentResponse => {
-      const liked = hearts.includes(comment.id)
-      return { ...comment, liked, likeCount: comment.likeCount + (liked ? 1 : 0) }
-    }
+    const all = [...examples, ...mine]
 
-    return [
-      ...mine.filter(({ parentId }) => !parentId).map(({ comment }) => comment),
-      ...exampleComments(ideaId),
-    ].map((comment) => ({
-      ...withHeart(comment),
-      mine: comment.mine || comment.id === seededId,
-      replies: [
-        ...comment.replies,
-        ...mine
-          .filter(({ parentId }) => parentId === comment.id)
-          .map((item) => item.comment)
-          .reverse(),
-      ]
-        .filter(isVisible)
-        .map(withHeart),
-    }))
-  }
+    // 차단한 사람의 댓글은 거기 달린 답글까지 빠지고, 지운 댓글은 답글이 남아 있을 때만 자리가 남는다
+    const isBlocked = (commentId: string | null) =>
+      all.some(({ id, author }) => id === commentId && blocked.includes(author.id))
+    const isDeleted = (id: string) => deleted.includes(id)
+    const visible = all.filter(({ id, parentId }) => !isBlocked(id) && !isBlocked(parentId))
+    const hasReply = (commentId: string) =>
+      visible.some(({ id, parentId }) => parentId === commentId && !isDeleted(id))
 
-  const myComments = (): MyCommentsResponse => {
-    const { written } = read()
-    const ids = written.map(({ id }) => id)
-    const ideaIds = new Set(written.map(({ ideaId }) => ideaId))
-    if (first && seededId) {
-      ids.push(seededId)
-      ideaIds.add(idOf(first))
-    }
-    const order = new Map(ids.map((id, index) => [id, index]))
-    const items = exampleIdeas(now()).flatMap((idea) => {
-      const ideaId = idOf(idea)
-      if (!ideaIds.has(ideaId)) return []
-      return commentsOf(ideaId)
-        .filter(isVisible)
-        .flatMap((comment) => [comment, ...comment.replies])
-        .filter((comment) => comment.mine)
-        .map(({ id, content, likeCount, replies }) => ({
+    return visible
+      .filter(({ id }) => !isDeleted(id) || hasReply(id))
+      .map(({ id, parentId, author, content, likeCount }) => {
+        const erased = isDeleted(id)
+        const hearted = !erased && hearts.includes(id)
+        return {
           id,
-          ideaId,
-          title: idea.content.idea_name,
-          content,
-          likeCount,
-          replyCount: replies.length,
-        }))
-    })
-    return { items: items.sort((a, b) => order.get(a.id)! - order.get(b.id)!) }
-  }
-
-  const removeComments = (ids: string[]): Reply => {
-    if (!ids.length) return fail(400, 'INVALID_INPUT')
-    const { written, deleted } = read()
-    const owned = new Set(written.map(({ id }) => id))
-    if (seededId) owned.add(seededId)
-    if (ids.some((id) => !owned.has(id))) return fail(403, 'NOT_MY_COMMENT')
-    write({ deleted: [...new Set([...deleted, ...ids])] })
-    return done
-  }
-
-  const addComment = (ideaId: string, body: unknown, parentId?: string): Reply => {
-    const content = contentOf(body)
-    if (!content) return fail(400, 'INVALID_INPUT')
-    const id = crypto.randomUUID()
-    write({ written: [{ id, ideaId, parentId, content }, ...read().written] })
-    const comment = commentsOf(ideaId)
-      .flatMap((item) => [item, ...item.replies])
-      .find((item) => item.id === id)
-    return comment ? ok(comment, 201) : fail(404, 'COMMENT_NOT_FOUND')
+          parentId,
+          authorId: erased ? null : author.id,
+          nickname: erased ? null : author.nickname,
+          body: erased ? null : content,
+          deleted: erased,
+          heartCount: erased ? 0 : likeCount + (hearted ? 1 : 0),
+          hearted,
+          createdAt: now().toISOString(),
+          updatedAt: now().toISOString(),
+        }
+      })
   }
 
   /** 예시 댓글 ID는 `아이디어 ID:번호`이고, 내가 쓴 댓글은 written에서 찾는다 */
   const ideaIdOfComment = (commentId: string) =>
     read().written.find(({ id }) => id === commentId)?.ideaId ?? commentId.split(':')[0]!
+
+  /** 지우거나 숨기지 않은 댓글 */
+  const findComment = (commentId: string) =>
+    commentsOf(ideaIdOfComment(commentId)).find(({ id, deleted }) => id === commentId && !deleted)
+
+  const ideaIdFrom = (query: URLSearchParams) =>
+    ['categoryId', 'date', 'rank'].map((key) => query.get(key)).join('-')
+
+  /** 보관함의 '내가 쓴 댓글'. 방금 쓴 것부터 */
+  const myComments = (): MyCommentsResponse => ({
+    items: [...read().written, ...seeded].flatMap(({ id, ideaId }) => {
+      const idea = exampleIdeas(now()).find((item) => idOf(item) === ideaId)
+      const comments = commentsOf(ideaId).filter(({ deleted }) => !deleted)
+      const comment = comments.find((item) => item.id === id)
+      if (!idea || !comment) return []
+      return {
+        id,
+        ideaId,
+        title: idea.content.idea_name,
+        content: comment.body ?? '',
+        likeCount: comment.heartCount,
+        replyCount: comments.filter(({ parentId }) => parentId === id).length,
+      }
+    }),
+  })
+
+  const removeComments = (ids: string[]): Reply => {
+    if (!ids.length) return fail(400, 'INVALID_INPUT')
+    const { written, deleted } = read()
+    const owned = [...written, ...seeded].map(({ id }) => id)
+    if (ids.some((id) => !owned.includes(id))) return fail(403, 'NOT_MY_COMMENT')
+    write({ deleted: [...new Set([...deleted, ...ids])] })
+    return ok(myComments())
+  }
 
   function notifications() {
     if (!seedNotifications) return []
@@ -228,6 +208,7 @@ export function createExampleServer(
       },
     ]
   }
+
   type Handler = (request: { params: string[]; query: URLSearchParams; body: unknown }) => Reply
   const routes: [method: string, pattern: RegExp, handler: Handler][] = [
     ['GET', /^\/notifications$/, () => ok({ notifications: notifications() })],
@@ -340,55 +321,62 @@ export function createExampleServer(
       ],
       [
         method,
-        /^\/comments\/([^/]+)\/like$/,
+        /^\/comments\/([^/]+)\/heart$/,
         ({ params: [commentId = ''] }) => {
+          if (!findComment(commentId)) return fail(404)
           write({ hearts: toggled(read().hearts, commentId, method === 'PUT') })
           return done
         },
       ],
     ]),
+    ['GET', /^\/users\/me\/nickname$/, () => ok({ nickname: MY_NICKNAME })],
+    ['GET', /^\/users\/me\/comments$/, () => ok(myComments())],
+    ['DELETE', /^\/users\/me\/comments$/, ({ query }) => removeComments(query.getAll('ids'))],
     [
       'GET',
-      /^\/ideas\/([^/]+)\/comments$/,
-      ({ params: [ideaId = ''], query }) => {
-        const comments = commentsOf(ideaId)
-        // 커서는 마지막으로 보낸 댓글의 ID. 그사이 댓글이 늘거나 숨겨져도 이어지는 곳이 밀리지 않는다
-        const sent = comments.findIndex(({ id }) => id === query.get('cursor'))
-        const rest = comments.slice(sent + 1).filter(isVisible)
-        const items = rest.slice(0, COMMENTS_PER_PAGE)
-        return ok({
-          totalCount: comments.filter(isVisible).length,
-          items,
-          nextCursor: rest.length > items.length ? (items.at(-1)?.id ?? null) : null,
-        } satisfies CommentsResponse)
+      /^\/trend-ideas\/card-news\/comments$/,
+      ({ query }) => ok(commentsOf(ideaIdFrom(query))),
+    ],
+    [
+      'POST',
+      /^\/trend-ideas\/card-news\/comments$/,
+      ({ query, body }) => {
+        const { body: content, parentId } = (body ?? {}) as { body?: unknown; parentId?: string }
+        if (typeof content !== 'string' || !content.trim()) return fail(400, 'INVALID_INPUT')
+        // 답글에는 다시 답글을 달 수 없다
+        const parent = parentId && findComment(parentId)
+        if (parentId && (!parent || parent.parentId)) return fail(404)
+        const ideaId = ideaIdFrom(query)
+        const id = crypto.randomUUID()
+        write({ written: [{ id, ideaId, parentId, content: content.trim() }, ...read().written] })
+        return ok(findComment(id)!, 201)
       },
     ],
-    [
-      'POST',
-      /^\/ideas\/([^/]+)\/comments$/,
-      ({ params: [ideaId = ''], body }) => addComment(ideaId, body),
-    ],
-    [
-      'POST',
-      /^\/comments\/([^/]+)\/replies$/,
-      ({ params: [commentId = ''], body }) =>
-        addComment(ideaIdOfComment(commentId), body, commentId),
-    ],
-    ['DELETE', /^\/comments\/([^/]+)$/, ({ params: [id = ''] }) => removeComments([id])],
-    ['GET', /^\/users\/me\/comments$/, () => ok(myComments())],
     [
       'DELETE',
-      /^\/users\/me\/comments$/,
-      ({ query }) => {
-        const result = removeComments(query.getAll('ids'))
-        return result.status === 204 ? ok(myComments()) : result
+      /^\/comments\/([^/]+)$/,
+      ({ params: [commentId = ''] }) => {
+        if (findComment(commentId)?.authorId !== MY_ID) return fail(404)
+        write({ deleted: toggled(read().deleted, commentId, true) })
+        return done
       },
     ],
-    ['POST', /^\/comments\/([^/]+)\/reports$/, () => done],
     [
       'POST',
-      /^\/users\/([^/]+)\/block$/,
+      /^\/comments\/([^/]+)\/reports$/,
+      ({ params: [commentId = ''], body }) => {
+        const comment = findComment(commentId)
+        if (!comment) return fail(404)
+        const { reason } = (body ?? {}) as { reason?: unknown }
+        const valid = typeof reason === 'string' && reason.trim() && comment.authorId !== MY_ID
+        return valid ? done : fail(400, 'INVALID_INPUT')
+      },
+    ],
+    [
+      'PUT',
+      /^\/users\/me\/blocks\/([^/]+)$/,
       ({ params: [userId = ''] }) => {
+        if (userId === MY_ID) return fail(400, 'INVALID_INPUT')
         write({ blocked: toggled(read().blocked, userId, true) })
         return done
       },

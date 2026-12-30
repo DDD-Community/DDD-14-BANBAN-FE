@@ -5,7 +5,7 @@ import {
   useRouter,
   type ErrorComponentProps,
 } from '@tanstack/react-router'
-import { CommentSection, TryCards } from '@/features/community'
+import { CommentSection, exampleMode, TryCards } from '@/features/community'
 import { DetailScreen, DetailScreenSkeleton } from '@/features/detail'
 import { IdeaNotFoundError, ideaQueryOptions, savedIdsQueryOptions } from '@/features/idea'
 import { LoadError } from '@/shared/ui/load-error/LoadError'
@@ -57,7 +57,8 @@ function IdeaPage() {
     >
       {(notify) => (
         <>
-          <TryCards ideaId={ideaId} onNotify={notify} />
+          {/* 유저로·빌더로 하트는 서버에 아직 없다 */}
+          {exampleMode() && <TryCards ideaId={ideaId} onNotify={notify} />}
           <CommentSection ideaId={ideaId} focusCommentId={comment} onNotify={notify} />
         </>
       )}

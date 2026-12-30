@@ -1,4 +1,14 @@
-import type { CommentResponse } from '../api/community-contract.ts'
+/** 화면이 쓰는 댓글과 같은 모양이라 스토리에서 그대로 쓴다. 예시 서버는 실제 서버 모양으로 바꿔서 보낸다 */
+export interface ExampleComment {
+  id: string
+  author: { id: string; nickname: string }
+  mine: boolean
+  content: string
+  likeCount: number
+  liked: boolean
+  deleted: boolean
+  replies: ExampleComment[]
+}
 
 type Draft = [
   nickname: string,
@@ -24,7 +34,7 @@ const designed: Draft[] = [
   ],
 ]
 
-/** 스크롤하면 이어서 받는 것과 긴 댓글을 볼 때 쓴다 */
+/** 댓글이 많을 때와 긴 댓글을 볼 때 쓴다 */
 const many: Draft[] = Array.from({ length: 23 }, (_, index): Draft => {
   if (index === 1)
     return [
@@ -35,8 +45,8 @@ const many: Draft[] = Array.from({ length: 23 }, (_, index): Draft => {
   return [`지나가던 ${index + 1}번 토끼`, `이런 서비스 있으면 써 볼래요. ${index + 1}`, index % 7]
 })
 
-/** rank마다 다른 상태를 보여 준다: 1 시안 그대로, 2 많음, 3 없음, 나머지 하나 */
-export function exampleComments(ideaId: string): CommentResponse[] {
+/** 최신이 앞. rank마다 다른 상태를 보여 준다: 1 시안 그대로, 2 많음, 3 없음, 나머지 하나 */
+export function exampleComments(ideaId: string): ExampleComment[] {
   const rank = Number(ideaId.split('-').at(-1))
   const drafts =
     rank === 1
@@ -47,13 +57,14 @@ export function exampleComments(ideaId: string): CommentResponse[] {
           ? []
           : [designed[rank % 3] ?? designed[0]!]
 
-  const toComment = (id: string, [nickname, content, likeCount]: Draft): CommentResponse => ({
+  const toComment = (id: string, [nickname, content, likeCount]: Draft): ExampleComment => ({
     id,
     author: { id: `user-${nickname}`, nickname },
     mine: false,
     content,
     likeCount,
     liked: false,
+    deleted: false,
     replies: [],
   })
 

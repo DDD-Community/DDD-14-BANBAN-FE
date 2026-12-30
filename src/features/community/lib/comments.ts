@@ -1,43 +1,54 @@
-import type { InfiniteData } from '@tanstack/react-query'
-import type { Comment, CommentsPage } from '../model'
+import type { CommentResponse } from '@/shared/api/community-contract'
+import type { Comment } from '../model'
 
-export type CommentsData = InfiniteData<CommentsPage, string | null>
-
-/** 받아 둔 모든 댓글과 답글을 바꾼다. change가 undefined를 돌려준 것은 목록에서 뺀다 */
-export function mapComments(
-  data: CommentsData | undefined,
-  change: (comment: Comment) => Comment | undefined,
-): CommentsData | undefined {
-  if (!data) return data
-  const apply = (comments: Comment[]) => comments.flatMap((comment) => change(comment) ?? [])
-  let removed = 0
-  const pages = data.pages.map((page) => {
-    const items = apply(page.items).map((item) => ({ ...item, replies: apply(item.replies) }))
-    removed += page.items.length - items.length
-    return { ...page, items }
-  })
-  return withTotal({ ...data, pages }, -removed)
-}
-
-/** 새 댓글은 맨 위에, 답글은 그 댓글의 답글 맨 아래에 넣는다. 댓글 수에 답글은 세지 않는다 */
-export function insertComment(
-  data: CommentsData | undefined,
-  comment: Comment,
-  parentId?: string,
-): CommentsData | undefined {
-  if (parentId)
-    return mapComments(data, (item) =>
-      item.id === parentId ? { ...item, replies: [...item.replies, comment] } : item,
-    )
-  const [first, ...rest] = data?.pages ?? []
-  if (!data || !first) return data
-  return withTotal({ ...data, pages: [{ ...first, items: [comment, ...first.items] }, ...rest] }, 1)
-}
-
-/** 댓글 수는 쪽마다 들어 있어 모두 같은 값으로 맞춘다 */
-function withTotal(data: CommentsData, change: number): CommentsData {
+export function toComment(response: CommentResponse, mine: boolean): Comment {
   return {
-    ...data,
-    pages: data.pages.map((page) => ({ ...page, totalCount: page.totalCount + change })),
+    id: response.id,
+    author: { id: response.authorId ?? '', nickname: response.nickname ?? '' },
+    mine,
+    content: response.body ?? '',
+    likeCount: response.heartCount,
+    liked: response.hearted,
+    deleted: response.deleted,
+    replies: [],
   }
+}
+
+/**
+ * 한 목록으로 온 댓글과 답글을 묶는다. 댓글은 최신이 앞, 답글은 달린 순서.
+ * 서버가 내 댓글인지 알려 주지 않아 닉네임으로 가린다. 닉네임은 겹칠 수 없고, 바꾸면 전에 쓴 댓글도 같이 바뀐다.
+ */
+export function toComments(responses: CommentResponse[], myNickname?: string): Comment[] {
+  const under = (id: string | null) =>
+    responses
+      .filter(({ parentId }) => parentId === id)
+      .map((response) => toComment(response, response.nickname === myNickname))
+  return under(null)
+    .map((comment) => ({ ...comment, replies: under(comment.id) }))
+    .reverse()
+}
+
+/** 댓글이나 답글 하나를 바꾼다 */
+export function updateComment(
+  comments: Comment[],
+  id: string,
+  change: (comment: Comment) => Comment,
+): Comment[] {
+  return comments.map((comment) =>
+    comment.id === id
+      ? change(comment)
+      : {
+          ...comment,
+          replies: comment.replies.map((reply) => (reply.id === id ? change(reply) : reply)),
+        },
+  )
+}
+
+/** 새 댓글은 맨 위에, 답글은 그 댓글의 답글 맨 아래에 넣는다 */
+export function insertComment(comments: Comment[], comment: Comment, parentId?: string) {
+  if (!parentId) return [comment, ...comments]
+  return updateComment(comments, parentId, (parent) => ({
+    ...parent,
+    replies: [...parent.replies, comment],
+  }))
 }

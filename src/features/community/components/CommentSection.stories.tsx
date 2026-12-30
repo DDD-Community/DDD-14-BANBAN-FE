@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fn } from 'storybook/test'
 import { exampleComments } from '@/shared/mocks/example-comments'
-import type { CommentsData } from '../lib/comments'
 import type { Comment, Reactions } from '../model'
 import { communityKeys } from '../queries'
 import { CommentSection } from './CommentSection'
@@ -28,10 +27,7 @@ const meta = {
       USER: { count: 12, reacted: false },
       BUILDER: { count: 12, reacted: true },
     })
-    client.setQueryData<CommentsData>(communityKeys.comments(ideaId), {
-      pageParams: [null],
-      pages: [{ totalCount: comments.length, items: comments, nextCursor: null }],
-    })
+    client.setQueryData<Comment[]>(communityKeys.comments(ideaId), comments)
     return (
       <QueryClientProvider client={client}>
         <div className="w-[393px] bg-white">
@@ -59,6 +55,16 @@ export const Expanded: Story = {
 export const LongComment: Story = {
   name: '긴 댓글',
   args: { comments: exampleComments('2-2026-12-27-2').slice(0, 3) },
+}
+
+/** 답글이 달린 댓글을 지웠을 때. 시안이 없어 문구와 색은 임시로 정했다 */
+export const Deleted: Story = {
+  name: '삭제된 댓글',
+  args: {
+    comments: exampleComments('4-2026-12-27-1').map((comment, index) =>
+      index === 1 ? { ...comment, deleted: true } : comment,
+    ),
+  },
 }
 
 export const Empty: Story = { name: '댓글 없음', args: { comments: [] } }

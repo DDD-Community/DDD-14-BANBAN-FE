@@ -44,21 +44,30 @@ export function CommentItem({
       id={commentElementId(comment.id)}
       className="flex animate-slide-down flex-col gap-4 border-b-[1.5px] border-gray-150 pb-4 motion-reduce:animate-none"
     >
-      <article aria-label={`${comment.author.nickname}님의 댓글`} className="flex flex-col gap-5">
-        <CommentText comment={comment} onOpenMenu={actions.onOpenMenu} />
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            aria-expanded={replying}
-            onClick={() => onReplyingChange(!replying)}
-            className={cn(smallButton, 'flex items-center gap-1 text-body-3-sb text-fg-tertiary')}
-          >
-            <Icon name="comment" />
-            답글달기
-          </button>
-          <LikeButton comment={comment} {...actions} />
-        </div>
-      </article>
+      {comment.deleted ? (
+        <article aria-label="삭제된 댓글" className="text-body-2-r text-fg-tertiary outline-none">
+          삭제된 댓글이에요
+        </article>
+      ) : (
+        <article
+          aria-label={`${comment.author.nickname}님의 댓글`}
+          className="flex flex-col gap-5 outline-none"
+        >
+          <CommentText comment={comment} onOpenMenu={actions.onOpenMenu} />
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              aria-expanded={replying}
+              onClick={() => onReplyingChange(!replying)}
+              className={cn(smallButton, 'flex items-center gap-1 text-body-3-sb text-fg-tertiary')}
+            >
+              <Icon name="comment" />
+              답글달기
+            </button>
+            <LikeButton comment={comment} {...actions} />
+          </div>
+        </article>
+      )}
 
       {replies.length > 0 && (
         <div className="-mt-1 flex flex-col">
@@ -92,7 +101,7 @@ export function CommentItem({
                   >
                     <article
                       aria-label={`${reply.author.nickname}님의 답글`}
-                      className="flex flex-col gap-4 rounded-lg bg-gray-100 p-4"
+                      className="flex flex-col gap-4 rounded-lg bg-gray-100 p-4 outline-none"
                     >
                       <CommentText comment={reply} onOpenMenu={actions.onOpenMenu} />
                       <LikeButton comment={reply} {...actions} className="self-end" />
@@ -105,7 +114,7 @@ export function CommentItem({
         </div>
       )}
 
-      {replying && (
+      {replying && !comment.deleted && (
         <CommentForm
           ideaId={actions.ideaId}
           parentId={comment.id}

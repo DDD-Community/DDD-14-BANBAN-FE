@@ -8,7 +8,7 @@ import {
   setCommentLike,
   setReaction,
 } from './api'
-import { insertComment, mapComments, type CommentsData } from './lib/comments'
+import { insertComment, updateComment } from './lib/comments'
 import type { Comment, Reactions, ReactionType, ReportReason } from './model'
 import { communityKeys } from './queries'
 
@@ -40,12 +40,15 @@ export function useToggleCommentLike(ideaId: string, commentId: string) {
   const client = useQueryClient()
   const queryKey = communityKeys.comments(ideaId)
   const apply = (on: boolean) =>
-    client.setQueryData<CommentsData>(queryKey, (data) =>
-      mapComments(data, (comment) =>
-        comment.id === commentId && comment.liked !== on
-          ? { ...comment, liked: on, likeCount: comment.likeCount + (on ? 1 : -1) }
-          : comment,
-      ),
+    client.setQueryData<Comment[]>(
+      queryKey,
+      (comments) =>
+        comments &&
+        updateComment(comments, commentId, (comment) =>
+          comment.liked === on
+            ? comment
+            : { ...comment, liked: on, likeCount: comment.likeCount + (on ? 1 : -1) },
+        ),
     )
 
   return useMutation({
@@ -65,20 +68,19 @@ export function useWriteComment(ideaId: string, parentId?: string) {
   return useMutation({
     mutationFn: (content: string) => createComment(ideaId, content, parentId),
     onSuccess: (comment) =>
-      client.setQueryData<CommentsData>(communityKeys.comments(ideaId), (data) =>
-        insertComment(data, comment, parentId),
+      client.setQueryData<Comment[]>(
+        communityKeys.comments(ideaId),
+        (comments) => comments && insertComment(comments, comment, parentId),
       ),
   })
 }
 
+/** 답글이 달린 댓글은 지워도 자리가 남는다. 무엇이 남는지는 서버가 정하므로 목록을 다시 받는다 */
 export function useDeleteComment(ideaId: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: ({ id }: Comment) => deleteComment(id),
-    onSuccess: (_result, { id }) =>
-      client.setQueryData<CommentsData>(communityKeys.comments(ideaId), (data) =>
-        mapComments(data, (comment) => (comment.id === id ? undefined : comment)),
-      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: communityKeys.comments(ideaId) }),
   })
 }
 
@@ -107,17 +109,11 @@ export function useReportComment() {
   })
 }
 
-/** 차단하면 그 사람의 댓글과 답글을 바로 숨긴다. 풀 수 없다 */
-export function useBlockUser(ideaId: string) {
+/** 차단하면 그 사람의 댓글과 답글이 사라진다. 풀 수 없다. 다른 아이디어의 댓글도 다음에 열 때 새로 받는다 */
+export function useBlockUser() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: ({ author }: Comment) => blockUser(author.id),
-    onSuccess: (_result, { author }) => {
-      client.setQueryData<CommentsData>(communityKeys.comments(ideaId), (data) =>
-        mapComments(data, (comment) => (comment.author.id === author.id ? undefined : comment)),
-      )
-      // 다른 아이디어에 남긴 댓글은 다음에 열 때 새로 받는다
-      return client.invalidateQueries({ queryKey: communityKeys.all, refetchType: 'none' })
-    },
+    onSuccess: () => client.invalidateQueries({ queryKey: communityKeys.all }),
   })
 }

@@ -67,56 +67,88 @@ test('아이디어 세 값으로 저장하고 UUID 여러 개로 삭제한다', 
   assert.deepEqual(await empty.json(), { count: 0, items: [] })
 })
 
-test('댓글을 쓰거나 차단한 뒤에도 다음 댓글이 겹치지 않게 이어진다', async () => {
+const json = (method, body) => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+test('댓글은 실제 서버처럼 답글과 한 목록에 오래된 것부터 온다', async () => {
   const api = `${origin}/api/v1`
-  // rank 2는 댓글이 여러 쪽인 예시다
-  const comments = `${api}/ideas/2-2026-12-27-2/comments`
-  const first = await (await fetch(comments)).json()
-  assert.equal(first.items.length, 10)
+  const comments = `${api}/trend-ideas/card-news/comments?categoryId=4&date=2026-12-27&rank=1`
+  const list = async () => (await fetch(comments)).json()
+  const before = await list()
+  assert.equal(before.length, 5)
 
-  const written = await fetch(comments, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content: '새 댓글' }),
-  })
+  const written = await fetch(comments, json('POST', { body: '새 댓글' }))
   assert.equal(written.status, 201)
-  // 커서로 쓰는 마지막 댓글이 사라져도 이어진다
-  await fetch(`${api}/users/${encodeURIComponent(first.items.at(-1).author.id)}/block`, {
-    method: 'POST',
-  })
+  const comment = await written.json()
+  assert.equal((await list()).at(-1).id, comment.id)
 
-  const query = new URLSearchParams({ cursor: first.nextCursor })
-  const second = await (await fetch(`${comments}?${query}`)).json()
-  const seen = new Set(first.items.map(({ id }) => id))
-  assert.equal(second.items.length, 10)
-  assert.ok(second.items.every(({ id }) => !seen.has(id)))
-  // 23개에서 하나 쓰고 한 사람을 차단했다
-  assert.equal(second.totalCount, 23)
+  const answered = await fetch(comments, json('POST', { body: '답글', parentId: comment.id }))
+  const reply = await answered.json()
+  assert.equal(reply.parentId, comment.id)
+  // 답글에는 답글을 달 수 없다
+  const nested = await fetch(comments, json('POST', { body: '답글', parentId: reply.id }))
+  assert.equal(nested.status, 404)
+})
+
+test('지운 댓글은 답글이 남아 있을 때만 자리가 남는다', async () => {
+  const api = `${origin}/api/v1`
+  const comments = `${api}/trend-ideas/card-news/comments?categoryId=5&date=2026-12-27&rank=3`
+  const post = async (body) => (await fetch(comments, json('POST', body))).json()
+  const parent = await post({ body: '댓글' })
+  const reply = await post({ body: '답글', parentId: parent.id })
+
+  const remove = ({ id }) => fetch(`${api}/comments/${id}`, { method: 'DELETE' })
+  assert.equal((await remove(parent)).status, 204)
+  const [erased, left] = await (await fetch(comments)).json()
+  assert.deepEqual(
+    [erased.deleted, erased.authorId, erased.nickname, erased.body],
+    [true, null, null, null],
+  )
+  assert.equal(left.id, reply.id)
+  assert.equal((await remove(parent)).status, 404)
+
+  await remove(reply)
+  assert.deepEqual(await (await fetch(comments)).json(), [])
+})
+
+test('차단하면 그 사람의 댓글과 거기 달린 답글이 빠지고, 내 댓글은 신고할 수 없다', async () => {
+  const api = `${origin}/api/v1`
+  const comments = `${api}/trend-ideas/card-news/comments?categoryId=2&date=2026-12-26&rank=1`
+  const [first] = await (await fetch(comments)).json()
+  await fetch(comments, json('POST', { body: '답글', parentId: first.id }))
+  const mine = await (await fetch(comments, json('POST', { body: '내 댓글' }))).json()
+
+  const report = (id) => fetch(`${api}/comments/${id}/reports`, json('POST', { reason: '광고' }))
+  assert.equal((await report(first.id)).status, 204)
+  assert.equal((await report(mine.id)).status, 400)
+
+  const blocked = await fetch(`${api}/users/me/blocks/${encodeURIComponent(first.authorId)}`, {
+    method: 'PUT',
+  })
+  assert.equal(blocked.status, 204)
+  const after = await (await fetch(comments)).json()
+  assert.ok(after.every(({ id, parentId }) => id !== first.id && parentId !== first.id))
 })
 
 test('내 댓글과 답글을 한 번에 삭제하고 상세와 보관함에 같은 결과를 반영한다', async () => {
   const api = origin + '/api/v1'
   const mine = api + '/users/me/comments'
   const get = async (url) => (await fetch(url)).json()
-  const post = async (url, content) =>
-    (
-      await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
-      })
-    ).json()
   const remove = (ids) =>
     fetch(mine + '?' + new URLSearchParams(ids.map((id) => ['ids', id])), { method: 'DELETE' })
   const {
     items: [seed],
   } = await get(mine)
-  const detail = api + '/ideas/' + seed.ideaId + '/comments'
-  const {
-    items: [other],
-  } = await get(detail)
-  const comment = await post(detail, '보관함 테스트')
-  const reply = await post(api + '/comments/' + seed.id + '/replies', '답글 테스트')
+  const [, categoryId, date, rank] = /^(\d+)-(.+)-(\d+)$/.exec(seed.ideaId)
+  const query = new URLSearchParams({ categoryId, date, rank })
+  const detail = `${api}/trend-ideas/card-news/comments?${query}`
+  const post = async (body) => (await fetch(detail, json('POST', body))).json()
+  const other = (await get(detail)).find(({ id }) => id !== seed.id)
+  const comment = await post({ body: '보관함 테스트' })
+  const reply = await post({ body: '답글 테스트', parentId: seed.id })
   assert.equal((await remove([])).status, 400)
   assert.equal((await remove([comment.id, other.id])).status, 403)
   const { items } = await get(mine)
@@ -132,7 +164,7 @@ test('내 댓글과 답글을 한 번에 삭제하고 상세와 보관함에 같
     (await get(mine)).items.find((item) => item.id === seed.id),
     seed,
   )
-  const after = (await get(detail)).items.flatMap((item) => [item, ...item.replies])
+  const after = await get(detail)
   assert.ok(!after.some((item) => item.id === reply.id || item.id === comment.id))
   assert.ok(after.some((item) => item.id === other.id))
 })

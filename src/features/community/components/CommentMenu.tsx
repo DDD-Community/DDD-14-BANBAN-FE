@@ -40,7 +40,7 @@ export function CommentMenu({ ideaId, comment, onClose, onNotify }: CommentMenuP
 
   const deleteComment = useDeleteComment(ideaId)
   const reportComment = useReportComment()
-  const blockUser = useBlockUser(ideaId)
+  const blockUser = useBlockUser()
 
   if (!target) return null
   const open = comment !== null
@@ -99,18 +99,17 @@ export function CommentMenu({ ideaId, comment, onClose, onNotify }: CommentMenuP
         title="사용자를 신고하는 이유를 선택해주세요"
       >
         <div role="radiogroup" aria-label="신고 이유">
-          {reportReasons.map(({ value, label }) => (
-            <SheetRow key={value} asChild>
+          {reportReasons.map((label) => (
+            <SheetRow key={label} asChild>
               <label>
                 <input
                   type="radio"
                   name="report-reason"
-                  value={value}
-                  checked={reason === value}
-                  onChange={() => setReason(value)}
+                  checked={reason === label}
+                  onChange={() => setReason(label)}
                   className="sr-only"
                 />
-                <CheckCircle checked={reason === value} tone="black" />
+                <CheckCircle checked={reason === label} tone="black" />
                 {label}
               </label>
             </SheetRow>

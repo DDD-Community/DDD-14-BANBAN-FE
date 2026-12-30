@@ -2,52 +2,30 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as account from '@/features/account/public'
 import { ApiError } from '@/shared/api/client'
-import { renderWithProviders } from '@/shared/test/render'
+import { createTestQueryClient, renderWithProviders } from '@/shared/test/render'
+import { communityKeys } from '../queries'
 import { CommentSection } from './CommentSection'
 
-/** 예시 서버(shared/mocks)에서 rank마다 댓글이 다르다: 1 시안 그대로 3개, 2 여러 쪽, 3 없음 */
+/** 예시 서버(shared/mocks)에서 rank마다 댓글이 다르다: 1 시안 그대로 3개, 3 없음 */
 const designed = '4-2026-12-27-1'
-const many = '2-2026-12-27-2'
 const empty = '17-2026-12-27-3'
 
-/** 댓글 끝이 보일 만큼 스크롤한 것처럼 알린다 */
-let reachEnd = () => {}
 const scrollIntoView = vi.fn()
 
 beforeEach(() => {
   sessionStorage.clear()
   // 서버 대신 예시 서버가 답한다
   vi.stubEnv('VITE_ACCOUNT_DEMO', 'true')
-  vi.stubGlobal(
-    'IntersectionObserver',
-    class {
-      watching = false
-      constructor(callback: IntersectionObserverCallback) {
-        reachEnd = () => {
-          if (this.watching)
-            callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never)
-        }
-      }
-      observe() {
-        this.watching = true
-      }
-      disconnect() {
-        this.watching = false
-      }
-    },
-  )
   // jsdom에 없는 함수
   Element.prototype.scrollIntoView = scrollIntoView.mockReset()
-  return () => {
-    vi.unstubAllEnvs()
-    vi.unstubAllGlobals()
-  }
+  return () => vi.unstubAllEnvs()
 })
 
-function setup(ideaId = designed, focusCommentId?: string) {
+function setup(ideaId = designed, focusCommentId?: string, queryClient = createTestQueryClient()) {
   const onNotify = vi.fn()
   const utils = renderWithProviders(
     <CommentSection ideaId={ideaId} focusCommentId={focusCommentId} onNotify={onNotify} />,
+    { queryClient },
   )
   const commentOf = (nickname: string) =>
     screen.findByRole('article', { name: `${nickname}님의 댓글` })
@@ -82,33 +60,6 @@ describe('댓글 보기', () => {
 
     expect(await screen.findByText('가장 먼저 댓글을 남겨보세요')).toBeInTheDocument()
     expect(screen.getByText('댓글 0개')).toBeInTheDocument()
-  })
-
-  it('끝까지 내리면 다음 댓글을 이어서 받는다', async () => {
-    setup(many)
-    expect(await screen.findByText('댓글 23개')).toBeInTheDocument()
-    expect(screen.getAllByRole('article')).toHaveLength(10)
-
-    reachEnd()
-
-    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(20))
-  })
-
-  it('다음 댓글을 못 받으면 멈추고, 다시 시도하면 이어서 받는다', async () => {
-    const { user } = setup(many)
-    await screen.findByText('댓글 23개')
-    const request = vi.spyOn(account, 'contentRequest').mockRejectedValue(new ApiError(503))
-
-    reachEnd()
-    expect(await screen.findByText('댓글을 더 불러오지 못했어요')).toBeInTheDocument()
-    // 끝이 계속 보여도 혼자 다시 요청하지 않는다
-    reachEnd()
-    expect(request).toHaveBeenCalledOnce()
-
-    request.mockRestore()
-    await user.click(screen.getByRole('button', { name: '다시 시도' }))
-    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(20))
-    expect(screen.queryByText('댓글을 더 불러오지 못했어요')).not.toBeInTheDocument()
   })
 
   it('불러오지 못하면 다시 시도할 수 있다', async () => {
@@ -184,12 +135,9 @@ describe('댓글 쓰기', () => {
     // 답글은 댓글 수에 세지 않고, 답글에는 다시 답글을 달 수 없다
     expect(screen.getByText('댓글 3개')).toBeInTheDocument()
     expect(
-      within(screen.getByRole('article', { name: '멋쟁이 강아지님의 답글' })).queryByRole(
-        'button',
-        {
-          name: '답글달기',
-        },
-      ),
+      within(screen.getByRole('article', { name: '뜰각러님의 답글' })).queryByRole('button', {
+        name: '답글달기',
+      }),
     ).not.toBeInTheDocument()
   })
 })
@@ -264,7 +212,7 @@ describe('신고·차단·삭제', () => {
     await user.click(screen.getByRole('button', { name: '댓글 등록' }))
     await screen.findByText('지울 댓글')
 
-    const menu = await openMenu('멋쟁이 강아지')
+    const menu = await openMenu('뜰각러')
     expect(within(menu).queryByRole('button', { name: '신고하기' })).not.toBeInTheDocument()
     await user.click(within(menu).getByRole('button', { name: '삭제하기' }))
     const confirm = await screen.findByRole('dialog', { name: '작성한 댓글을 삭제하시겠어요?' })
@@ -272,6 +220,25 @@ describe('신고·차단·삭제', () => {
 
     await waitFor(() => expect(onNotify).toHaveBeenLastCalledWith('댓글을 삭제했어요'))
     expect(screen.queryByText('지울 댓글')).not.toBeInTheDocument()
+    expect(screen.getByText('댓글 3개')).toBeInTheDocument()
+  })
+
+  it('답글이 달린 댓글을 지우면 답글은 그대로 두고 자리만 남긴다', async () => {
+    const { user, commentOf, openMenu } = setup()
+    await screen.findByText('댓글 3개')
+    await user.type(screen.getByRole('textbox', { name: '댓글 쓰기' }), '지울 댓글')
+    await user.click(screen.getByRole('button', { name: '댓글 등록' }))
+    await user.click(within(await commentOf('뜰각러')).getByRole('button', { name: '답글달기' }))
+    await user.type(screen.getByRole('textbox', { name: '답글 쓰기' }), '남을 답글')
+    await user.click(screen.getByRole('button', { name: '답글 등록' }))
+    await screen.findByText('남을 답글')
+
+    await user.click(within(await openMenu('뜰각러')).getByRole('button', { name: '삭제하기' }))
+    await user.click(await screen.findByRole('button', { name: '확인' }))
+
+    const erased = await screen.findByRole('article', { name: '삭제된 댓글' })
+    expect(within(erased).queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByText('남을 답글')).toBeInTheDocument()
     expect(screen.getByText('댓글 3개')).toBeInTheDocument()
   })
 })
@@ -284,11 +251,13 @@ describe('알림에서 들어왔을 때', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' })
   })
 
-  it('다음 쪽에 있는 댓글도 받아서 찾아간다', async () => {
-    setup(many, `${many}:21`)
+  it('방금 달린 답글이라 받아 둔 목록에 없으면 새로 받아서 찾아간다', async () => {
+    const queryClient = createTestQueryClient()
+    queryClient.setQueryData(communityKeys.comments(designed), [])
+    setup(designed, `${designed}:3:1`, queryClient)
 
-    expect(await screen.findByText('이런 서비스 있으면 써 볼래요. 21')).toBeInTheDocument()
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' }))
+    expect(await screen.findByText('동네별로 나눠서 보면 편할 것 같아요.')).toBeInTheDocument()
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' })
   })
 
   it('지워진 글이면 댓글이 시작하는 곳을 보여 준다', async () => {
