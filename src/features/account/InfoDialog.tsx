@@ -1,6 +1,13 @@
 import { Button } from '@/shared/ui/button/Button'
 import { Modal, ModalClose, ModalContent } from '@/shared/ui/modal/Modal'
-export type InfoPage = '의견 보내기' | '이용약관' | '개인정보처리방침'
+import type { InfoPage } from './useInfoPage'
+
+const descriptions: Record<InfoPage, string> = {
+  '의견 보내기': '의견 접수 채널을 준비하고 있어요.',
+  이용약관: '정식 문서를 준비하고 있어요.',
+  개인정보처리방침: '개인정보처리방침을 열지 못했어요. 잠시 후 다시 시도해 주세요.',
+}
+
 export function InfoDialog({ page, onClose }: { page: InfoPage | null; onClose: () => void }) {
   return (
     <Modal
@@ -9,14 +16,7 @@ export function InfoDialog({ page, onClose }: { page: InfoPage | null; onClose: 
         if (!open) onClose()
       }}
     >
-      <ModalContent
-        title={page}
-        description={
-          page === '의견 보내기'
-            ? '의견 접수 채널을 준비하고 있어요.'
-            : '정식 문서를 준비하고 있어요.'
-        }
-      >
+      <ModalContent title={page} description={page ? descriptions[page] : undefined}>
         <ModalClose asChild>
           <Button variant="black" size="medium">
             닫기

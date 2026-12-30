@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import loginLogo from './assets/login-logo.svg'
 import kakaoIcon from './assets/login-kakao.svg'
 import appleIcon from './assets/login-apple.svg'
 import { Button } from '@/shared/ui/button/Button'
 import { AccountLayout } from './AccountLayout'
-import { InfoDialog, type InfoPage } from './InfoDialog'
+import { InfoDialog } from './InfoDialog'
+import { useInfoPage } from './useInfoPage'
 import { completeOnboarding, signIn } from './api'
 import { mockAccountMode } from './session-device'
 import type { Provider } from './model'
@@ -31,7 +31,7 @@ export function LoginScreen({
         onLogin(Boolean(account?.preferences), account?.showNotificationPrompt === true),
     })
   }
-  const [info, setInfo] = useState<InfoPage | null>(null)
+  const { info, openInfo, closeInfo } = useInfoPage()
   return (
     <AccountLayout className="bg-black pb-0">
       {withdrawn && (
@@ -91,18 +91,18 @@ export function LoginScreen({
           </div>
           <p className="mt-3 text-center text-body-3 text-gray-200/60">
             로그인하면{' '}
-            <button className="underline" onClick={() => setInfo('이용약관')}>
+            <button className="underline" onClick={() => openInfo('이용약관')}>
               이용약관
             </button>
             과{' '}
-            <button className="underline" onClick={() => setInfo('개인정보처리방침')}>
+            <button className="underline" onClick={() => openInfo('개인정보처리방침')}>
               개인정보처리방침
             </button>
             에 동의하게 돼요
           </p>
         </div>
       </div>
-      <InfoDialog page={info} onClose={() => setInfo(null)} />
+      <InfoDialog page={info} onClose={closeInfo} />
     </AccountLayout>
   )
 }

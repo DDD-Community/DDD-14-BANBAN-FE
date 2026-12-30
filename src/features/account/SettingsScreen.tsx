@@ -16,7 +16,8 @@ import {
   saveAccountPreferences,
   useAccountMutation,
 } from './queries'
-import { InfoDialog, type InfoPage } from './InfoDialog'
+import { InfoDialog } from './InfoDialog'
+import { useInfoPage } from './useInfoPage'
 import { NotificationPermissionBanner, enableNotifications } from './NotificationPermissionBanner'
 import { NicknameEditor } from './NicknameEditor'
 import { changeMessage, nextDeliveryDate, editLabels, type EditField } from './settings-copy'
@@ -272,7 +273,7 @@ export function SettingsScreen({
 }) {
   const client = useQueryClient()
   const [logoutOpen, setLogoutOpen] = useState(false)
-  const [info, setInfo] = useState<InfoPage | null>(null)
+  const { info, openInfo, closeInfo } = useInfoPage()
   const [notice, setNotice] = useState('')
   const [editingNickname, setEditingNickname] = useState(false)
   const save = useMutation({
@@ -355,7 +356,7 @@ export function SettingsScreen({
         </Section>
         <Section title="기타">
           {(['의견 보내기', '이용약관', '개인정보처리방침'] as const).map((label) => (
-            <Row key={label} label={label} onClick={() => setInfo(label)} />
+            <Row key={label} label={label} onClick={() => openInfo(label)} />
           ))}
           <Row label="로그아웃" onClick={end.isPending ? undefined : () => setLogoutOpen(true)} />
           {end.isError && (
@@ -388,7 +389,7 @@ export function SettingsScreen({
           {notice}
         </div>
       )}
-      <InfoDialog page={info} onClose={() => setInfo(null)} />
+      <InfoDialog page={info} onClose={closeInfo} />
       <ConfirmModal
         open={logoutOpen}
         onOpenChange={setLogoutOpen}
