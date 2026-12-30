@@ -8,6 +8,27 @@ import UIKit
 import OSLog
 
 class AccountBridgeViewController: CAPBridgeViewController {
+    private weak var launchCover: UIView?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let storyboard = UIStoryboard(name: "LaunchScreen", bundle: nil)
+        guard let cover = storyboard.instantiateInitialViewController()?.view else { return }
+        cover.frame = view.bounds
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(cover)
+        launchCover = cover
+        // JS 시작 실패 시에도 오류 화면에 접근할 수 있도록 한다.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in
+            self?.finishLaunch()
+        }
+    }
+
+    func finishLaunch() {
+        launchCover?.removeFromSuperview()
+        launchCover = nil
+    }
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AccountPlugin())
     }
@@ -18,6 +39,7 @@ public class AccountPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControll
     public let identifier = "AccountPlugin"
     public let jsName = "NativeAccount"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "finishLaunch", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "login", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "loginWithApple", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readSession", returnType: CAPPluginReturnPromise),
@@ -31,6 +53,13 @@ public class AccountPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControll
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: Bundle.main.bundleIdentifier ?? "com.ddd.banban",
          kSecAttrAccount as String: "account.session"]
+    }
+
+    @objc func finishLaunch(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            (self.bridge?.viewController as? AccountBridgeViewController)?.finishLaunch()
+            call.resolve()
+        }
     }
 
     @objc func login(_ call: CAPPluginCall) {

@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import {
   HeadContent,
@@ -8,10 +8,12 @@ import {
   createRootRouteWithContext,
   useLocation,
   useNavigate,
+  useRouterState,
 } from '@tanstack/react-router'
 import { sessionOptions } from '@/features/account/queries'
 import { PushNotifications } from '@/features/notifications/PushNotifications'
 import { FirstRunNotification } from '@/features/account/FirstRunNotification'
+import { nativeAccount, supportsNativeAccount } from '@/shared/platform/native-account'
 import type { RouterContext } from '@/router'
 import appCss from '@/styles/app.css?url'
 
@@ -47,11 +49,37 @@ function RootComponent() {
     <RootDocument>
       <QueryClientProvider client={queryClient}>
         <Outlet />
+        {import.meta.env.MODE === 'app' && <LaunchCover />}
         <FirstRunNotificationRoute />
         <PushRoute />
       </QueryClientProvider>
     </RootDocument>
   )
+}
+
+// 첫 경로의 세션 확인과 목적지 로딩이 끝난 뒤 한 프레임을 그린 다음 스플래시를 내린다.
+function LaunchCover() {
+  const finished = useRef(false)
+  const session = useQuery({ ...sessionOptions, enabled: false })
+  const ready = useRouterState({
+    select: (state) =>
+      state.status === 'idle' && (state.location.pathname !== '/' || session.isError),
+  })
+  useEffect(() => {
+    if (!ready || finished.current) return
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        finished.current = true
+        void supportsNativeAccount()
+          .then(async (supported) => {
+            if (supported) await (await nativeAccount()).finishLaunch()
+          })
+          .catch(() => console.warn('스플래시를 자동으로 닫을 때까지 기다립니다.'))
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [ready])
+  return null
 }
 
 function PushRoute() {

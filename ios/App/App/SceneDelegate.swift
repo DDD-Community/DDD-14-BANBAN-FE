@@ -34,7 +34,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
-        // 최초 실행은 iOS가 처리한다. 권한 창 등으로 잠시 비활성화된 경우도 제외한다.
+        // 최초 실행은 AccountBridgeViewController가 처리한다. 권한 창 등으로 잠시 비활성화된 경우도 제외한다.
         guard returningFromBackground, let window else { return }
         returningFromBackground = false
         let storyboard = UIStoryboard(name: "LaunchScreen", bundle: nil)

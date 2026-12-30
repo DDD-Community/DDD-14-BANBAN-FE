@@ -1,5 +1,6 @@
 import { Navigate, createFileRoute, Link } from '@tanstack/react-router'
 
+import logo from '@/features/account/assets/login-logo.svg'
 import { AccountGate } from '@/features/account/AccountGate'
 
 export const Route = createFileRoute('/')({
@@ -9,7 +10,17 @@ export const Route = createFileRoute('/')({
 function HomePage() {
   if (import.meta.env.MODE === 'app' || import.meta.env.VITE_ACCOUNT_DEMO === 'true') {
     return (
-      <AccountGate>
+      <AccountGate
+        fallback={
+          <div
+            className="grid min-h-dvh place-items-center bg-lime"
+            role="status"
+            aria-label="뜰각 시작 중"
+          >
+            <img className="brightness-0" src={logo} alt="" />
+          </div>
+        }
+      >
         {(account) => (
           <Navigate
             to={account.preferences ? '/home' : '/onboarding'}

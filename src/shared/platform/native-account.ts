@@ -1,4 +1,5 @@
 interface NativeAccountPlugin {
+  finishLaunch(): Promise<void>
   login(): Promise<{ idToken: string }>
   loginWithApple(): Promise<{ idToken: string }>
   readSession(): Promise<{ value: string } | undefined>
@@ -15,6 +16,7 @@ export async function nativeAccount() {
   // Capacitor Proxy는 then 접근도 네이티브 메서드로 취급한다.
   // async 반환값으로 직접 넘기면 Promise가 해결되지 않으므로 일반 객체로 감싼다.
   return {
+    finishLaunch: () => plugin.finishLaunch(),
     login: () => plugin.login(),
     loginWithApple: () => plugin.loginWithApple(),
     readSession: () => plugin.readSession(),
