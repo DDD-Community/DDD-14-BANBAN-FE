@@ -153,3 +153,22 @@ it('재발급은 두 토큰을 교체하고 이전 refresh token의 재사용을
     ).json(),
   ).toEqual(wire)
 })
+
+it('닉네임 API에 직접 요청해도 금칙어와 중복을 거부하고 정리된 이름을 저장한다', async () => {
+  const registration = await fetch(origin + '/api/v1/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: 'KAKAO', idToken: 'mock-id-token-kakao', ...wire }),
+  })
+  const { accessToken } = (await registration.json()) as { accessToken: string }
+  const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken }
+  const path = origin + '/api/v1/users/me/nickname'
+  const patch = (nickname: string) =>
+    fetch(path, { method: 'PATCH', headers, body: JSON.stringify({ nickname }) })
+  expect((await patch('미 친')).status).toBe(400)
+  expect((await patch('ㅂ ㅅ')).status).toBe(400)
+  expect((await patch('  사과뜰각러 ')).status).toBe(409)
+  expect(await (await patch('  새끼    고양이 ')).json()).toEqual({ nickname: '새끼 고양이' })
+  expect((await patch('12345678901')).status).toBe(400)
+  expect(await (await fetch(path, { headers })).json()).toEqual({ nickname: '새끼 고양이' })
+})

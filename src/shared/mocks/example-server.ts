@@ -1,6 +1,7 @@
 import type {
   CommentResponse,
   CommentsResponse,
+  MyCommentsResponse,
   ReactionsResponse,
 } from '../api/community-contract.ts'
 import type {
@@ -20,6 +21,7 @@ interface State {
   written: { id: string; ideaId: string; parentId?: string; content: string }[]
   deleted: string[]
   /** 차단한 사람 ID */
+  readNotifications: string[]
   blocked: string[]
 }
 
@@ -34,6 +36,7 @@ const emptyState = (): State => ({
   hearts: [],
   written: [],
   deleted: [],
+  readNotifications: [],
   blocked: [],
 })
 /** 하트를 누른 다른 사람 수 */
@@ -67,7 +70,10 @@ function contentOf(body: unknown) {
  * `pnpm dev:mock`(MSW)과 테스트 계정 빌드(VITE_ACCOUNT_DEMO)가 같이 써서, 두 곳의 동작이 같다.
  * 바뀐 값은 앱을 끌 때까지 sessionStorage에 남는다.
  */
-export function createExampleServer(now = () => new Date()) {
+export function createExampleServer(
+  now = () => new Date(),
+  { seedNotifications = false, seedMyComment = false } = {},
+) {
   let memory = emptyState()
   const read = (): State => {
     if (typeof sessionStorage === 'undefined') return memory
@@ -81,6 +87,11 @@ export function createExampleServer(now = () => new Date()) {
   }
   const findIdea = (source: SaveBookmarkRequest) =>
     exampleIdeas(now()).find((idea) => sameIdea(idea, source))
+
+  const idOf = ({ categoryId, date, rank }: ExampleIdea) => [categoryId, date, rank].join('-')
+  // 답글 알림이 가리키는 원댓글을 개발용 보관함에서도 내 댓글로 보여 준다.
+  const first = seedMyComment && exampleIdeas(now())[0]
+  const seededId = first ? idOf(first) + ':2' : undefined
 
   /** 지우거나 차단하지 않은 댓글인지 */
   const isVisible = ({ id, author }: CommentResponse) => {
@@ -115,6 +126,7 @@ export function createExampleServer(now = () => new Date()) {
       ...exampleComments(ideaId),
     ].map((comment) => ({
       ...withHeart(comment),
+      mine: comment.mine || comment.id === seededId,
       replies: [
         ...comment.replies,
         ...mine
@@ -125,6 +137,44 @@ export function createExampleServer(now = () => new Date()) {
         .filter(isVisible)
         .map(withHeart),
     }))
+  }
+
+  const myComments = (): MyCommentsResponse => {
+    const { written } = read()
+    const ids = written.map(({ id }) => id)
+    const ideaIds = new Set(written.map(({ ideaId }) => ideaId))
+    if (first && seededId) {
+      ids.push(seededId)
+      ideaIds.add(idOf(first))
+    }
+    const order = new Map(ids.map((id, index) => [id, index]))
+    const items = exampleIdeas(now()).flatMap((idea) => {
+      const ideaId = idOf(idea)
+      if (!ideaIds.has(ideaId)) return []
+      return commentsOf(ideaId)
+        .filter(isVisible)
+        .flatMap((comment) => [comment, ...comment.replies])
+        .filter((comment) => comment.mine)
+        .map(({ id, content, likeCount, replies }) => ({
+          id,
+          ideaId,
+          title: idea.content.idea_name,
+          content,
+          likeCount,
+          replyCount: replies.length,
+        }))
+    })
+    return { items: items.sort((a, b) => order.get(a.id)! - order.get(b.id)!) }
+  }
+
+  const removeComments = (ids: string[]): Reply => {
+    if (!ids.length) return fail(400, 'INVALID_INPUT')
+    const { written, deleted } = read()
+    const owned = new Set(written.map(({ id }) => id))
+    if (seededId) owned.add(seededId)
+    if (ids.some((id) => !owned.has(id))) return fail(403, 'NOT_MY_COMMENT')
+    write({ deleted: [...new Set([...deleted, ...ids])] })
+    return done
   }
 
   const addComment = (ideaId: string, body: unknown, parentId?: string): Reply => {
@@ -142,11 +192,61 @@ export function createExampleServer(now = () => new Date()) {
   const ideaIdOfComment = (commentId: string) =>
     read().written.find(({ id }) => id === commentId)?.ideaId ?? commentId.split(':')[0]!
 
+  function notifications() {
+    if (!seedNotifications) return []
+    const [first] = exampleIdeas(now())
+    if (!first) return []
+    const { categoryId, date, rank } = first
+    const reply = exampleComments(categoryId + '-' + date + '-' + rank)[1]?.replies[0]
+    const readIds = read().readNotifications
+    const createdAt = new Date(now().getTime() - 600000).toISOString()
+    return [
+      ...(reply
+        ? [
+            {
+              id: 'mock-reply',
+              type: 'REPLY',
+              title: '내 댓글에 답글이 달렸어요',
+              body: reply.content,
+              date,
+              categoryId,
+              rank,
+              commentId: reply.id,
+              read: readIds.includes('mock-reply'),
+              createdAt,
+            },
+          ]
+        : []),
+      {
+        id: 'mock-daily',
+        type: 'DAILY_IDEA',
+        title: '오늘의 새 아이디어',
+        body: first.content.idea_name + ' 외 4개',
+        date,
+        read: readIds.includes('mock-daily'),
+        createdAt,
+      },
+    ]
+  }
   type Handler = (request: { params: string[]; query: URLSearchParams; body: unknown }) => Reply
   const routes: [method: string, pattern: RegExp, handler: Handler][] = [
+    ['GET', /^\/notifications$/, () => ok({ notifications: notifications() })],
     [
       'GET',
-      /^\/trend-ideas\/recent$/,
+      /^\/notifications\/unread-count$/,
+      () => ok({ count: notifications().filter((item) => !item.read).length }),
+    ],
+    [
+      'PUT',
+      /^\/notifications\/([^/]+)\/read$/,
+      ({ params: [id = ''] }) => {
+        write({ readNotifications: toggled(read().readNotifications, id, true) })
+        return done
+      },
+    ],
+    [
+      'GET',
+      /^\/trend-ideas\/(?:card-news\/)?recent$/,
       () =>
         ok({
           ideas: exampleIdeas(now()).map(({ categoryId, date, rank, content }) => ({
@@ -275,13 +375,14 @@ export function createExampleServer(now = () => new Date()) {
       ({ params: [commentId = ''], body }) =>
         addComment(ideaIdOfComment(commentId), body, commentId),
     ],
+    ['DELETE', /^\/comments\/([^/]+)$/, ({ params: [id = ''] }) => removeComments([id])],
+    ['GET', /^\/users\/me\/comments$/, () => ok(myComments())],
     [
       'DELETE',
-      /^\/comments\/([^/]+)$/,
-      ({ params: [commentId = ''] }) => {
-        if (!read().written.some(({ id }) => id === commentId)) return fail(403, 'NOT_MY_COMMENT')
-        write({ deleted: toggled(read().deleted, commentId, true) })
-        return done
+      /^\/users\/me\/comments$/,
+      ({ query }) => {
+        const result = removeComments(query.getAll('ids'))
+        return result.status === 204 ? ok(myComments()) : result
       },
     ],
     ['POST', /^\/comments\/([^/]+)\/reports$/, () => done],

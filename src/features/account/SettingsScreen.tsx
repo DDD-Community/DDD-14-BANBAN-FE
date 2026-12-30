@@ -7,7 +7,7 @@ import { ConfirmModal, Modal, ModalClose, ModalContent } from '@/shared/ui/modal
 import { AccountLayout, FormFooter } from './AccountLayout'
 import { TopicField, PurposeField } from './PreferenceFields'
 import { TimePicker } from './TimePicker'
-import { topics, purposes, displayHour, type Account, type Preferences } from './model'
+import { displayHour, type Account, type Preferences } from './model'
 import { signOut } from './api'
 import {
   nicknameOptions,
@@ -17,7 +17,7 @@ import {
   useAccountMutation,
 } from './queries'
 import { InfoDialog, type InfoPage } from './InfoDialog'
-import { mockAccountMode } from './session-device'
+import { NotificationPermissionBanner, enableNotifications } from './NotificationPermissionBanner'
 import { NicknameEditor } from './NicknameEditor'
 import { changeMessage, nextDeliveryDate, editLabels, type EditField } from './settings-copy'
 
@@ -172,15 +172,24 @@ function Editor({
       <Header title={editLabels[field] + ' 변경'} align="center" onBack={onBack} />
       <div className="mt-2 px-5">
         {field === 'topic' ? (
-          <TopicField value={draft.topic} onChange={(topic) => setDraft({ ...draft, topic })} />
+          <TopicField
+            value={draft.topic ?? null}
+            onChange={(topic) => setDraft({ ...draft, topic })}
+          />
         ) : (
           <PurposeField
-            value={draft.purpose}
+            value={draft.purpose ?? null}
             onChange={(purpose) => setDraft({ ...draft, purpose })}
           />
         )}
         <p className="mt-5 text-center text-body-3 text-fg-tertiary">
-          {nextDate} {displayHour(preferences.hour)}에 받는 아이디어부터 바뀌어요
+          {import.meta.env.MODE === 'app' && import.meta.env.VITE_ACCOUNT_DEMO !== 'true' ? (
+            '이 선택은 현재 기기에서 로그아웃할 때까지 유지돼요.'
+          ) : (
+            <>
+              {nextDate} {displayHour(preferences.hour)}에 받는 아이디어부터 바뀌어요
+            </>
+          )}
         </p>
       </div>
       <FormFooter>
@@ -194,7 +203,6 @@ type SettingsProps = {
   edit?: EditField
   onEdit: (value?: EditField) => void
   onHome: () => void
-  onRestartOnboarding?: () => void
   onWithdraw: () => void
   onExit: () => void
 }
@@ -249,29 +257,31 @@ export function SettingsScreen({
   edit,
   onEdit,
   onHome,
-  onRestartOnboarding,
   onWithdraw,
   onExit,
   persist,
   nickname,
   onRetryNickname,
   persistNickname,
-  preview = mockAccountMode(),
 }: SettingsProps & {
   preferences: Preferences
   persist: Persist
   nickname?: string
   onRetryNickname?: () => void
   persistNickname: (value: string) => Promise<void>
-  preview?: boolean
 }) {
-  const [restartOpen, setRestartOpen] = useState(false)
+  const client = useQueryClient()
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [info, setInfo] = useState<InfoPage | null>(null)
   const [notice, setNotice] = useState('')
   const [editingNickname, setEditingNickname] = useState(false)
-  const [replyAlerts, setReplyAlerts] = useState(false)
-  const save = useMutation({ mutationFn: persist, scope: { id: 'update-preferences' } })
+  const save = useMutation({
+    mutationFn: async (changes: Partial<Preferences>) => {
+      if (changes.notifications || changes.replyNotifications) await enableNotifications(client)
+      await persist(changes)
+    },
+    scope: { id: 'update-preferences' },
+  })
   const end = useAccountMutation(signOut)
   useEffect(() => {
     if (!notice) return
@@ -309,6 +319,7 @@ export function SettingsScreen({
     <AccountLayout className="bg-line-default">
       <Header title="설정" align="center" backIcon="close" onBack={onHome} />
       <div className="grid gap-3 px-5 pt-4 pb-6">
+        <NotificationPermissionBanner />
         <Section title="알림 설정">
           <NotificationSwitch
             label="새 아이디어 알림"
@@ -324,12 +335,10 @@ export function SettingsScreen({
           />
           <NotificationSwitch
             label="답글 알림"
-            description={
-              preview ? '내 댓글에 답글이 달리면 알려드려요.' : '답글 알림을 준비 중이에요.'
-            }
-            checked={replyAlerts}
-            disabled={!preview}
-            onClick={() => setReplyAlerts((enabled) => !enabled)}
+            description="내 댓글에 답글이 달리면 알려드려요."
+            checked={preferences.replyNotifications ?? false}
+            disabled={save.isPending}
+            onClick={() => save.mutate({ replyNotifications: !preferences.replyNotifications })}
           />
           {save.isError && (
             <p role="alert" className="py-2 text-body-2">
@@ -355,24 +364,9 @@ export function SettingsScreen({
             </p>
           )}
         </Section>
-        <Section title="아이디어 설정">
-          <Row
-            label="관심 분야"
-            value={topics[preferences.topic]}
-            onClick={() => onEdit('topic')}
-          />
-          <Row
-            label="관심 유형"
-            value={purposes[preferences.purpose]}
-            onClick={() => onEdit('purpose')}
-          />
-          {onRestartOnboarding && (
-            <Row label="온보딩 다시 시작" onClick={() => setRestartOpen(true)} />
-          )}
-        </Section>
         <button
           type="button"
-          className="min-h-11 justify-self-center text-body-3 text-fg-tertiary underline"
+          className="min-h-11 justify-self-start px-4 text-body-3 text-fg-tertiary underline"
           disabled={end.isPending}
           onClick={onWithdraw}
         >
@@ -395,16 +389,6 @@ export function SettingsScreen({
         </div>
       )}
       <InfoDialog page={info} onClose={() => setInfo(null)} />
-      {onRestartOnboarding && (
-        <ConfirmModal
-          open={restartOpen}
-          onOpenChange={setRestartOpen}
-          title="온보딩을 다시 시작할까요?"
-          description="온보딩을 완료하면 보관함에 저장한 아이디어를 모두 삭제해요. 삭제한 아이디어는 복구할 수 없어요."
-          confirmLabel="다시 시작"
-          onConfirm={onRestartOnboarding}
-        />
-      )}
       <ConfirmModal
         open={logoutOpen}
         onOpenChange={setLogoutOpen}

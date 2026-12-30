@@ -5,6 +5,10 @@
 - `pnpm dev:test`, `pnpm build:app:test`, `pnpm cap:sync:test`, `pnpm ios:testflight:test`는 `VITE_ACCOUNT_DEMO=true`로 기기 내 테스트 계정을 활성화한다. 실제 소셜 인증으로 설명하지 않는다. 기본 배포 빌드에는 이 값을 활성화하지 않는다.
 - TestFlight 배포 스크립트는 Xcode 26 이상과 iOS 26 이상 SDK를 빌드 전에 검사한다. 구형 Xcode에서 Capacitor API가 보이지 않는 오류를 패키지 소스 수정이나 검사 우회로 숨기지 않는다. 환경 업데이트 기준은 README의 iOS TestFlight 배포 절을 따른다.
 
+## 푸시 알림 검증
+
+- `pnpm dev:mock`의 예시 알림과 기기 내 테스트 계정의 빈 알림함을 구분한다. 실제 FCM 토큰 등록과 발송은 일반 계정 빌드에서 검증한다. 설정 파일이 없는 빌드 성공만으로 실기기 수신을 확인했다고 보고하지 않는다. 설정과 검증 순서는 README의 알림과 원격 푸시 절을 따른다.
+
 ## 실행 기준
 
 - 기술 스택·실행 명령은 `package.json`, Node.js 버전은 `.nvmrc`를 기준으로 한다. 실행·배포 안내는 `README.md`를 확인한다.

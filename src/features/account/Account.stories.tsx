@@ -55,7 +55,6 @@ function SettingsPreview({ initialEdit }: { initialEdit?: EditField }) {
     )
   return (
     <SettingsScreen
-      preview
       preferences={values}
       nickname={nickname}
       persistNickname={(value) => {

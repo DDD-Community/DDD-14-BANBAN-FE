@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
-import { demoRequest } from './demo'
+import { demoNickname, demoRequest } from './demo'
 
 beforeEach(() => localStorage.clear())
 
@@ -49,4 +49,17 @@ it('잘못된 선택을 저장하지 않는다', async () => {
     }),
   ).rejects.toThrow()
   expect((await demoRequest('/session'))?.preferences).toEqual(defaults)
+})
+
+it('기기 내 계정도 금지 표현과 다른 계정의 닉네임을 거부하고 실패 시 기존 이름을 보존한다', async () => {
+  const login = (provider: string) =>
+    demoRequest('/session', { method: 'POST', body: JSON.stringify({ provider }) })
+  await login('kakao')
+  expect(demoNickname('  새끼    고양이 ')).toBe('새끼 고양이')
+  await demoRequest('/session', { method: 'DELETE' })
+  await login('apple')
+  const original = demoNickname()
+  expect(() => demoNickname('새끼    고양이')).toThrow('NICKNAME_ALREADY_EXISTS')
+  expect(() => demoNickname('ㅂ ㅅ')).toThrow('INVALID_INPUT')
+  expect(demoNickname()).toBe(original)
 })

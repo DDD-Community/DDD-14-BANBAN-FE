@@ -7,7 +7,10 @@ const SCENARIO_KEY = 'banban.mock.trend-scenario'
 
 export function createMockHandlers(origin: string) {
   const api = `${origin}/api/v1`
-  const exampleServer = createExampleServer()
+  const exampleServer = createExampleServer(undefined, {
+    seedNotifications: true,
+    seedMyComment: true,
+  })
 
   return [
     http.get(`${origin}/__mock/health`, ({ request }) => {
@@ -25,7 +28,7 @@ export function createMockHandlers(origin: string) {
         pushEnabled: true,
       } satisfies UserPreferenceResponse & Record<string, unknown>),
     ),
-    http.get(`${api}/trend-ideas/recent`, async () => {
+    http.get(`${api}/trend-ideas/card-news/recent`, async () => {
       const scenario =
         typeof window === 'undefined' ? null : window.sessionStorage.getItem(SCENARIO_KEY)
       if (scenario === 'error') {

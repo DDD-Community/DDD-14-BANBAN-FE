@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import type { RecentIdeasResponse } from '@/shared/api/ideas-contract'
 
 /**
  * 핵심 흐름: 홈 휠에서 고르기 → 상세 → 보관함.
@@ -35,19 +36,38 @@ test('홈에서 퍼진 라임을 상세가 이어받아 걷고, 끝나면 전환
   await expect(page.getByRole('heading', { level: 1, name: '특별관 비교 서비스' })).toBeVisible()
 })
 
+function transition(page: Page, type: 'push' | 'pop') {
+  return page.waitForFunction(
+    (name) => document.documentElement.matches(`:active-view-transition-type(${name})`),
+    type,
+  )
+}
+
+test('설정은 왼쪽에서 들어오고 닫으면 왼쪽으로 나간다', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Apple로 로그인하기' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '허용 안 함' }).click()
+  const settings = page.getByRole('button', { name: '설정', exact: true })
+  await Promise.all([transition(page, 'pop'), settings.click()])
+  await expect(page.getByRole('heading', { level: 1, name: '설정' })).toBeVisible()
+  await Promise.all([
+    transition(page, 'push'),
+    page.getByRole('button', { name: '닫기', exact: true }).click(),
+  ])
+  await expect(settings).toBeVisible()
+})
+
 test('보관함은 옆에서 밀려 들어오고, 뒤로 가면 반대로 나간다', async ({ page }) => {
-  const transition = (type: string) =>
-    page.waitForFunction(
-      (name) => document.documentElement.matches(`:active-view-transition-type(${name})`),
-      type,
-    )
   await page.goto('/home')
   const open = page.getByRole('button', { name: '보관함' })
   await open.waitFor()
 
-  await Promise.all([transition('push'), open.click()])
+  await Promise.all([transition(page, 'push'), open.click()])
   await expect(page.getByRole('heading', { level: 1, name: '보관함' })).toBeVisible()
-  await Promise.all([transition('pop'), page.getByRole('button', { name: '뒤로 가기' }).click()])
+  await Promise.all([
+    transition(page, 'pop'),
+    page.getByRole('button', { name: '뒤로 가기' }).click(),
+  ])
   await expect(page.getByRole('link', { name: '아이디어 보기' })).toBeVisible()
 })
 
@@ -161,8 +181,11 @@ test('보관함에서 골라 삭제하면 목록에서 빠지고 알림이 뜬�
   await page.getByRole('button', { name: '1개 삭제' }).click()
   await page.getByRole('button', { name: '확인' }).click()
 
-  await expect(page.getByRole('dialog', { name: '삭제되었습니다.' })).toBeVisible()
+  const toast = page.getByText('아이디어 1개를 삭제했어요', { exact: true })
+  await expect(toast).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
+  await expect(toast).toBeHidden()
 })
 
 test('로그인 뒤 화면은 검색에 노출되지 않는다', async ({ page }) => {
@@ -212,6 +235,11 @@ test('답글 알림을 열면 그 답글이 보이고 돌아오면 읽음으로 
   await expect(page).toHaveURL(/\/notifications$/)
   await expect(notification).toBeVisible()
   await expect(notification).not.toContainText('읽지 않음')
+  await page.getByRole('link', { name: /오늘의 새 아이디어/ }).click()
+  await expect(page).toHaveURL(/\/home\?date=/)
+  await expect(page.getByRole('button', { name: '알림함', exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: '알림함', exact: true })).toBeVisible()
 })
 
 test('보관함에서 작성한 댓글을 열면 해당 위치로 이동하고 댓글 탭으로 돌아온다', async ({
@@ -232,4 +260,86 @@ test('보관함에서 작성한 댓글을 열면 해당 위치로 이동하고 �
   await page.getByRole('button', { name: '뒤로 가기' }).click()
   await expect(page).toHaveURL(/\/archive\?tab=comments$/)
   await expect(comments).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('보관함에서 아이디어 2개를 삭제하면 나머지 1개만 새로고침 후에도 남는다', async ({ page }) => {
+  await page.goto('/archive')
+  await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
+  const first = await page.evaluate(async () => {
+    const response = await fetch('/api/v1/trend-ideas/recent')
+    const { ideas } = (await response.json()) as RecentIdeasResponse
+    for (const { categoryId, date, rank } of ideas.slice(0, 3)) {
+      const result = await fetch('/api/v1/bookmarks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ categoryId, date, rank }),
+      })
+      if (!result.ok) throw new Error('예시 아이디어 저장 실패')
+    }
+    const title = ideas[0]?.idea_name ?? ideas[0]?.ideaName
+    if (!title) throw new Error('예시 아이디어 제목이 없어요')
+    return title
+  })
+  await page.reload()
+  await expect(page.getByRole('button', { name: '저장한 아이디어 3' })).toBeVisible()
+  await page.getByRole('button', { name: '편집' }).click()
+  const cards = page.locator('label').filter({ has: page.getByRole('checkbox') })
+  await cards.nth(0).click()
+  await cards.nth(1).click()
+  await page.getByRole('button', { name: '2개 삭제' }).click()
+  await page
+    .getByRole('dialog', { name: '아이디어 2개를 삭제할까요?' })
+    .getByRole('button', { name: '확인' })
+    .click()
+  await expect(page.getByText('아이디어 2개를 삭제했어요', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '저장한 아이디어 1' })).toBeVisible()
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
+  await page.reload()
+  await expect(
+    page.getByRole('list', { name: '저장한 아이디어' }).getByRole('listitem'),
+  ).toHaveCount(1)
+  await expect(page.getByText(first, { exact: true })).toBeVisible()
+})
+
+test('보관함에서 작성한 댓글과 답글을 지우고 마지막 댓글까지 지우면 빈 화면이 유지된다', async ({
+  page,
+}) => {
+  await page.goto('/home')
+  await page.getByRole('link', { name: '아이디어 보기' }).click()
+  await page.getByRole('textbox', { name: '댓글 쓰기' }).fill('특별관 가격도 궁금해요')
+  await page.getByRole('button', { name: '댓글 등록' }).click()
+  await expect(page.getByText('댓글 4개')).toBeVisible()
+  await page
+    .getByRole('article', { name: '졸린 수달님의 댓글' })
+    .getByRole('button', { name: '답글달기' })
+    .click()
+  await page.getByRole('textbox', { name: '답글 쓰기' }).fill('저도 같은 생각이에요')
+  await page.getByRole('button', { name: '답글 등록' }).click()
+  const reply = page.getByRole('article', { name: /님의 답글$/ })
+  await expect(reply.filter({ hasText: '저도 같은 생각이에요' })).toBeVisible()
+  await page.goto('/archive?tab=comments')
+  await expect(page.getByRole('button', { name: '내가 쓴 댓글 3' })).toBeVisible()
+  const edit = page.getByRole('button', { name: '편집' })
+  await edit.click()
+  await page.getByText('특별관 가격도 궁금해요').click()
+  await page.getByText('저도 같은 생각이에요').click()
+  await page.getByRole('button', { name: '2개 삭제' }).click()
+  await page
+    .getByRole('dialog', { name: '댓글 2개를 삭제할까요?' })
+    .getByRole('button', { name: '확인' })
+    .click()
+  await expect(page.getByText('댓글 2개를 삭제했어요', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '내가 쓴 댓글 1' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('link', { name: /가격까지 같이 보이면/ })).toBeVisible()
+  await edit.click()
+  await page.getByText('가격까지 같이 보이면 바로 쓸 것 같아요.').click()
+  await page.getByRole('button', { name: '1개 삭제' }).click()
+  await page.getByRole('button', { name: '확인' }).click()
+  await expect(page.getByText('댓글 1개를 삭제했어요', { exact: true })).toBeVisible()
+  await expect(page.getByText('아직 작성한 댓글이 없어요')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: '내가 쓴 댓글 0' })).toBeVisible()
+  await expect(edit).toBeDisabled()
+  await expect(page.getByText('아이디어에 댓글을 남기면 여기에 모여요')).toBeVisible()
 })

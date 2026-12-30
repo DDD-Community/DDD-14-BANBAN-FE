@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { savedIdeasQueryOptions, useDeleteSavedIdeas, type IdeaCard } from '@/features/cardnews'
-import {
-  isIdeaDiscussionMock,
-  mockCommentIdea,
-  useMockIdeaComments,
-} from '@/shared/mocks/idea-comments'
+import { myCommentsQueryOptions, useDeleteMyComments } from '@/features/community'
+import { LoadError } from '@/shared/ui/load-error/LoadError'
 import { Button } from '@/shared/ui/button/Button'
 import { Header, HeaderTextButton } from '@/shared/ui/header/Header'
-import { ConfirmModal, NoticeModal } from '@/shared/ui/modal/Modal'
+import { ConfirmModal } from '@/shared/ui/modal/Modal'
+import { Toast } from '@/shared/ui/toast/Toast'
 import { ArchiveEmpty } from './ArchiveEmpty'
 import { ArchiveList } from './ArchiveList'
 
@@ -22,7 +20,7 @@ interface ArchiveScreenProps {
 }
 
 /**
- * 피그마 보관함 흐름: 목록 → 편집 → 선택 → 'N개 삭제' → 삭제 확인 → '삭제되었습니다.'(3초)
+ * 선택한 항목의 삭제를 확인하고, 성공하면 편집을 끝내고 삭제한 개수를 토스트로 알린다.
  * 편집은 헤더의 '편집'을 다시 누르거나 뒤로 가기로 끝낸다.
  * 저장한 게 없으면 빈 화면과 홈으로 가는 버튼을 보여 준다.
  */
@@ -38,23 +36,20 @@ export function ArchiveScreen({
   const deleteIdeas = useDeleteSavedIdeas()
   const [editing, setEditing] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  // 확인 창이 사라지는 동안에도 열 때의 개수를 보여 주려고 따로 둔다
-  const [deleteCount, setDeleteCount] = useState(0)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<{ message: string; failed?: boolean } | null>(null)
 
   const comments = tab === 'comments'
-  const preview = isIdeaDiscussionMock()
-  const { threads, remove: removeMockComments } = useMockIdeaComments()
-  const myComments = threads.filter((thread) => thread.mine)
+  const mine = useQuery(myCommentsQueryOptions())
+  const deleteComments = useDeleteMyComments()
+  const deleting = deleteIdeas.isPending || deleteComments.isPending
   const entries = comments
-    ? myComments.map((comment) => ({
+    ? (mine.data ?? []).map((comment) => ({
         id: comment.id,
-        title: mockCommentIdea.title,
-        keyword: mockCommentIdea.keyword,
-        description: comment.text,
-        href: `/ideas/${mockCommentIdea.id}?comment=${comment.id}`,
-        commentTarget: { ideaId: mockCommentIdea.id, commentId: comment.id },
+        title: comment.title,
+        description: comment.content,
+        href: `/ideas/${comment.ideaId}?comment=${encodeURIComponent(comment.id)}`,
+        commentTarget: comment,
       }))
     : ideas.map((idea) => ({
         id: idea.id,
@@ -65,8 +60,11 @@ export function ArchiveScreen({
       }))
   const label = comments ? '내가 쓴 댓글' : '저장한 아이디어'
   const isEmpty = entries.length === 0
+  const selection = `${comments ? '댓글' : '아이디어'} ${selectedIds.length}개`
 
   const toggleEditing = () => {
+    if (deleting) return
+    setNotice(null)
     setEditing((value) => !value)
     setSelectedIds([])
   }
@@ -75,83 +73,87 @@ export function ArchiveScreen({
     setSelectedIds((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]))
 
   const remove = () => {
-    if (deleteIdeas.isPending) return
-    const done = () => {
-      setNotice('삭제되었습니다.')
-      setEditing(false)
-      setSelectedIds([])
-    }
-    if (comments) {
-      removeMockComments(selectedIds)
-      done()
-      return
-    }
-    deleteIdeas.mutate(selectedIds, {
-      onSuccess: done,
-      onError: () => setNotice('아이디어를 삭제하지 못했어요.'),
+    if (deleting || selectedIds.length === 0) return
+    const mutation = comments ? deleteComments : deleteIdeas
+    mutation.mutate(selectedIds, {
+      onSuccess: () => {
+        setNotice({ message: `${selection}를 삭제했어요` })
+        setEditing(false)
+        setSelectedIds([])
+      },
+      onError: () =>
+        setNotice({
+          message: comments ? '댓글을 삭제하지 못했어요' : '아이디어를 삭제하지 못했어요',
+          failed: true,
+        }),
     })
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-line-default pt-[env(safe-area-inset-top)]">
+    <div className="flex min-h-dvh flex-col bg-white pt-[env(safe-area-inset-top)]">
       <Header
         title="보관함"
         align="center"
         // 편집 중에 뒤로 가기를 누르면 화면을 나가지 않고 편집만 끝낸다
         onBack={editing ? toggleEditing : onBack}
         actions={
-          !isEmpty &&
-          !readOnly && (
+          !readOnly &&
+          (!comments || mine.isEnabled) && (
             <HeaderTextButton
               aria-pressed={editing}
+              disabled={isEmpty || deleting}
               onClick={toggleEditing}
-              className="text-fg-tertiary"
+              className="text-fg-tertiary disabled:text-fg-disabled"
             >
               {editing ? '취소' : '편집'}
             </HeaderTextButton>
           )
         }
       />
-      <div
-        role="group"
-        aria-label="보관함 목록"
-        className="grid grid-cols-2 border-b border-gray-200"
-      >
+      <div role="group" aria-label="보관함 목록" className="grid grid-cols-2 pt-1">
         {(['ideas', 'comments'] as const).map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={tab === value}
-            disabled={deleteIdeas.isPending}
+            disabled={deleting}
             onClick={() => {
               if (tab === value) return
+              setNotice(null)
               onTabChange(value)
               setEditing(false)
               setSelectedIds([])
             }}
-            className="min-h-12 border-b-2 border-transparent px-2 text-body-2 text-fg-tertiary aria-pressed:border-fg-primary aria-pressed:font-bold aria-pressed:text-fg-primary"
+            className="min-h-11 border-b-2 border-transparent px-2 pt-2 text-body-2 text-gray-400 aria-pressed:border-black aria-pressed:text-fg-secondary"
           >
             {value === 'ideas'
               ? `저장한 아이디어 ${ideas.length}`
-              : preview
-                ? `내가 쓴 댓글 ${myComments.length}`
+              : mine.data
+                ? `내가 쓴 댓글 ${mine.data.length}`
                 : '내가 쓴 댓글'}
           </button>
         ))}
       </div>
-      {isEmpty ? (
+      {comments && !mine.isEnabled ? (
         <main className="flex flex-1 items-center justify-center px-5 pb-20">
-          {comments ? (
-            <p className="text-center text-body-1 text-fg-secondary">
-              {preview ? '아직 내가 쓴 댓글이 없어요' : '댓글 보관함을 준비 중이에요'}
-            </p>
-          ) : (
-            <ArchiveEmpty onGoHome={onGoHome} />
-          )}
+          <p className="text-center text-body-1 text-fg-secondary">댓글 보관함을 준비 중이에요</p>
+        </main>
+      ) : comments && mine.isPending ? (
+        <main role="status" className="py-10 text-center text-body-2 text-fg-tertiary">
+          댓글을 불러오는 중이에요
+        </main>
+      ) : comments && mine.isError && !mine.data ? (
+        <main>
+          <LoadError message="댓글을 불러오지 못했어요" onRetry={() => void mine.refetch()} />
+        </main>
+      ) : isEmpty ? (
+        <main className="flex-1 px-5 pt-[min(12rem,25dvh)] pb-[max(20px,env(safe-area-inset-bottom))]">
+          <ArchiveEmpty tab={tab} onGoHome={onGoHome} />
         </main>
       ) : (
-        <main className="flex-1 px-5 pt-4 pb-10">
+        <main className="flex-1 px-5 pt-3 pb-10">
           <ArchiveList
+            deleting={deleting}
             entries={entries}
             label={label}
             editing={editing}
@@ -160,18 +162,13 @@ export function ArchiveScreen({
           />
         </main>
       )}
-      {!comments && deleteIdeas.isError && (
-        <p role="alert" className="px-5 py-3 text-body-2 text-fg-secondary">
-          아이디어를 삭제하지 못했어요. 다시 시도해 주세요.
-        </p>
-      )}
       {editing && (
-        <div className="sticky bottom-0 bg-line-default px-5 pt-3 pb-[max(env(safe-area-inset-bottom),24px)]">
+        <div className="sticky bottom-0 bg-white px-5 pt-3 pb-[max(env(safe-area-inset-bottom),34px)]">
           <Button
             variant="outline"
-            disabled={selectedIds.length === 0 || deleteIdeas.isPending}
+            disabled={selectedIds.length === 0 || deleting}
             onClick={() => {
-              setDeleteCount(selectedIds.length)
+              setNotice(null)
               setConfirmOpen(true)
             }}
           >
@@ -182,16 +179,15 @@ export function ArchiveScreen({
       <ConfirmModal
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`${comments ? '댓글' : '아이디어'} ${deleteCount}개를 삭제할까요?`}
-        description="삭제하면 복구할 수 없어요."
+        title={`${selection}를 삭제할까요?`}
+        description="삭제하면 복구할 수 없어요"
         onConfirm={remove}
       />
-      <NoticeModal
-        open={notice !== null}
-        onOpenChange={(open) => {
-          if (!open) setNotice(null)
-        }}
-        title={notice ?? ''}
+      <Toast
+        message={notice?.message ?? null}
+        failed={notice?.failed}
+        onClose={() => setNotice(null)}
+        className={editing ? undefined : 'bottom-[max(42px,calc(env(safe-area-inset-bottom)+8px))]'}
       />
     </div>
   )
@@ -203,7 +199,7 @@ export function ArchiveScreenSkeleton() {
     <div
       aria-busy="true"
       aria-label="불러오는 중"
-      className="flex min-h-dvh flex-col bg-line-default px-5 pt-[calc(env(safe-area-inset-top)+52px)]"
+      className="flex min-h-dvh flex-col bg-white px-5 pt-[calc(env(safe-area-inset-top)+52px)]"
     >
       <div className="h-4 w-24 rounded bg-gray-100" />
       <div className="mt-6 grid gap-3">

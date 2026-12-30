@@ -12,10 +12,7 @@ import { completeOnboarding } from './api'
 import { useAccountMutation } from './queries'
 
 const steps = [
-  [
-    '어떤 분야의 트렌드가 궁금하세요?',
-    '가장 관심 있는 분야를 하나 골라주세요.\n설정에서 언제든지 바꿀 수 있어요.',
-  ],
+  ['어떤 분야의 트렌드가 궁금하세요?', '가장 관심 있는 분야를 하나 골라주세요.'],
   ['어떤 아이디어를 만들어 볼까요?', '가장 관심 있는 유형을 하나 골라주세요.'],
   ['아이디어를 언제 받아볼까요?', '최신 트렌드를 반영한 아이디어 3개를 매일 전해드려요.'],
 ] as const
@@ -29,8 +26,8 @@ export function OnboardingScreen({
   resetArchive?: () => Promise<void>
 }) {
   const [step, setStep] = useState<0 | 1 | 2>(0)
-  const [topic, setTopic] = useState<Preferences['topic'] | null>(null)
-  const [purpose, setPurpose] = useState<Preferences['purpose'] | null>(null)
+  const [topic, setTopic] = useState<NonNullable<Preferences['topic']> | null>(null)
+  const [purpose, setPurpose] = useState<NonNullable<Preferences['purpose']> | null>(null)
   const [hour, setHour] = useState(8)
   const [notice, setNotice] = useState(false)
   const save = useAccountMutation(
@@ -95,7 +92,7 @@ export function OnboardingScreen({
           title="‘뜰각’에서 알림을 보내고자 합니다"
           description={
             resetArchive
-              ? '알림 선택을 마치면 보관함에 저장한 아이디어를 모두 삭제해요.'
+              ? '알림 선택을 마치면 보관함에 저장한 아이디어를 모두 삭제해요. 삭제한 아이디어는 복구할 수 없어요.'
               : '설정에서 언제든지 알림을 변경할 수 있습니다.'
           }
         >

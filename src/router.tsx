@@ -6,11 +6,13 @@ export interface RouterContext {
   queryClient: QueryClient
 }
 
-/** 홈에서 열면 옆에서 밀려 들어오는 화면. TODO(알림함): 알림함 라우트가 들어오면 더한다 */
-const PUSHED_PATHS = ['/archive']
+const PUSHED_PATHS = ['/archive', '/notifications']
+const SETTINGS_SOURCES = ['/home', '/notifications']
 
-/** 확정 디자인 '(Push)'. 홈에서 열 때는 push, 홈으로 돌아올 때는 pop이고 나머지 이동은 바로 바뀐다 */
+/** 설정은 왼쪽에서 들어오므로 보관함·알림함과 반대 방향의 전환을 쓴다. */
 function transitionTypes(from = '', to: string) {
+  if (to === '/settings' && SETTINGS_SOURCES.includes(from)) return ['pop']
+  if (from === '/settings' && SETTINGS_SOURCES.includes(to)) return ['push']
   if (from === '/home' && PUSHED_PATHS.includes(to)) return ['push']
   if (to === '/home' && PUSHED_PATHS.includes(from)) return ['pop']
   return false

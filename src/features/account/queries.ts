@@ -1,7 +1,14 @@
 import { queryOptions, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { notificationPermission } from '@/shared/platform/notification-permission'
 import { ApiError } from '@/shared/api/client'
 import { getSession, readPreferences, patchPreferences, readNickname, patchNickname } from './api'
 import type { Preferences, Provider, Session } from './model'
+export const permissionOptions = queryOptions({
+  queryKey: ['notification-permission'] as const,
+  queryFn: notificationPermission,
+  staleTime: 0,
+  retry: false,
+})
 export const sessionOptions = queryOptions({
   queryKey: ['account', 'session'],
   queryFn: getSession,

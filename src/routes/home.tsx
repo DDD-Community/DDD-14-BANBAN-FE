@@ -1,5 +1,6 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { useQueryErrorResetBoundary } from '@tanstack/react-query'
+import { unreadOptions } from '@/features/notifications/queries'
+import { useQuery, useQueryErrorResetBoundary } from '@tanstack/react-query'
 import { HomeScreen, HomeScreenSkeleton } from '@/features/home'
 import { recentIdeasQueryOptions } from '@/features/idea'
 import { LoadError } from '@/shared/ui/load-error/LoadError'
@@ -29,6 +30,7 @@ export const Route = createFileRoute('/home')({
 
 function HomePage() {
   const navigate = Route.useNavigate()
+  const unread = useQuery(unreadOptions)
   const { idea, date } = Route.useSearch()
 
   return (
@@ -54,6 +56,7 @@ function HomePage() {
         })
       }
       onOpenSettings={() => void navigate({ to: '/settings' })}
+      hasUnread={(unread.data ?? 0) > 0}
       onOpenNotifications={() => void navigate({ to: '/notifications' })}
       onOpenArchive={() => void navigate({ to: '/archive' })}
     />

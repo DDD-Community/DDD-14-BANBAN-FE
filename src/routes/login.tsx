@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { createFileRoute, useLocation } from '@tanstack/react-router'
+import { notificationKeys } from '@/features/notifications/queries'
 import { LoginScreen } from '@/features/account/LoginScreen'
 import { ideaKeys } from '@/features/cardnews'
 export const Route = createFileRoute('/login')({
@@ -28,6 +29,7 @@ function LoginPage() {
     <LoginScreen
       withdrawn={withdrawn}
       onLogin={(onboarded, showNotificationPrompt) => {
+        queryClient.removeQueries({ queryKey: notificationKeys.all })
         queryClient.removeQueries({ queryKey: ideaKeys.all })
         queryClient.removeQueries({ queryKey: ['account', 'preferences'] })
         void navigate({

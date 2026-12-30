@@ -2,13 +2,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { requestNotificationOptIn } from '@/shared/platform/notification-permission'
 import { Button } from '@/shared/ui/button/Button'
 import { Modal, ModalActions, ModalContent } from '@/shared/ui/modal/Modal'
-import { saveAccountPreferences } from './queries'
+import { permissionOptions, saveAccountPreferences } from './queries'
 
 export function FirstRunNotification({ onDone }: { onDone: () => void }) {
   const client = useQueryClient()
   const save = useMutation({
     mutationFn: async () => {
       const notifications = await requestNotificationOptIn()
+      await client.invalidateQueries({ queryKey: permissionOptions.queryKey })
       await saveAccountPreferences(client, { notifications })
     },
     onSuccess: onDone,

@@ -43,6 +43,7 @@ const meta = {
           description: idea.hook,
           href: `#${idea.id}`,
         }))}
+        deleting={false}
         editing={editing}
         selectedIds={selectedIds}
         onToggleSelect={(id) =>
@@ -64,5 +65,10 @@ export const Editing: Story = { name: '편집 → 선택', args: { editing: true
 
 export const Empty: Story = {
   name: '비어 있음',
-  render: () => <ArchiveEmpty onGoHome={fn()} />,
+  render: () => <ArchiveEmpty tab="ideas" onGoHome={fn()} />,
+}
+
+export const EmptyComments: Story = {
+  name: '내가 쓴 댓글 모두 삭제',
+  render: () => <ArchiveEmpty tab="comments" onGoHome={fn()} />,
 }

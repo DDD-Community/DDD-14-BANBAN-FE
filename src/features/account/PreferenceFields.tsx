@@ -1,8 +1,8 @@
 import * as ToggleGroup from '@radix-ui/react-toggle-group'
 import { Icon, type IconName } from '@/shared/ui/icon/Icon'
-import { topics, purposes, type Preferences } from './model'
+import { topics, purposes } from './model'
 
-const topicIcons: Record<Preferences['topic'], IconName> = {
+const topicIcons: Record<keyof typeof topics, IconName> = {
   development: 'code',
   game: 'game',
   shopping: 'sell',
@@ -10,7 +10,7 @@ const topicIcons: Record<Preferences['topic'], IconName> = {
   entertainment: 'mic',
   food: 'food',
 }
-const purposeDetails: Record<Preferences['purpose'], [IconName, string]> = {
+const purposeDetails: Record<keyof typeof purposes, [IconName, string]> = {
   trend: ['comedy', '가볍게 만들고 공유하며 반응 살펴보기'],
   tool: ['tool', '일상 속 불편을 해결하는 도구 만들기'],
   business: ['money', '수익을 낼 수 있는 구조를 가진 서비스'],
@@ -22,8 +22,8 @@ export function TopicField({
   value,
   onChange,
 }: {
-  value: Preferences['topic'] | null
-  onChange: (value: Preferences['topic']) => void
+  value: keyof typeof topics | null
+  onChange: (value: keyof typeof topics) => void
 }) {
   return (
     <ToggleGroup.Root
@@ -32,7 +32,7 @@ export function TopicField({
       aria-label="관심 분야"
       className="grid grid-cols-2 gap-4"
       onValueChange={(key) => {
-        if (Object.hasOwn(topics, key)) onChange(key as Preferences['topic'])
+        if (Object.hasOwn(topics, key)) onChange(key as keyof typeof topics)
       }}
     >
       {Object.entries(topics).map(([key, label]) => (
@@ -41,7 +41,7 @@ export function TopicField({
           value={key}
           className={choice + ' flex-col items-start justify-center gap-3'}
         >
-          <Icon name={topicIcons[key as Preferences['topic']]} size={24} />
+          <Icon name={topicIcons[key as keyof typeof topics]} size={24} />
           <span className="text-head-3">{label}</span>
         </ToggleGroup.Item>
       ))}
@@ -52,8 +52,8 @@ export function PurposeField({
   value,
   onChange,
 }: {
-  value: Preferences['purpose'] | null
-  onChange: (value: Preferences['purpose']) => void
+  value: keyof typeof purposes | null
+  onChange: (value: keyof typeof purposes) => void
 }) {
   return (
     <ToggleGroup.Root
@@ -62,11 +62,11 @@ export function PurposeField({
       aria-label="관심 유형"
       className="grid gap-4"
       onValueChange={(key) => {
-        if (Object.hasOwn(purposes, key)) onChange(key as Preferences['purpose'])
+        if (Object.hasOwn(purposes, key)) onChange(key as keyof typeof purposes)
       }}
     >
       {Object.entries(purposes).map(([key, label]) => {
-        const [icon, detail] = purposeDetails[key as Preferences['purpose']]
+        const [icon, detail] = purposeDetails[key as keyof typeof purposes]
         return (
           <ToggleGroup.Item key={key} value={key} className={choice + ' items-center gap-5'}>
             <Icon name={icon} size={24} />

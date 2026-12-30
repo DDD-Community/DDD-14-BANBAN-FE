@@ -1,4 +1,3 @@
-import { fromPreferencePayload, toPreferencePayload } from './preference-payload'
 import type { Account, OnboardingPreferences, Preferences, Provider, Session } from './model'
 import type { WithdrawalSurvey } from './withdrawal'
 import {
@@ -6,10 +5,11 @@ import {
   logoutServer,
   requestWithSession,
   restoreAccount,
+  serverPreferences,
   updateServerPreferences,
 } from './server'
 import { mockAccountMode } from './session-device'
-import { nicknamePath, parseNickname } from './nickname'
+import { nicknameError, nicknamePath, normalizeNickname, parseNickname } from './nickname'
 
 const demo = () => import.meta.env.VITE_ACCOUNT_DEMO === 'true'
 async function demoRequest(path: string, init?: RequestInit) {
@@ -28,9 +28,7 @@ export const completeOnboarding = (preferences: OnboardingPreferences) =>
 export async function readPreferences(signal?: AbortSignal) {
   const prefs = demo()
     ? (await getSession())?.preferences
-    : fromPreferencePayload(
-        await requestWithSession('/users/me/preferences', 'GET', undefined, signal),
-      )
+    : await serverPreferences(undefined, signal)
   if (!prefs) throw new Error('설정 응답을 확인하지 못했어요.')
   return prefs
 }
@@ -40,17 +38,16 @@ export async function patchPreferences(changes: Partial<Preferences>) {
     await completeOnboarding(preferences)
     return preferences
   }
-  const saved = fromPreferencePayload(
-    await requestWithSession('/users/me/preferences', 'PATCH', toPreferencePayload(changes)),
-  )
-  if (!saved) throw new Error('설정 응답을 확인하지 못했어요.')
-  return saved
+  return serverPreferences(changes)
 }
 export async function readNickname(signal?: AbortSignal) {
   if (demo()) return (await import('./demo')).demoNickname()
   return parseNickname(await requestWithSession(nicknamePath, 'GET', undefined, signal))
 }
-export async function patchNickname(nickname: string) {
+export async function patchNickname(value: string) {
+  const nickname = normalizeNickname(value)
+  const error = nicknameError(nickname)
+  if (error) throw new Error(error)
   if (demo()) return (await import('./demo')).demoNickname(nickname)
   return parseNickname(await requestWithSession(nicknamePath, 'PATCH', { nickname }))
 }

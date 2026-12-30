@@ -20,7 +20,7 @@ export function toRecentIdeas({ ideas }: RecentIdeasResponse): IdeaSummary[] {
       id: ideaIdOf(idea),
       date: idea.date,
       keyword: keywordOf(idea.keyword),
-      name: text(idea.idea_name),
+      name: text(idea.ideaName ?? idea.idea_name),
       description: text(idea.description),
       solution: text(idea.solution),
     }))
@@ -37,7 +37,7 @@ function toSource({ title, url, press, type, publishedAt }: IdeaSourceResponse):
 
 /** 아이디어 문구(ideas[0])가 아직 만들어지지 않았으면 undefined */
 export function toIdea(detail: IdeaDetailResponse): Idea | undefined {
-  const content = detail.ideas[0]
+  const content = detail.ideas?.[0]
   if (!content) return
   const { categoryId, date, card } = detail
   const sources = card.sources ?? []
@@ -51,9 +51,9 @@ export function toIdea(detail: IdeaDetailResponse): Idea | undefined {
     hook: text(content.hook),
     happening: text(content.happening),
     pain: text(content.pain),
-    features: content.features.map(({ name, reason }) => ({
+    features: (content.features ?? []).map(({ name, reason, desc }) => ({
       name: text(name),
-      reason: text(reason),
+      reason: text(reason ?? desc),
     })),
     // picks는 서버가 보낸 sources 전체에서의 위치(1부터)라서, 링크를 거르기 전에 먼저 고른다
     sources: (content.picks ?? [])

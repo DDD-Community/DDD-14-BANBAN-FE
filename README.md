@@ -10,7 +10,7 @@
 - iOS 시뮬레이터/기기: `pnpm cap:sync:test` 후 `pnpm exec cap open ios`, Xcode에서 기기를 골라 실행합니다.
 - TestFlight: `pnpm ios:testflight:test <새 빌드 번호>` (Apple 계정·서명 필요). 이 명령은 실제 업로드합니다.
 
-테스트 모드는 실제 카카오·Apple 인증 없이 기기 내 테스트 계정을 사용합니다. 로그아웃 후 같은 제공자로 로그인하면 온보딩을 건너뛰고, 회원 탈퇴하면 해당 제공자의 설정이 초기화됩니다. 알림은 표시 권한 요청까지만 구현되어 있습니다. 홈·보관함은 예시 데이터이며 저장 목록은 앱을 다시 시작하면 초기화됩니다.
+테스트 모드는 실제 카카오·Apple 인증 없이 기기 내 테스트 계정을 사용합니다. 로그아웃 후 같은 제공자로 로그인하면 온보딩을 건너뛰고, 회원 탈퇴하면 해당 제공자의 설정이 초기화됩니다. 이 모드에서는 기기 표시 권한을 요청할 수 있고 알림함은 빈 상태로 시작합니다. 실제 푸시 토큰은 서버에 등록하지 않습니다. 홈·보관함은 예시 데이터이며 저장 목록은 앱을 다시 시작하면 초기화됩니다.
 
 기본 앱 빌드는 테스트 계정을 활성화하지 않습니다. `.env.local`에서 `VITE_ACCOUNT_DEMO`를 활성화하면 기본 빌드에도 적용되므로 테스트 전용 명령을 사용하세요. iOS 빌드에는 Xcode 26 이상이 필요합니다.
 
@@ -76,7 +76,7 @@ pnpm dev
 
 ## 계정 화면 미리보기
 
-`pnpm dev:mock`을 실행한 뒤 `/login`에서 카카오 또는 Apple 모의 계정을 선택합니다. 관심 분야·관심 유형·시간과 알림 여부를 설정하면 홈으로 이동합니다. 홈의 **설정**에서 값을 바꾸거나 로그아웃·탈퇴를 확인할 수 있습니다. 개발용 세션은 탭 단위로, 선택한 값은 이 브라우저에서 모의 계정별로 보관합니다.
+`pnpm dev:mock`을 실행한 뒤 `/login`에서 카카오 또는 Apple 모의 계정을 선택합니다. 새 계정은 첫 알림 수신 여부를 선택하면 홈으로 이동합니다. 홈의 **설정**에서 알림과 닉네임을 변경하거나 로그아웃·탈퇴를 확인할 수 있습니다. 개발용 세션은 탭 단위로, 선택한 값은 이 브라우저에서 모의 계정별로 보관합니다.
 
 `pnpm storybook`의 **features → account → 화면**에서 개별 상태를 확인할 수 있습니다. `pnpm test:e2e`는 웹 빌드와 mock 개발 서버를 각각 띄워 홈 프리렌더와 계정 흐름을 검증합니다.
 
@@ -102,6 +102,16 @@ for (const path of ['/__mock/health', '/__mock/health?scenario=error']) {
 - iOS에서는 로그인·설정·홈·북마크가 같은 Keychain 세션을 복원합니다. 설정은 변경한 필드만 PATCH합니다. `pnpm dev:mock`에서는 MSW로 신규 가입, 기존 회원 로그인, 토큰 만료 후 재시도를 검증합니다.
 - 웹에서 네이티브 로그인 없이 실제 API를 점검할 때는 `.env.local`에 `API_DEV_ACCESS_TOKEN`을 두고 localhost에서 진행합니다. Vite 프록시가 요청에 Bearer 헤더를 추가합니다. 이 토큰이 만료되면 개발 서버를 종료하고 값을 갱신한 뒤 다시 시작합니다.
 - 배포 웹과 Capacitor에서 실제 API를 사용하려면 백엔드가 해당 Origin의 CORS 사전 요청과 Bearer 헤더를 허용해야 합니다.
+
+## 알림과 원격 푸시
+
+- [운영 Swagger](https://ddd-14-banban-be-production.up.railway.app/swagger-ui/index.html)의 `/api/v1/notifications`, `/notifications/unread-count`, `/notifications/{notificationId}/read`로 목록, 빨간 점, 읽음을 처리합니다. 새 아이디어와 답글 수신 여부, 시간은 `/users/me/preferences`에 저장합니다. 운영 API에 없는 관심 분야와 유형은 현재 기기의 로그인 세션에만 저장되며 로그아웃하면 지워집니다.
+- `pnpm dev:mock`에서 예시 알림 두 개를 열어 이동과 읽음 처리를 확인합니다. `pnpm test`는 네이티브 수신과 탭을 모의 실행합니다. 브라우저와 테스트 계정에서는 원격 푸시를 등록하지 않습니다.
+- iOS는 [Firebase 콘솔](https://console.firebase.google.com/)에서 백엔드와 같은 프로젝트의 Apple 앱 `com.ddd.banban`을 선택합니다. 등록된 앱이 없으면 해당 번들 ID로 추가합니다. 프로젝트 설정 → 일반 → 내 앱에서 받은 `GoogleService-Info.plist`를 `ios/App/App/GoogleService-Info.plist`로 두세요. 파일이 없으면 원격 푸시 없이 빌드됩니다.
+- Apple Developer에서 해당 App ID의 Push Notifications를 활성화합니다. Firebase 프로젝트 설정 → 클라우드 메시징에서 APNs 인증 키 연결을 확인합니다. 연결이 없을 때만 팀 관리자가 APNs용 키와 키 ID, 팀 ID를 등록합니다. TestFlight는 프로덕션 APNs를 사용합니다. 백엔드에서도 같은 프로젝트의 FCM 발송을 활성화해야 합니다. [Firebase iOS 설정 안내](https://firebase.google.com/docs/cloud-messaging/ios/first-message)
+- Android 설정 파일 위치는 `android/app/google-services.json`입니다. 현재 실제 소셜 로그인과 계정 세션은 iOS에서 지원합니다. Firebase 클라이언트 설정 파일, APNs 개인 키와 백엔드 서비스 계정 키를 커밋하지 마세요.
+- `pnpm cap:sync` 후 실제 계정으로 iPhone에 로그인해 권한을 허용합니다. `/users/me/device-tokens`에 FCM 토큰이 등록되는지, 권한 해제 후 앱 복귀와 로그아웃 시 등록이 삭제되는지 확인합니다. 앱 사용 중에는 5초간 표시되는 배너와 닫기, 백그라운드와 종료 상태에서는 시스템 알림 탭을 확인합니다.
+- 발송 데이터에는 `type`, `notificationId`, `date`(KST 기준 YYYY-MM-DD)가 필요합니다. `DAILY_IDEA`는 홈에서 알림 날짜를 열고 최근 3일 목록에 없으면 최신 아이디어를 보여 줍니다. `REPLY`는 `categoryId`, `rank`, `commentId`도 받아 해당 답글을 펼칩니다. FCM의 data 값은 문자열입니다.
 
 ## 폴더 구조와 개발 규칙
 
@@ -153,6 +163,8 @@ Repository Secrets ([워크플로](./.github/workflows/ios-testflight.yml)):
 - `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID`: App Store Connect > 사용자 및 액세스 > 통합 > App Store Connect API의 팀 키 정보
 - `APP_STORE_CONNECT_API_PRIVATE_KEY`: 내려받은 `.p8` 파일의 전체 내용
 - `KAKAO_NATIVE_APP_KEY`: 카카오 네이티브 앱 키. 빌드할 때 `Config.local.xcconfig`를 만들어 넣습니다.
+
+- `GOOGLE_SERVICE_INFO_PLIST_BASE64`는 원격 푸시를 사용하는 경우에만 등록합니다. macOS에서 `base64 -i ios/App/App/GoogleService-Info.plist | pbcopy`로 복사한 내용을 사용합니다.
 
 Repository Variables:
 

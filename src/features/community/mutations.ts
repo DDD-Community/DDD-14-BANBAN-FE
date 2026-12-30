@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   blockUser,
   createComment,
-  createReply,
   deleteComment,
+  deleteMyComments,
   reportComment,
   setCommentLike,
   setReaction,
@@ -63,8 +63,7 @@ export function useToggleCommentLike(ideaId: string, commentId: string) {
 export function useWriteComment(ideaId: string, parentId?: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (content: string) =>
-      parentId ? createReply(parentId, content) : createComment(ideaId, content),
+    mutationFn: (content: string) => createComment(ideaId, content, parentId),
     onSuccess: (comment) =>
       client.setQueryData<CommentsData>(communityKeys.comments(ideaId), (data) =>
         insertComment(data, comment, parentId),
@@ -80,6 +79,24 @@ export function useDeleteComment(ideaId: string) {
       client.setQueryData<CommentsData>(communityKeys.comments(ideaId), (data) =>
         mapComments(data, (comment) => (comment.id === id ? undefined : comment)),
       ),
+  })
+}
+
+export function useDeleteMyComments() {
+  const client = useQueryClient()
+  const queryKey = communityKeys.mine()
+  return useMutation({
+    mutationFn: deleteMyComments,
+    onMutate: () => client.cancelQueries({ queryKey }),
+    onSuccess: (remaining, ids) => {
+      const previous = client.getQueryData<typeof remaining>(queryKey) ?? []
+      const removed = new Set(ids)
+      const affected = previous.filter(({ id }) => removed.has(id)).map(({ ideaId }) => ideaId)
+      for (const ideaId of new Set(affected)) {
+        client.removeQueries({ queryKey: communityKeys.comments(ideaId), type: 'inactive' })
+      }
+      client.setQueryData(queryKey, remaining)
+    },
   })
 }
 

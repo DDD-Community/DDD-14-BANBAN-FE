@@ -13,8 +13,9 @@ export const purposes = {
 } as const
 export type Provider = 'kakao' | 'apple'
 export type Preferences = {
-  topic: keyof typeof topics
-  purpose: keyof typeof purposes
+  topic?: keyof typeof topics
+  purpose?: keyof typeof purposes
+  replyNotifications?: boolean
   hour: number
   notifications: boolean
 }
@@ -41,7 +42,8 @@ export function isPreferences(input: unknown): input is Preferences {
     input.hour >= 0 &&
     input.hour <= 23 &&
     'notifications' in input &&
-    typeof input.notifications === 'boolean'
+    typeof input.notifications === 'boolean' &&
+    (!('replyNotifications' in input) || typeof input.replyNotifications === 'boolean')
   )
 }
 export function displayHour(hour: number) {

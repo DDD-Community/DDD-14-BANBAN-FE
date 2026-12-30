@@ -46,6 +46,7 @@ export function CommentSection({ ideaId, focusCommentId, onNotify }: CommentSect
   useEffect(() => {
     if (!data || !focusCommentId || found.current === focusCommentId) return
     const element = document.getElementById(commentElementId(focusCommentId))
+    if (!element && comments.isFetching) return
     if (!element && hasNextPage) {
       if (canLoadMore) void fetchNextPage()
       return
@@ -60,7 +61,7 @@ export function CommentSection({ ideaId, focusCommentId, onNotify }: CommentSect
       }
       element.scrollIntoView({ block: 'center' })
     } else section.current?.scrollIntoView()
-  }, [data, focusCommentId, hasNextPage, canLoadMore, fetchNextPage])
+  }, [data, focusCommentId, comments.isFetching, hasNextPage, canLoadMore, fetchNextPage])
 
   return (
     <section

@@ -1,3 +1,5 @@
+import { ApiError } from '@/shared/api/client'
+import { nicknameError, normalizeNickname } from './nickname'
 import { mockSignupDefaults } from './auth-payload'
 import { isPreferences } from './model'
 import type { Account, Provider } from './model'
@@ -30,9 +32,16 @@ function startSession(): Account | null {
 export function demoNickname(value?: string) {
   const account = current()
   if (!account?.preferences) throw new Error('다시 로그인해 주세요.')
-  const key = nicknameKey(account.provider)
-  if (value !== undefined) localStorage.setItem(key, value)
-  return localStorage.getItem(key) ?? '뜰각러'
+  const read = (provider: Provider) =>
+    localStorage.getItem(nicknameKey(provider)) ?? (provider === 'kakao' ? '뜰각러' : '사과뜰각러')
+  if (value === undefined) return read(account.provider)
+  const nickname = normalizeNickname(value)
+  if (nicknameError(nickname)) throw new ApiError(400, 'INVALID_INPUT')
+  const other = account.provider === 'kakao' ? 'apple' : 'kakao'
+  if (nickname === normalizeNickname(read(other)))
+    throw new ApiError(409, 'NICKNAME_ALREADY_EXISTS')
+  localStorage.setItem(nicknameKey(account.provider), nickname)
+  return nickname
 }
 
 /** 테스트 빌드에서만 사용하는 기기 내 계정. 외부 인증 요청은 하지 않는다. */

@@ -17,3 +17,23 @@ export async function requestNotificationOptIn(): Promise<boolean> {
     throw new Error('기기의 알림 권한을 확인하지 못했어요. 다시 시도해 주세요.', { cause })
   }
 }
+
+export async function notificationPermission() {
+  const { Capacitor } = await import('@capacitor/core')
+  if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('LocalNotifications'))
+    return null
+  const { LocalNotifications } = await import('@capacitor/local-notifications')
+  return (await LocalNotifications.checkPermissions()).display
+}
+
+export async function openNotificationSettings() {
+  const { Capacitor } = await import('@capacitor/core')
+  if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('NativeSettings'))
+    throw new Error('설정을 열 수 없어요.')
+  const { NativeSettings, AndroidSettings, IOSSettings } = await import('capacitor-native-settings')
+  const { status } = await NativeSettings.open({
+    optionAndroid: AndroidSettings.AppNotification,
+    optionIOS: IOSSettings.AppNotification,
+  })
+  if (!status) throw new Error('설정을 열 수 없어요.')
+}

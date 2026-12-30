@@ -1,10 +1,12 @@
+import type { PushDevice } from '@/shared/platform/push'
 import { sessionDevice, mockAccountMode } from './session-device'
 import { ApiError } from '@/shared/api/client'
 import apiConfig from '@/shared/api/config.json'
 import { fromPreferencePayload, toPreferencePayload } from './preference-payload'
 import { supportsNativeAccount } from '@/shared/platform/native-account'
 import {
-  isPreferences,
+  topics,
+  purposes,
   type Account,
   type OnboardingPreferences,
   type Preferences,
@@ -12,7 +14,8 @@ import {
 } from './model'
 
 type Tokens = { accessToken: string; refreshToken: string }
-type StoredSession = Tokens & { provider: Provider }
+type Choices = Pick<Preferences, 'topic' | 'purpose'>
+type StoredSession = Tokens & { provider: Provider; choices?: Choices; deviceToken?: string }
 const providerCodes = { kakao: 'KAKAO', apple: 'APPLE' } as const
 let tokens: StoredSession | null = null
 let pendingRegistration: { idToken: string; provider: Provider } | null = null
@@ -66,20 +69,32 @@ function parseTokens(value: unknown): Tokens {
   }
   return { accessToken: value.accessToken, refreshToken: value.refreshToken }
 }
-async function store(value: unknown, provider: Provider) {
-  const next = { ...parseTokens(value), provider }
-  await (await sessionDevice()).writeSession({ value: JSON.stringify(next) })
-  tokens = next
+// 토큰 재발급과 기기 등록이 겹칠 수 있어 직전 Keychain 쓰기가 끝난 뒤 변경분만 합친다.
+let sessionWrites = Promise.resolve()
+function persist(change: (current: StoredSession | null) => StoredSession | null) {
+  const version = sessionVersion
+  const task = sessionWrites.then(async () => {
+    if (version !== sessionVersion) return
+    const next = change(tokens)
+    const device = await sessionDevice()
+    if (next) await device.writeSession({ value: JSON.stringify(next) })
+    else await device.clearSession()
+    tokens = next
+  })
+  sessionWrites = task.catch(() => undefined)
+  return task
+}
+function store(value: unknown, provider: Provider) {
+  return persist(() => ({ ...parseTokens(value), provider }))
 }
 async function clear() {
-  await (await sessionDevice()).clearSession()
-  tokens = null
+  await persist(() => null)
   pendingRegistration = null
 }
 function fromServer(value: unknown): Preferences {
   const preferences = fromPreferencePayload(value)
   if (!preferences) throw new Error('서버의 계정 설정을 확인하지 못했어요.')
-  return preferences
+  return { ...tokens?.choices, ...preferences }
 }
 function refresh(expired: StoredSession, version: number): Promise<void> {
   if (!tokens || signingOut || version !== sessionVersion) {
@@ -87,14 +102,15 @@ function refresh(expired: StoredSession, version: number): Promise<void> {
   }
   if (refreshInFlight) return refreshInFlight
   // A late 401 for an already replaced token can use the current token directly.
-  if (tokens !== expired) return Promise.resolve()
+  if (tokens.accessToken !== expired.accessToken) return Promise.resolve()
 
   refreshInFlight = (async () => {
     try {
       const response = await request('/auth/refresh', 'POST', {
         refreshToken: expired.refreshToken,
       })
-      if (version === sessionVersion) await store(response, expired.provider)
+      if (version === sessionVersion)
+        await persist((current) => current && { ...current, ...parseTokens(response) })
     } catch (error) {
       if (error instanceof ApiError && error.status === 401 && version === sessionVersion) {
         await clear()
@@ -130,7 +146,7 @@ async function authorized<T>(
       if (
         retryError instanceof ApiError &&
         retryError.status === 401 &&
-        tokens === renewed &&
+        tokens?.accessToken === renewed.accessToken &&
         version === sessionVersion
       )
         await clear()
@@ -171,7 +187,27 @@ export async function restoreAccount(): Promise<Account | null> {
             saved && typeof saved === 'object' && 'provider' in saved && saved.provider === 'apple'
               ? 'apple'
               : 'kakao'
-          tokens = { ...parseTokens(saved), provider }
+          const choices =
+            saved && typeof saved === 'object' && 'choices' in saved
+              ? (saved.choices as Choices)
+              : undefined
+          tokens = {
+            ...parseTokens(saved),
+            provider,
+            deviceToken:
+              saved &&
+              typeof saved === 'object' &&
+              'deviceToken' in saved &&
+              typeof saved.deviceToken === 'string'
+                ? saved.deviceToken
+                : undefined,
+            choices:
+              choices &&
+              (!choices.topic || Object.hasOwn(topics, choices.topic)) &&
+              (!choices.purpose || Object.hasOwn(purposes, choices.purpose))
+                ? choices
+                : undefined,
+          }
         } catch {
           await clear()
           return null
@@ -209,6 +245,22 @@ export async function loginSocial(provider: Provider): Promise<Account> {
   }
   return account()
 }
+// 운영 API는 알림 설정만 받는다. 관심 분야·유형은 현재 기기의 로그인 세션과 함께 보관한다.
+export async function serverPreferences(changes?: Partial<Preferences>, signal?: AbortSignal) {
+  const { topic, purpose, ...settings } = changes ?? {}
+  const body = toPreferencePayload(mockAccountMode() ? (changes ?? {}) : settings)
+  const value = Object.keys(body).length
+    ? await requestWithSession('/users/me/preferences', 'PATCH', body, signal)
+    : await requestWithSession('/users/me/preferences', 'GET', undefined, signal)
+  const preferences = fromServer(value)
+  if (!mockAccountMode() && tokens && (topic || purpose)) {
+    const choices = { ...tokens.choices, ...(topic && { topic }), ...(purpose && { purpose }) }
+    await persist((current) => current && { ...current, choices })
+    return { ...preferences, ...choices }
+  }
+  return preferences
+}
+
 export async function updateServerPreferences(
   preferences: OnboardingPreferences,
 ): Promise<Account> {
@@ -218,22 +270,52 @@ export async function updateServerPreferences(
       await request('/auth/register', 'POST', {
         provider: providerCodes[provider],
         idToken,
-        ...toPreferencePayload(preferences),
+        ...(mockAccountMode()
+          ? toPreferencePayload(preferences)
+          : { pushEnabled: preferences.notifications }),
       }),
       provider,
     )
     pendingRegistration = null
-    // 선택값을 생략한 가입에서는 서버가 실제로 저장한 설정을 읽는다.
-    return isPreferences(preferences) ? { provider, preferences } : account()
+    if (mockAccountMode() || (!preferences.topic && preferences.hour === 8)) return account()
   }
-  const value = await authorized<unknown>(
-    '/users/me/preferences',
-    'PATCH',
-    toPreferencePayload(preferences),
-  )
-  return { provider: sessionProvider(), preferences: fromServer(value) }
+  const saved = await serverPreferences(preferences)
+  return { provider: sessionProvider(), preferences: saved }
 }
+// FCM 갱신 이벤트와 로그아웃이 겹쳐도 이전 등록이 삭제 뒤에 끝나지 않게 순서대로 처리한다.
+let deviceSync = Promise.resolve()
+let disconnecting = false
+export function syncPushDevice(device: PushDevice | null) {
+  const version = sessionVersion
+  if (disconnecting && device) return Promise.resolve()
+  const task = deviceSync.then(async () => {
+    if (!tokens || version !== sessionVersion || signingOut || mockAccountMode()) return
+    const previous = tokens.deviceToken
+    if (device?.token === previous) return
+    if (previous) {
+      await authorized(
+        '/users/me/device-tokens?' + new URLSearchParams({ token: previous }).toString(),
+        'DELETE',
+      )
+      if (version !== sessionVersion) return
+      await persist((current) => current && { ...current, deviceToken: undefined })
+    }
+    if (!device || !tokens || version !== sessionVersion) return
+    await authorized('/users/me/device-tokens', 'PUT', device)
+    if (tokens && version === sessionVersion)
+      await persist((current) => current && { ...current, deviceToken: device.token })
+  })
+  deviceSync = task.catch(() => undefined)
+  return task
+}
+
 export async function logoutServer(): Promise<null> {
+  disconnecting = true
+  try {
+    await syncPushDevice(null)
+  } finally {
+    disconnecting = false
+  }
   signingOut = true
   try {
     await refreshInFlight?.catch(() => {})

@@ -20,8 +20,6 @@ import {
 } from './mock-session'
 
 const prefsKey = (provider: Provider) => 'banban.mock.account.preferences.' + provider
-// 피그마의 금칙어 예시로 서버 거절 응답을 검증한다.
-const blockedMockNicknames = new Set(['ㅅㅂ', 'ㅂㅅ'])
 const nicknameKey = (provider: Provider) => 'banban.mock.account.nickname.' + provider
 const nicknameFor = (provider: Provider) =>
   localStorage.getItem(nicknameKey(provider)) ?? (provider === 'kakao' ? '뜰각러' : '사과뜰각러')
@@ -163,11 +161,11 @@ export function accountHandlers(origin: string, standaloneHome = false) {
           typeof body.nickname === 'string'
             ? normalizeNickname(body.nickname)
             : ''
-        if (nicknameError(nickname) || blockedMockNicknames.has(nickname.replaceAll(' ', '')))
+        if (nicknameError(nickname))
           return HttpResponse.json({ code: 'INVALID_INPUT' }, { status: 400 })
         const otherProvider = provider === 'kakao' ? 'apple' : 'kakao'
-        if (nickname === nicknameFor(otherProvider))
-          return HttpResponse.json({ code: 'DUPLICATE_NICKNAME' }, { status: 409 })
+        if (nickname === normalizeNickname(nicknameFor(otherProvider)))
+          return HttpResponse.json({ code: 'NICKNAME_ALREADY_EXISTS' }, { status: 409 })
         localStorage.setItem(nicknameKey(provider), nickname)
         return HttpResponse.json({ nickname })
       })

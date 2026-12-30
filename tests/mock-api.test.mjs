@@ -93,3 +93,46 @@ test('댓글을 쓰거나 차단한 뒤에도 다음 댓글이 겹치지 않게 
   // 23개에서 하나 쓰고 한 사람을 차단했다
   assert.equal(second.totalCount, 23)
 })
+
+test('내 댓글과 답글을 한 번에 삭제하고 상세와 보관함에 같은 결과를 반영한다', async () => {
+  const api = origin + '/api/v1'
+  const mine = api + '/users/me/comments'
+  const get = async (url) => (await fetch(url)).json()
+  const post = async (url, content) =>
+    (
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      })
+    ).json()
+  const remove = (ids) =>
+    fetch(mine + '?' + new URLSearchParams(ids.map((id) => ['ids', id])), { method: 'DELETE' })
+  const {
+    items: [seed],
+  } = await get(mine)
+  const detail = api + '/ideas/' + seed.ideaId + '/comments'
+  const {
+    items: [other],
+  } = await get(detail)
+  const comment = await post(detail, '보관함 테스트')
+  const reply = await post(api + '/comments/' + seed.id + '/replies', '답글 테스트')
+  assert.equal((await remove([])).status, 400)
+  assert.equal((await remove([comment.id, other.id])).status, 403)
+  const { items } = await get(mine)
+  assert.deepEqual(
+    items.slice(0, 2).map((item) => item.id),
+    [reply.id, comment.id],
+  )
+  assert.equal(items.find((item) => item.id === seed.id).replyCount, seed.replyCount + 1)
+  const deleted = await remove([comment.id, reply.id])
+  assert.equal(deleted.status, 200)
+  assert.deepEqual(await deleted.json(), await get(mine))
+  assert.deepEqual(
+    (await get(mine)).items.find((item) => item.id === seed.id),
+    seed,
+  )
+  const after = (await get(detail)).items.flatMap((item) => [item, ...item.replies])
+  assert.ok(!after.some((item) => item.id === reply.id || item.id === comment.id))
+  assert.ok(after.some((item) => item.id === other.id))
+})

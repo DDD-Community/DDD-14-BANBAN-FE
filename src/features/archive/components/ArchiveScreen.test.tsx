@@ -1,22 +1,39 @@
-import { mockCommentIdea } from '@/shared/mocks/idea-comments'
 import { Suspense, useState } from 'react'
 import * as client from '@/shared/api/client'
 import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { devAiCardNews, foodCardNews, ideaKeys, type IdeaCard } from '@/features/cardnews'
+import { exampleIdeas } from '@/shared/mocks/example-ideas'
+import { exampleRequest } from '@/shared/mocks/example-request'
 import { createTestQueryClient, renderWithProviders } from '@/shared/test/render'
 import { ArchiveScreen } from './ArchiveScreen'
 
 afterEach(() => vi.unstubAllEnvs())
 
-function setup(saved: IdeaCard[], readOnly = false, mode = 'mock') {
+function setup(saved: IdeaCard[], readOnly = false, mode = 'app', firstLoad?: Promise<unknown>) {
   vi.stubEnv('MODE', mode)
   const queryClient = createTestQueryClient()
   queryClient.setDefaultOptions({ queries: { staleTime: Infinity } })
   queryClient.setQueryData(ideaKeys.saved(), saved)
-  vi.spyOn(client, 'apiRequest').mockImplementation((_path, init) =>
-    Promise.resolve(init?.method === 'DELETE' ? undefined : { items: [] }),
-  )
+  vi.spyOn(client, 'apiRequest').mockImplementation((path, init) => {
+    if (path === '/users/me/comments')
+      return Promise.resolve({
+        items: [
+          {
+            id: 'c:2',
+            ideaId: '4-2026-12-27-1',
+            title: '특별관 비교 서비스',
+            content: '좋은 생각이에요',
+            likeCount: 12,
+            replyCount: 1,
+          },
+        ],
+      })
+    return Promise.resolve(
+      path.startsWith('/bookmarks?') && init?.method === 'DELETE' ? undefined : { items: [] },
+    )
+  })
+  if (firstLoad) vi.mocked(client.apiRequest).mockReturnValueOnce(firstLoad)
   const onGoHome = vi.fn()
   const onBack = vi.fn()
   function TestArchive() {
@@ -66,12 +83,42 @@ describe('ArchiveScreen', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' }))
     await user.click(screen.getByRole('button', { name: '1개 삭제' }))
-    expect(screen.getByRole('dialog', { name: '아이디어 1개를 삭제할까요?' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('dialog', { name: '아이디어 1개를 삭제할까요?' }),
+    ).toHaveAccessibleDescription('삭제하면 복구할 수 없어요')
 
     await user.click(screen.getByRole('button', { name: '확인' }))
 
-    expect(await screen.findByRole('dialog', { name: '삭제되었습니다.' })).toBeInTheDocument()
+    expect(await screen.findByText('아이디어 1개를 삭제했어요')).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /MCP 서버 비교 보드/ })).not.toBeInTheDocument()
+  })
+
+  it('두 개를 선택한 뒤 취소하면 선택을 유지하고 삭제를 확정한 뒤에만 개수를 알린다', async () => {
+    const { user } = setup(saved.map((idea, index) => ({ ...idea, bookmarkId: String(index + 1) })))
+    await user.click(screen.getByRole('button', { name: '편집' }))
+    for (const checkbox of screen.getAllByRole('checkbox')) await user.click(checkbox)
+    await user.click(screen.getByRole('button', { name: '2개 삭제' }))
+    const dialog = screen.getByRole('dialog', { name: '아이디어 2개를 삭제할까요?' })
+    await user.click(within(dialog).getByRole('button', { name: '취소' }))
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(2)
+    expect(screen.queryByText('아이디어 2개를 삭제했어요')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '2개 삭제' }))
+    await user.click(screen.getByRole('button', { name: '확인' }))
+    expect(await screen.findByText('아이디어 2개를 삭제했어요')).toBeVisible()
+    expect(screen.getByRole('button', { name: '편집' })).toBeDisabled()
+  })
+
+  it('삭제가 실패하면 선택이 복구되고 완료 토스트가 뜨지 않는다', async () => {
+    const { user } = setup(saved)
+    vi.mocked(client.apiRequest).mockRejectedValueOnce(new Error('offline'))
+    await user.click(screen.getByRole('button', { name: '편집' }))
+    await user.click(screen.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' }))
+    await user.click(screen.getByRole('button', { name: '1개 삭제' }))
+    await user.click(screen.getByRole('button', { name: '확인' }))
+    expect(await screen.findByText('아이디어를 삭제하지 못했어요')).toBeVisible()
+    expect(screen.queryByText('아이디어 1개를 삭제했어요')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' })).toBeChecked()
   })
 
   it('편집 중에 뒤로 가기를 누르면 화면을 나가지 않고 편집만 끝낸다', async () => {
@@ -84,39 +131,103 @@ describe('ArchiveScreen', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
+  it('댓글을 불러오지 못하면 빈 목록 대신 오류를 표시하고 다시 시도한다', async () => {
+    let reject!: (reason: Error) => void
+    const loading = new Promise((_, fail) => {
+      reject = fail
+    })
+    const { user } = setup([], false, 'mock', loading)
+    await user.click(screen.getByRole('button', { name: '내가 쓴 댓글' }))
+    expect(screen.getByText('댓글을 불러오는 중이에요')).toBeVisible()
+    reject(new Error('offline'))
+    expect(await screen.findByText('댓글을 불러오지 못했어요')).toBeVisible()
+    expect(screen.queryByText('아직 작성한 댓글이 없어요')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(await screen.findByText('좋은 생각이에요')).toBeVisible()
+  })
+
   it('목업 댓글만 삭제하고 저장한 아이디어는 유지한다', async () => {
-    const { user } = setup(saved)
-    await user.click(screen.getByRole('button', { name: '내가 쓴 댓글 1' }))
+    const { user } = setup(saved, false, 'mock')
+    await user.click(await screen.findByRole('button', { name: '내가 쓴 댓글 1' }))
+    expect(screen.getByText('답글 1')).toBeVisible()
     expect(screen.getByRole('link', { name: /특별관 비교 서비스/ })).toHaveAttribute(
       'href',
-      `/ideas/${mockCommentIdea.id}?comment=${mockCommentIdea.id}:2`,
+      '/ideas/4-2026-12-27-1?comment=c%3A2',
     )
     await user.click(screen.getByRole('button', { name: '편집' }))
-    await user.click(screen.getByRole('checkbox', { name: '특별관 비교 서비스 선택' }))
+    await user.click(screen.getByRole('checkbox', { name: '좋은 생각이에요 선택' }))
     await user.click(screen.getByRole('button', { name: '1개 삭제' }))
     await user.click(screen.getByRole('button', { name: '확인' }))
-    expect(await screen.findByRole('dialog', { name: '삭제되었습니다.' })).toBeInTheDocument()
-    expect(screen.getByText('아직 내가 쓴 댓글이 없어요')).toBeInTheDocument()
+    expect(await screen.findByText('댓글 1개를 삭제했어요')).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('아직 작성한 댓글이 없어요')).toBeInTheDocument()
     expect(screen.getByText('저장한 아이디어 2')).toBeInTheDocument()
-    expect(client.apiRequest).not.toHaveBeenCalledWith(
-      expect.anything(),
+    expect(screen.getByText('아이디어에 댓글을 남기면 여기에 모여요')).toBeVisible()
+    expect(screen.getByRole('button', { name: '편집' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: '아이디어 둘러보기' })).not.toBeInTheDocument()
+    expect(client.apiRequest).toHaveBeenCalledWith(
+      '/users/me/comments?ids=c%3A2',
       expect.objectContaining({ method: 'DELETE' }),
     )
+  })
+
+  it('마지막 항목을 삭제하는 동안 선택을 고정하고 실패하면 다시 시도할 수 있다', async () => {
+    const { user } = setup(saved.slice(0, 1))
+    let fail!: (reason: Error) => void
+    vi.mocked(client.apiRequest).mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: '편집' }))
+    const checkbox = screen.getByRole('checkbox')
+    await user.click(checkbox)
+    await user.click(screen.getByRole('button', { name: '1개 삭제' }))
+    await user.click(screen.getByRole('button', { name: '확인' }))
+    expect(checkbox).toBeDisabled()
+    expect(screen.queryByText('아직 저장한 아이디어가 없어요')).not.toBeInTheDocument()
+    fail(new Error('offline'))
+    expect(await screen.findByText('아이디어를 삭제하지 못했어요')).toBeVisible()
+    expect(checkbox).toBeChecked()
+    expect(checkbox).toBeEnabled()
+  })
+
+  it('테스트 계정도 상세에서 작성한 댓글을 보관함에서 지우면 상세에서 사라진다', async () => {
+    sessionStorage.clear()
+    vi.stubEnv('VITE_ACCOUNT_DEMO', 'true')
+    const { categoryId, date, rank } = exampleIdeas()[0]!
+    const path = `/ideas/${categoryId}-${date}-${rank}/comments`
+    const content = '테스트 계정으로 작성한 댓글'
+    await exampleRequest(path, { method: 'POST', body: JSON.stringify({ content }) })
+    const { user } = setup([], false, 'test')
+    await user.click(await screen.findByRole('button', { name: '내가 쓴 댓글 1' }))
+    expect(screen.getByText(content)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: '편집' }))
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: '1개 삭제' }))
+    await user.click(screen.getByRole('button', { name: '확인' }))
+    expect(await screen.findByText('아직 작성한 댓글이 없어요')).toBeVisible()
+    const { items } = await exampleRequest<{ items: { content: string }[] }>(path)
+    expect(items.map((item) => item.content)).not.toContain(content)
+    expect(client.apiRequest).not.toHaveBeenCalled()
+    sessionStorage.clear()
   })
 
   it('운영 모드에서는 목업 댓글을 노출하지 않는다', async () => {
     const { user } = setup(saved, false, 'app')
     await user.click(screen.getByRole('button', { name: '내가 쓴 댓글' }))
+    expect(client.apiRequest).not.toHaveBeenCalled()
     expect(screen.getByText('댓글 보관함을 준비 중이에요')).toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '편집' })).not.toBeInTheDocument()
   })
 
-  it('비어 있으면 안내와 홈으로 가는 버튼만 보여 준다', async () => {
+  it('저장한 아이디어가 없으면 편집을 비활성화하고 홈으로 안내한다', async () => {
     const { user, onGoHome } = setup([])
 
     expect(screen.getByText('아직 저장한 아이디어가 없어요')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '편집' })).not.toBeInTheDocument()
+    expect(screen.getByText('마음에 드는 아이디어를 저장해 보세요')).toBeVisible()
+    expect(screen.getByRole('button', { name: '편집' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: '아이디어 둘러보기' }))
     expect(onGoHome).toHaveBeenCalledOnce()

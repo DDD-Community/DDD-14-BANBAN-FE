@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import type { ReactNode } from 'react'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import {
   HeadContent,
   Outlet,
@@ -9,6 +9,8 @@ import {
   useLocation,
   useNavigate,
 } from '@tanstack/react-router'
+import { sessionOptions } from '@/features/account/queries'
+import { PushNotifications } from '@/features/notifications/PushNotifications'
 import { FirstRunNotification } from '@/features/account/FirstRunNotification'
 import type { RouterContext } from '@/router'
 import appCss from '@/styles/app.css?url'
@@ -46,9 +48,25 @@ function RootComponent() {
       <QueryClientProvider client={queryClient}>
         <Outlet />
         <FirstRunNotificationRoute />
+        <PushRoute />
       </QueryClientProvider>
     </RootDocument>
   )
+}
+
+function PushRoute() {
+  const session = useQuery({ ...sessionOptions, enabled: false })
+  const ready = useLocation({
+    select: ({ pathname }) => !['/', '/login', '/onboarding', '/spa-shell'].includes(pathname),
+  })
+  if (
+    import.meta.env.MODE !== 'app' ||
+    import.meta.env.VITE_ACCOUNT_DEMO === 'true' ||
+    !ready ||
+    !session.data?.preferences
+  )
+    return null
+  return <PushNotifications key={session.data.provider} />
 }
 
 function FirstRunNotificationRoute() {

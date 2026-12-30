@@ -10,9 +10,11 @@ import { ideaIdOf, parseIdeaId } from './idea-id'
 import type { Idea } from './model'
 import { toIdea, toRecentIdeas } from './response'
 
-/** 최근 3일 치 아이디어. TODO(서버 명세): 주소는 명세가 나오면 맞춘다 */
+/** 최근 3일 치 아이디어. */
 export async function fetchRecentIdeas(signal?: AbortSignal) {
-  return toRecentIdeas(await contentRequest<RecentIdeasResponse>('/trend-ideas/recent', { signal }))
+  return toRecentIdeas(
+    await contentRequest<RecentIdeasResponse>('/trend-ideas/card-news/recent', { signal }),
+  )
 }
 
 export class IdeaNotFoundError extends Error {

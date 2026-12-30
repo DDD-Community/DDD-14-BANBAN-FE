@@ -43,5 +43,11 @@ CLAUDE.local.md
 .claude/rules/local/
 .claude/skills/local-*/
 
+ios/App/CapApp-SPM/symlinks/
+
+# Firebase client configuration
+ios/App/App/GoogleService-Info.plist
+android/app/google-services.json
+
 # Local Kakao SDK configuration
 ios/App/App/Config.local.xcconfig

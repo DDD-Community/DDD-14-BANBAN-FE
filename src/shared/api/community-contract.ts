@@ -34,4 +34,13 @@ export interface CommentsResponse {
   nextCursor: string | null
 }
 
+/** 예시 서버 전용. 보관함에서 댓글과 답글을 작성 순서대로 보여 준다. */
+export interface MyCommentsResponse {
+  items: (Pick<CommentResponse, 'id' | 'content' | 'likeCount'> & {
+    ideaId: string
+    title: string
+    replyCount: number
+  })[]
+}
+
 export type ReportReason = 'ABUSE' | 'SPAM' | 'SEXUAL' | 'PRIVACY' | 'OTHER'

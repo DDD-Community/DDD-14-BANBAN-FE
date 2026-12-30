@@ -128,7 +128,7 @@ export interface IdeaContent {
   /** 만들면 어떻게 해결되는지 한 문장 */
   solution: string
   /** 뜰각이 추천하는 핵심 기능 2~3개 */
-  features: { name: string; reason: string }[]
+  features: { name: string; reason: string; desc?: string }[]
 }
 
 export interface IdeaSourceResponse {
@@ -146,7 +146,11 @@ export interface IdeaSourceResponse {
 /** 최근 3일 치 아이디어. 최신 날짜부터, 같은 날은 rank 순서 */
 export interface RecentIdeasResponse {
   ideas: (SaveBookmarkRequest &
-    Pick<IdeaContent, 'keyword' | 'idea_name' | 'description' | 'solution'>)[]
+    Pick<IdeaContent, 'keyword' | 'solution'> & {
+      ideaName?: string
+      idea_name?: string
+      description?: string
+    })[]
 }
 
 /** 지금 card-news/detail 응답에서 ideas의 칸만 새 키값으로 바뀐 모양 */

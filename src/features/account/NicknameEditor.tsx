@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { cn } from '@/shared/lib/cn'
 import { ApiError } from '@/shared/api/client'
@@ -10,9 +10,9 @@ import { limitNicknameInput, nicknameError, nicknameMaxLength, normalizeNickname
 
 function saveError(error: Error) {
   if (error instanceof ApiError) {
-    if (error.status === 409) return '이미 사용 중인 닉네임이에요.'
+    if (error.status === 409) return '이미 사용 중인 닉네임이에요'
     if (error.status === 400 || error.status === 422)
-      return '사용할 수 없는 표현이 포함되어 있어요. 다른 닉네임을 입력해 주세요.'
+      return '사용할 수 없는 닉네임이에요. 다른 닉네임을 입력해 주세요.'
   }
   return '닉네임을 변경하지 못했어요. 다시 시도해 주세요.'
 }
@@ -28,19 +28,17 @@ export function NicknameEditor({
   persist: (value: string) => Promise<void>
   onSaved: () => void
 }) {
-  const [draft, setDraft] = useState(nickname)
-  const composing = useRef(false)
+  const original = normalizeNickname(nickname)
+  const [draft, setDraft] = useState(original)
+  const [composing, setComposing] = useState(false)
   const save = useMutation({ mutationFn: persist, onSuccess: onSaved })
   const value = normalizeNickname(draft)
   const invalid = nicknameError(value)
-  const message = save.isError ? saveError(save.error) : draft && invalid
-  const rejected = save.error instanceof ApiError && [400, 409, 422].includes(save.error.status)
-  const cannotSave = Boolean(invalid) || value === nickname || rejected || save.isPending
-
-  function update(next: string) {
-    if (save.isError) save.reset()
-    setDraft(composing.current ? next : limitNicknameInput(next))
-  }
+  const error = save.variables === value ? save.error : null
+  const message = !composing && value && (error ? saveError(error) : invalid)
+  const rejected = error instanceof ApiError && [400, 409, 422].includes(error.status)
+  const cannotSave =
+    composing || Boolean(invalid) || value === original || rejected || save.isPending
 
   return (
     <AccountLayout className="bg-gray-50">
@@ -49,7 +47,7 @@ export function NicknameEditor({
         className="grid gap-4 px-5 pt-5"
         onSubmit={(event) => {
           event.preventDefault()
-          if (!composing.current && !cannotSave) save.mutate(value)
+          if (!cannotSave) save.mutate(value)
         }}
       >
         <div className="grid gap-2">
@@ -66,19 +64,20 @@ export function NicknameEditor({
               id="nickname"
               value={draft}
               disabled={save.isPending}
-              onChange={(event) => update(event.target.value)}
-              onCompositionStart={() => {
-                composing.current = true
+              placeholder="닉네임을 입력해주세요"
+              onChange={(event) => {
+                const next = event.currentTarget.value
+                setDraft(composing ? next : limitNicknameInput(next))
               }}
+              onCompositionStart={() => setComposing(true)}
               onCompositionEnd={(event) => {
-                composing.current = false
-                update(event.currentTarget.value)
+                setComposing(false)
+                setDraft(limitNicknameInput(event.currentTarget.value))
               }}
+              onBlur={() => setDraft(value)}
               autoComplete="nickname"
               aria-invalid={Boolean(message)}
-              aria-describedby={
-                message ? 'nickname-error nickname-count' : 'nickname-help nickname-count'
-              }
+              aria-describedby={message ? 'nickname-error nickname-count' : 'nickname-count'}
               className="min-h-12 min-w-0 flex-1 text-body-1 outline-none"
             />
             {draft && (
@@ -87,26 +86,22 @@ export function NicknameEditor({
                 icon="close"
                 label="닉네임 지우기"
                 disabled={save.isPending}
-                onClick={() => update('')}
+                onClick={() => setDraft('')}
               />
             )}
           </div>
-          <div className="flex min-h-5 items-start justify-between gap-2 text-body-3">
-            {message ? (
+          <div className="flex items-start gap-2 text-caption">
+            {message && (
               <p id="nickname-error" role="alert" className="text-red">
                 {message}
               </p>
-            ) : (
-              <p id="nickname-help" className="text-fg-tertiary">
-                2~10자, 한글·영문·숫자와 단어 사이 공백을 사용할 수 있어요.
-              </p>
             )}
-            <span id="nickname-count" className="shrink-0 text-fg-tertiary">
+            <span id="nickname-count" className="ml-auto shrink-0 text-fg-secondary">
               {[...value].length}/{nicknameMaxLength}
             </span>
           </div>
         </div>
-        <Button type="submit" variant="black" disabled={cannotSave}>
+        <Button type="submit" variant="primary" disabled={cannotSave}>
           변경하기
         </Button>
       </form>

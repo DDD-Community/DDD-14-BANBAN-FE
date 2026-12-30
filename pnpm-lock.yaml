@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@capacitor-firebase/messaging':
+        specifier: 8.7.0
+        version: 8.7.0(@capacitor/core@8.6.2)
       '@capacitor/browser':
         specifier: 8.0.6
         version: 8.0.6(@capacitor/core@8.6.2)
@@ -224,6 +227,9 @@ importers:
       '@tanstack/react-start':
         specifier: 1.169.7
         version: 1.169.7(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.19)(supports-color@7.2.0)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      capacitor-native-settings:
+        specifier: 8.2.1
+        version: 8.2.1(@capacitor/core@8.6.2)
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -458,6 +464,15 @@ packages:
   '@boundaries/policies@1.0.3':
     resolution: {integrity: sha512-0PzaCmNaJQjJ9Sypdn3GXdIZ05qKedYiIglt+g3XAzFYa0ngcz59YxMgyxY4Z+Cn+Hn/MCAFCAJ5o8iOcn52yw==}
     engines: {node: '>=18.18'}
+
+  '@capacitor-firebase/messaging@8.7.0':
+    resolution: {integrity: sha512-KOlfB8y1qNSrR/7qytpKy2scb+SUwJhrSD/rIGytUEFn7YfCBVWdDLMYGsaS9elg1Y5noAu7QX9d1FIWjo1bwg==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+      firebase: ^12.6.0
+    peerDependenciesMeta:
+      firebase:
+        optional: true
 
   '@capacitor/android@8.6.2':
     resolution: {integrity: sha512-dWXnXmOVTtxU91n5h11MzoQ7PAMjyzU1qguw0mBJZiwSuhGvLKTG/IlsQ75H8qeE0a1acV2f573x15wYvyzuVA==}
@@ -2775,6 +2790,11 @@ packages:
   caniuse-lite@1.0.30001827:
     resolution: {integrity: sha512-YWEDr46gSO81M8w6uPbaIy4++IXsirx2asUqvllNiD4BPf75ibxclUjWEqp8ObCenRv+UM2n5Y8xuRPT8V8FrQ==}
 
+  capacitor-native-settings@8.2.1:
+    resolution: {integrity: sha512-3Gbgqixa+mgpN0+nUHQH/MqEYknBDQX5NitvrPCDZCP7AfCMcwWnp0b8LLbzch0TqGD6CjoF4RuEJmCUv5ehjA==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.2'
+
   chai@5.3.3:
     resolution: {integrity: sha512-4zNhdJD/iOjSH0A05ea+Ke6MU5mmpQcbQsSOkgdaUMJ9zTlDTD/GYlwohmIE2u0gaxHYiVHEn1Fw9mZ/ktJWgw==}
     engines: {node: '>=18'}
@@ -5001,6 +5021,10 @@ snapshots:
       '@boundaries/elements': 3.3.4
       handlebars: 4.7.10
 
+  '@capacitor-firebase/messaging@8.7.0(@capacitor/core@8.6.2)':
+    dependencies:
+      '@capacitor/core': 8.6.2
+
   '@capacitor/android@8.6.2(@capacitor/core@8.6.2)':
     dependencies:
       '@capacitor/core': 8.6.2
@@ -7075,6 +7099,10 @@ snapshots:
   callsites@3.1.0: {}
 
   caniuse-lite@1.0.30001827: {}
+
+  capacitor-native-settings@8.2.1(@capacitor/core@8.6.2):
+    dependencies:
+      '@capacitor/core': 8.6.2
 
   chai@5.3.3:
     dependencies:

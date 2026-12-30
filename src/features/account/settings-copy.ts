@@ -16,7 +16,9 @@ export function nextDeliveryDate(today: Date) {
 
 export function changeMessage(field: EditField, prefs: Preferences) {
   if (field === 'hour') return `알림 시간을 ${displayHour(prefs.hour)}로 변경했어요`
-  if (field === 'purpose') return `관심 유형을 ${purposes[prefs.purpose]}로 변경했어요`
+  if (field === 'purpose' && prefs.purpose)
+    return `관심 유형을 ${purposes[prefs.purpose]}로 변경했어요`
+  if (!prefs.topic) return '설정을 변경했어요'
   const label = topics[prefs.topic]
   // 받침이 없거나 ㄹ이면 '로', 나머지 받침이면 '으로'를 쓴다.
   const finalConsonant = (label.charCodeAt(label.length - 1) - 0xac00) % 28

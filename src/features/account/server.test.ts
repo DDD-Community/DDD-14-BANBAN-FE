@@ -85,16 +85,24 @@ describe('카카오 서버 인증', () => {
     fetchMock
       .mockResolvedValueOnce(respond({ code: 'USER_NOT_REGISTERED' }, 404))
       .mockResolvedValueOnce(respond(tokens, 201))
+      .mockResolvedValueOnce(
+        respond({ notificationTime: '08:00', pushEnabled: false, replyPushEnabled: true }),
+      )
     const { loginSocial, updateServerPreferences } = await import('./server')
     await expect(loginSocial('kakao')).resolves.toEqual({ provider: 'kakao', preferences: null })
     await expect(updateServerPreferences(preferences)).resolves.toEqual({
       provider: 'kakao',
-      preferences,
+      preferences: { ...preferences, replyNotifications: true },
     })
     expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual({
       provider: 'KAKAO',
       idToken: 'kakao-id-token',
-      ...serverPreferences,
+      pushEnabled: false,
+    })
+    expect(fetchMock.mock.calls[2]?.[1]?.method).toBe('PATCH')
+    expect(JSON.parse(fetchMock.mock.calls[2]?.[1]?.body as string)).toEqual({
+      notificationTime: '08:00',
+      pushEnabled: false,
     })
   })
   it('가입 선택값을 생략하고 가입 뒤 서버가 저장한 설정을 읽는다', async () => {
@@ -113,7 +121,6 @@ describe('카카오 서버 인증', () => {
     expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual({
       provider: 'KAKAO',
       idToken: 'kakao-id-token',
-      notificationTime: '08:00',
       pushEnabled: false,
     })
     expect(fetchMock.mock.calls[2]?.[0]).toBe('https://api.example.com/api/v1/users/me/preferences')
@@ -168,6 +175,7 @@ it('Apple 미가입자는 온보딩 후 APPLE로 가입하고 세션을 복원�
     .mockResolvedValueOnce(respond({ code: 'USER_NOT_REGISTERED' }, 404))
     .mockResolvedValueOnce(respond(tokens, 201))
     .mockResolvedValueOnce(respond(serverPreferences))
+    .mockResolvedValueOnce(respond(serverPreferences))
   const { loginSocial, updateServerPreferences, restoreAccount } = await import('./server')
   await expect(loginSocial('apple')).resolves.toEqual({ provider: 'apple', preferences: null })
   expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({
@@ -181,9 +189,13 @@ it('Apple 미가입자는 온보딩 후 APPLE로 가입하고 세션을 복원�
   expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual({
     provider: 'APPLE',
     idToken: 'apple-id-token',
-    ...serverPreferences,
+    pushEnabled: false,
   })
-  const value = JSON.stringify({ ...tokens, provider: 'apple' })
+  const value = JSON.stringify({
+    ...tokens,
+    provider: 'apple',
+    choices: { topic: 'development', purpose: 'tool' },
+  })
   expect(native.writeSession).toHaveBeenCalledWith({ value })
   native.readSession.mockResolvedValue({ value })
   await expect(restoreAccount()).resolves.toEqual({ provider: 'apple', preferences })
@@ -220,4 +232,52 @@ it('동시 401과 늦게 도착한 401이 같은 재발급 결과를 사용한�
     ),
   ).toHaveLength(1)
   expect(native.clearSession).not.toHaveBeenCalled()
+})
+
+it('알림 설정만 있는 서버 응답을 읽고 답글 설정만 독립적으로 변경한다', async () => {
+  const settings = { notificationTime: '09:00', pushEnabled: false, replyPushEnabled: true }
+  native.readSession.mockResolvedValue({ value: JSON.stringify(tokens) })
+  fetchMock
+    .mockResolvedValueOnce(respond(settings))
+    .mockResolvedValueOnce(respond({ ...settings, replyPushEnabled: false }))
+  const { restoreAccount, serverPreferences } = await import('./server')
+  expect((await restoreAccount())?.preferences).toEqual({
+    hour: 9,
+    notifications: false,
+    replyNotifications: true,
+  })
+  expect(await serverPreferences({ replyNotifications: false })).toEqual({
+    hour: 9,
+    notifications: false,
+    replyNotifications: false,
+  })
+  expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual({
+    replyPushEnabled: false,
+  })
+})
+
+it('FCM 중복 등록을 건너뛰고 갱신과 로그아웃 때 삭제한 뒤 세션을 비운다', async () => {
+  native.readSession.mockResolvedValue({ value: JSON.stringify(tokens) })
+  fetchMock
+    .mockResolvedValueOnce(respond(serverPreferences))
+    .mockImplementation(() => Promise.resolve(new Response(null, { status: 204 })))
+  const { restoreAccount, syncPushDevice, logoutServer } = await import('./server')
+  await restoreAccount()
+  const device = { platform: 'IOS', token: 'first+/=' } as const
+  await Promise.all([syncPushDevice(device), syncPushDevice(device)])
+  await syncPushDevice({ ...device, token: 'next' })
+  await logoutServer()
+  expect(
+    fetchMock.mock.calls
+      .slice(1)
+      .map(([url, init]) => [init?.method, (url as string).split('/api/v1')[1]]),
+  ).toEqual([
+    ['PUT', '/users/me/device-tokens'],
+    ['DELETE', '/users/me/device-tokens?token=first%2B%2F%3D'],
+    ['PUT', '/users/me/device-tokens'],
+    ['DELETE', '/users/me/device-tokens?token=next'],
+    ['POST', '/auth/logout'],
+  ])
+  expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual(device)
+  expect(native.clearSession).toHaveBeenCalledOnce()
 })

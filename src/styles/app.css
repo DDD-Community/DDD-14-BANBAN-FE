@@ -319,8 +319,8 @@
 }
 
 /*
- * 홈 ↔ 보관함. 새 화면이 오른쪽에서 밀고 들어오고, 뒤로 가면 반대로 나간다(확정 디자인 '(Push)').
- * 어떤 이동에 쓰는지는 router.tsx가 정한다.
+ * push는 새 화면이 오른쪽에서, pop은 왼쪽에서 밀고 들어온다.
+ * 화면별 진입·복귀 방향은 router.tsx에서 정한다.
  */
 ::view-transition-old(root),
 ::view-transition-new(root) {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { NotificationPermissionBanner } from '@/features/account/public'
 import { Link } from '@tanstack/react-router'
 import { ideaKeys, recentIdeasQueryOptions, type IdeaSummary } from '@/features/idea'
 import { cn } from '@/shared/lib/cn'
@@ -102,6 +103,7 @@ export function HomeScreen({
           </>
         }
       />
+      <NotificationPermissionBanner onOpenSettings={onOpenSettings} />
       <main ref={main} className="flex flex-1 flex-col">
         <HomeTitle daysBefore={idea ? daysAgo(idea.date, today) : 0} />
         {idea ? (
