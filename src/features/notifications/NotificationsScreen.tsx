@@ -11,7 +11,7 @@ import { Icon } from '@/shared/ui/icon/Icon'
 
 const readKey = ['notification-preview', 'read-ids'] as const
 const newIdeas = [
-  { id: 'new-ideas-today', text: 'MCP 서버 비교 보드 외 2개', date: '어제', unread: true },
+  { id: 'new-ideas-today', text: '특별관 비교 서비스 외 4개', date: '어제', unread: true },
   { id: 'new-ideas-yesterday', text: '중고 옷 시세 비교 외 4개', date: '12월 24일', unread: false },
 ]
 
@@ -36,7 +36,7 @@ function NotificationRow({
           className="relative mt-1 size-4 shrink-0 rounded-full bg-gray-400 after:absolute after:bottom-0 after:left-0 after:size-1.5 after:bg-inherit"
         />
       ) : (
-        <Icon name="lightning" className="mt-0.5 size-4 shrink-0 text-gray-400" />
+        <Icon name="lightbulb" className="mt-0.5 size-4 shrink-0 text-gray-400" />
       )}
       <div className="min-w-0 flex-1 space-y-1">
         <p className="text-body-2 font-bold text-fg-primary">
@@ -86,7 +86,7 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
                   <Link
                     to="/ideas/$ideaId"
                     params={{ ideaId: mockCommentIdea.id }}
-                    search={{ view: 'spread', comment: reply.id }}
+                    search={{ comment: reply.id }}
                     resetScroll={false}
                     onClick={() => markRead(reply.id)}
                     className={row(unread)}
@@ -120,7 +120,7 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
           </ul>
         ) : (
           <div className="mx-auto flex flex-col items-center gap-2 px-5 pt-[min(24dvh,220px)] text-center">
-            <Icon name="folder" className="mb-2 size-9 text-gray-500" />
+            <Icon name="notification" className="mb-2 size-9 text-gray-500" />
             <p className="text-head-3 text-fg-secondary">아직 알림이 없어요</p>
             <p className="text-body-2 text-fg-tertiary">알림함을 준비 중이에요.</p>
           </div>

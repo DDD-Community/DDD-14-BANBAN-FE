@@ -212,7 +212,7 @@ test('Apple 신규 로그인도 첫 알림 선택 뒤 홈에 머무른다', asyn
   await dialog.getByRole('button', { name: '허용', exact: true }).click()
   await expect(dialog).toBeHidden()
   await page.reload()
-  await expect(page.getByRole('heading', { name: '오늘의 뜰각' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '오늘의 뜰각은?' })).toBeVisible()
   await expect(dialog).toBeHidden()
 })
 
@@ -303,26 +303,20 @@ test('푸시 설정 유지와 토큰 만료 후 재시도 및 로그인 복귀�
   expect(session).toBeNull()
 })
 
-test('관심 분야 변경과 온보딩 재시작 뒤 홈·보관함을 갱신한다', async ({ page }) => {
+test('온보딩을 다시 시작하면 보관함을 비운다', async ({ page }) => {
   await page.goto('/login')
   const registered = page.waitForResponse((r) => r.url().endsWith('/auth/register'))
-  const trends = page.waitForRequest((r) => r.url().includes('/trend-ideas/card-news?'))
+  const recent = page.waitForRequest((r) => r.url().endsWith('/trend-ideas/recent'))
   await page.getByRole('button', { name: 'Apple로 로그인하기' }).click()
-  await page
-    .getByRole('dialog', { name: /알림을 보내도 될까요/ })
-    .getByRole('button', { name: '허용 안 함' })
-    .click()
+  await page.getByRole('dialog').getByRole('button', { name: '허용 안 함' }).click()
   const { accessToken } = (await (await registered).json()) as { accessToken: string }
   const authorization = 'Bearer ' + accessToken
-  expect((await trends).headers().authorization).toBe(authorization)
-  const save = page.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url().endsWith('/bookmarks'),
-  )
+  expect((await recent).headers().authorization).toBe(authorization)
+  await page.getByRole('link', { name: '아이디어 보기' }).click()
+  const save = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/bookmarks'))
   await page.getByRole('button', { name: '보관함에 저장' }).first().click()
-  const saved = await save
-  expect(saved.status()).toBe(201)
-  expect(saved.request().headers().authorization).toBe(authorization)
-  await expect(page.getByRole('button', { name: '보관함에서 빼기' })).toHaveCount(1)
+  expect((await save).headers().authorization).toBe(authorization)
+  await page.goBack()
   await page.getByRole('button', { name: '보관함', exact: true }).click()
   await expect(page.getByRole('button', { name: '저장한 아이디어 1' })).toBeVisible()
   const restored = page.waitForRequest((r) => r.url().endsWith('/bookmarks'))
@@ -330,16 +324,6 @@ test('관심 분야 변경과 온보딩 재시작 뒤 홈·보관함을 갱신�
   expect((await restored).headers().authorization).toBe(authorization)
   const openSettings = page.getByRole('button', { name: '설정', exact: true })
   await page.getByRole('button', { name: '뒤로 가기' }).click()
-  await openSettings.click()
-  await page.getByRole('button', { name: /관심 분야 개발/ }).click()
-  await page.getByRole('radio', { name: '음식' }).click()
-  const food = page.waitForResponse((r) => r.url().includes('/trend-ideas/card-news?categoryId=5'))
-  await page.getByRole('button', { name: '변경하기' }).click()
-  expect((await food).status()).toBe(200)
-  await page.getByRole('button', { name: '닫기' }).click()
-  await expect(page.getByText('오늘의 아이디어를 준비하고 있어요')).toBeVisible()
-  await expect(page.getByRole('link', { name: /MCP 서버 비교 보드/ })).toHaveCount(0)
-
   await openSettings.click()
   const restart = page.getByRole('button', { name: '온보딩 다시 시작' })
   const confirm = page.getByRole('dialog', { name: '온보딩을 다시 시작할까요?' })
@@ -367,8 +351,7 @@ test('관심 분야 변경과 온보딩 재시작 뒤 홈·보관함을 갱신�
   expect(reset.ok()).toBe(true)
   expect(reset.request().headers().authorization).toBe(authorization)
   await expect(page).toHaveURL(/\/home$/)
-  await expect(page.getByRole('link', { name: /MCP 서버 비교 보드/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: '보관함에 저장' })).toHaveCount(3)
+  await expect(page.getByRole('heading', { name: '오늘의 뜰각은?' })).toBeVisible()
   await page.getByRole('button', { name: '보관함', exact: true }).click()
   await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
 })

@@ -1,3 +1,4 @@
+import { mockCommentIdea } from '@/shared/mocks/idea-comments'
 import { Suspense, useState } from 'react'
 import * as client from '@/shared/api/client'
 import { screen, within } from '@testing-library/react'
@@ -86,12 +87,12 @@ describe('ArchiveScreen', () => {
   it('목업 댓글만 삭제하고 저장한 아이디어는 유지한다', async () => {
     const { user } = setup(saved)
     await user.click(screen.getByRole('button', { name: '내가 쓴 댓글 1' }))
-    expect(screen.getByRole('link', { name: /MCP 서버 비교 보드/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /특별관 비교 서비스/ })).toHaveAttribute(
       'href',
-      '/ideas/1-2026-12-01-1?view=spread&comment=preview-comment',
+      `/ideas/${mockCommentIdea.id}?comment=${mockCommentIdea.id}:2`,
     )
     await user.click(screen.getByRole('button', { name: '편집' }))
-    await user.click(screen.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' }))
+    await user.click(screen.getByRole('checkbox', { name: '특별관 비교 서비스 선택' }))
     await user.click(screen.getByRole('button', { name: '1개 삭제' }))
     await user.click(screen.getByRole('button', { name: '확인' }))
     expect(await screen.findByRole('dialog', { name: '삭제되었습니다.' })).toBeInTheDocument()

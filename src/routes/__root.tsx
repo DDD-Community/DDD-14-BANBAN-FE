@@ -20,13 +20,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+/**
+ * 아이폰은 글자가 16px보다 작은 입력칸을 누르면 화면을 확대한다. 댓글 입력칸이 14px이라 앱에서는 확대를 막는다.
+ * 웹에서는 화면을 확대해서 보는 사람이 있어 그대로 둔다.
+ */
+const VIEWPORT = [
+  'width=device-width',
+  'initial-scale=1',
+  'viewport-fit=cover',
+  ...(import.meta.env.MODE === 'app' ? ['maximum-scale=1'] : []),
+].join(', ')
+
 export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-      { title: '반반' },
-    ],
+    meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: VIEWPORT }, { title: '반반' }],
     links: [{ rel: 'stylesheet', href: appCss }],
   }),
   component: RootComponent,

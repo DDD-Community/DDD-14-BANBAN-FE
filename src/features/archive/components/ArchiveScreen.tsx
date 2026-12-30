@@ -53,7 +53,7 @@ export function ArchiveScreen({
         title: mockCommentIdea.title,
         keyword: mockCommentIdea.keyword,
         description: comment.text,
-        href: `/ideas/${mockCommentIdea.id}?view=spread&comment=${comment.id}`,
+        href: `/ideas/${mockCommentIdea.id}?comment=${comment.id}`,
         commentTarget: { ideaId: mockCommentIdea.id, commentId: comment.id },
       }))
     : ideas.map((idea) => ({

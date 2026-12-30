@@ -9,7 +9,7 @@ interface IconButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
 }
 
 /**
- * 아이콘만 있는 버튼. 보이는 크기는 피그마대로 24px이고,
+ * 아이콘만 있는 버튼. 보이는 크기는 피그마대로 24px, 색은 icon/default(네이비)이고,
  * 손가락으로 누르기 쉽도록 눌리는 영역만 44px로 넓혔다.
  */
 export function IconButton({ icon, label, className, type = 'button', ...props }: IconButtonProps) {
@@ -18,7 +18,7 @@ export function IconButton({ icon, label, className, type = 'button', ...props }
       type={type}
       aria-label={label}
       className={cn(
-        'relative inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-fg-primary',
+        'relative inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-navy',
         'before:absolute before:-inset-2.5 before:content-[""]',
         'outline-none focus-visible:ring-2 focus-visible:ring-gray-900',
         'disabled:text-fg-disabled',

@@ -1,11 +1,10 @@
-import { ApiError } from '@/shared/api/client'
 import { contentRequest as apiRequest } from '@/features/account/public'
+import { ideaIdOf } from '@/features/idea'
 import type {
   BookmarksResponse,
   CardNewsDetailResponse,
   CardNewsListResponse,
   SaveBookmarkRequest,
-  SaveBookmarkResponse,
   UserPreferenceResponse,
 } from '@/shared/api/ideas-contract'
 import {
@@ -18,7 +17,7 @@ import {
 import { coverFor } from './covers'
 import { nextIdeaAt } from './next-idea'
 import type { CardNews } from './model'
-import { ideaIdOf, parseIdeaId, toCardNews, toCardNewsFromDetail } from './response'
+import { toCardNews, toCardNewsFromDetail } from './response'
 
 export interface IdeaCard extends CardNews {
   saved: boolean
@@ -37,8 +36,6 @@ export async function fetchTodayIdeas(
   getSavedIdeas: () => Promise<IdeaCard[]>,
   signal?: AbortSignal,
 ): Promise<TodayIdeas> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true')
-    return (await import('./demo')).fetchTodayIdeas()
   const { interestCategory, notificationTime } = await apiRequest<UserPreferenceResponse>(
     '/users/me/preferences',
     { signal },
@@ -101,8 +98,6 @@ async function fetchDetailOrUndefined(source: SaveBookmarkRequest, signal?: Abor
 }
 
 export async function fetchSavedIdeas(signal?: AbortSignal): Promise<IdeaCard[]> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true')
-    return (await import('./demo')).fetchSavedIdeas()
   const items = await fetchBookmarkItems(signal)
   /*
    * TODO(백엔드 확인): 보관함 목록에 카드뉴스 문구가 없어 저장한 카드마다 detail을 한 번씩 부른다.
@@ -129,61 +124,7 @@ export async function fetchSavedIdeas(signal?: AbortSignal): Promise<IdeaCard[]>
   )
 }
 
-export async function fetchIdea(
-  id: string,
-  today: TodayIdeas | undefined,
-  getSavedIdeas: () => Promise<IdeaCard[]>,
-): Promise<IdeaCard> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true') return (await import('./demo')).fetchIdea(id)
-  const current = today?.ideas.find((idea) => idea.id === id)
-  if (current) return current
-  const source = parseIdeaId(id)
-  if (!source) throw new IdeaNotFoundError(id)
-  const saved = (await getSavedIdeas()).find((idea) => idea.id === id)
-  if (saved) return saved
-  // 오늘 목록·보관함에 없는 카드(지난 날짜 링크 등)는 detail로 직접 불러온다
-  const detail = await fetchCardNewsDetail(source).catch((error: unknown) => {
-    if (error instanceof ApiError && error.status === 404) throw new IdeaNotFoundError(id)
-    throw error
-  })
-  return {
-    ...toCardNewsFromDetail(detail, categoryForId(detail.categoryId)),
-    ...coverFor(interestForId(detail.categoryId), detail.imageUrl),
-    saved: false,
-  }
-}
-
-export class IdeaNotFoundError extends Error {
-  constructor(id: string) {
-    super(`아이디어를 찾을 수 없어요: ${id}`)
-    this.name = 'IdeaNotFoundError'
-  }
-}
-
-export async function saveIdea(id: string): Promise<string | undefined> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true') {
-    await (await import('./demo')).saveIdea(id)
-    return
-  }
-  const body = parseIdeaId(id)
-  if (!body) throw new IdeaNotFoundError(id)
-  try {
-    const bookmark = await apiRequest<SaveBookmarkResponse>('/bookmarks', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    })
-    return bookmark.id
-  } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 409) throw error
-  }
-}
-
-export function unsaveIdea(id: string, known?: IdeaCard[]) {
-  return unsaveIdeas([id], known)
-}
-
 export async function unsaveIdeas(ids: string[], known: IdeaCard[] = []): Promise<void> {
-  if (import.meta.env.VITE_ACCOUNT_DEMO === 'true') return (await import('./demo')).unsaveIdeas(ids)
   if (ids.length === 0) return
   const bookmarkIdByIdea = new Map(
     known.filter((idea) => idea.bookmarkId).map((idea) => [idea.id, idea.bookmarkId]),

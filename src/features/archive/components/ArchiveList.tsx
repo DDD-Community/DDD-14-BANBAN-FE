@@ -56,7 +56,7 @@ export function ArchiveList({
               <Link
                 to="/ideas/$ideaId"
                 params={{ ideaId: entry.commentTarget.ideaId }}
-                search={{ view: 'spread', comment: entry.commentTarget.commentId }}
+                search={{ comment: entry.commentTarget.commentId }}
                 resetScroll={false}
                 className={cardClass}
               >
