@@ -4,6 +4,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/shared/test/render'
 import * as api from './api'
+import { mockSignupDefaults } from './auth-payload'
 import { OnboardingScreen } from './OnboardingScreen'
 
 const permissions = vi.hoisted(() => ({
@@ -19,7 +20,7 @@ beforeEach(() => {
   vi.spyOn(api, 'completeOnboarding').mockImplementation((preferences) =>
     Promise.resolve({
       provider: 'apple',
-      preferences,
+      preferences: { ...mockSignupDefaults, ...preferences },
     }),
   )
 })

@@ -97,6 +97,31 @@ describe('카카오 서버 인증', () => {
       ...serverPreferences,
     })
   })
+  it('가입 선택값을 생략하고 가입 뒤 서버가 저장한 설정을 읽는다', async () => {
+    const saved = { ...serverPreferences, interestCategory: 'FOOD', ideaType: 'MONETIZATION' }
+    fetchMock
+      .mockResolvedValueOnce(respond({ code: 'USER_NOT_REGISTERED' }, 404))
+      .mockResolvedValueOnce(respond(tokens, 201))
+      .mockResolvedValueOnce(respond(saved))
+    const { loginSocial, updateServerPreferences } = await import('./server')
+    await loginSocial('kakao')
+
+    await expect(updateServerPreferences({ hour: 8, notifications: false })).resolves.toEqual({
+      provider: 'kakao',
+      preferences: { ...preferences, topic: 'food', purpose: 'business' },
+    })
+    expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual({
+      provider: 'KAKAO',
+      idToken: 'kakao-id-token',
+      notificationTime: '08:00',
+      pushEnabled: false,
+    })
+    expect(fetchMock.mock.calls[2]?.[0]).toBe('https://api.example.com/api/v1/users/me/preferences')
+    expect(new Headers(fetchMock.mock.calls[2]?.[1]?.headers).get('Authorization')).toBe(
+      'Bearer access',
+    )
+  })
+
   it('다른 404 오류를 미가입으로 취급하지 않는다', async () => {
     fetchMock.mockResolvedValueOnce(respond({ code: 'NOT_FOUND' }, 404))
     const { loginSocial } = await import('./server')

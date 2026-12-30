@@ -54,8 +54,7 @@ function HomePage() {
         })
       }
       onOpenSettings={() => void navigate({ to: '/settings' })}
-      // TODO(알림함): 알림함 라우트가 들어오면 연결하고, 안 읽은 알림 여부를 hasUnread로 넘긴다
-      onOpenNotifications={() => {}}
+      onOpenNotifications={() => void navigate({ to: '/notifications' })}
       onOpenArchive={() => void navigate({ to: '/archive' })}
     />
   )

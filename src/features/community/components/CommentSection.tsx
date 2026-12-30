@@ -52,8 +52,14 @@ export function CommentSection({ ideaId, focusCommentId, onNotify }: CommentSect
     }
     found.current = focusCommentId
     // 그사이 지워진 글이면 댓글이 시작하는 곳을 보여 준다
-    if (element) element.scrollIntoView({ block: 'center' })
-    else section.current?.scrollIntoView()
+    if (element) {
+      const article = element.querySelector('article')
+      if (article) {
+        article.tabIndex = -1
+        article.focus({ preventScroll: true })
+      }
+      element.scrollIntoView({ block: 'center' })
+    } else section.current?.scrollIntoView()
   }, [data, focusCommentId, hasNextPage, canLoadMore, fetchNextPage])
 
   return (

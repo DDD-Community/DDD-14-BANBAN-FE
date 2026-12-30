@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw/http'
+import { nicknameError, nicknamePath, normalizeNickname } from './nickname'
 import { isWithdrawalSurvey } from './withdrawal'
 import { isPreferences } from './model'
 import type { Account, Preferences, Provider } from './model'
@@ -9,6 +10,7 @@ import {
   logoutPath,
   refreshPath,
   mockSocialCredentials,
+  mockSignupDefaults,
 } from './auth-payload'
 import {
   mockSessionKey,
@@ -18,6 +20,12 @@ import {
 } from './mock-session'
 
 const prefsKey = (provider: Provider) => 'banban.mock.account.preferences.' + provider
+// 피그마의 금칙어 예시로 서버 거절 응답을 검증한다.
+const blockedMockNicknames = new Set(['ㅅㅂ', 'ㅂㅅ'])
+const nicknameKey = (provider: Provider) => 'banban.mock.account.nickname.' + provider
+const nicknameFor = (provider: Provider) =>
+  localStorage.getItem(nicknameKey(provider)) ?? (provider === 'kakao' ? '뜰각러' : '사과뜰각러')
+
 function preferencesFor(provider: Provider): Preferences | null {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(prefsKey(provider)) ?? 'null')
@@ -112,7 +120,10 @@ export function accountHandlers(origin: string, standaloneHome = false) {
       const credentials = await readSocialCredentials(request)
       if (credentials instanceof Response) return credentials
       const { provider, data } = credentials
-      const preferences = fromPreferencePayload(data)
+      const preferences = fromPreferencePayload({
+        ...toPreferencePayload(mockSignupDefaults),
+        ...data,
+      })
       if (!preferences) return HttpResponse.json({ code: 'INVALID_INPUT' }, { status: 400 })
       if (preferencesFor(provider)) {
         return HttpResponse.json({ code: 'ALREADY_REGISTERED' }, { status: 409 })
@@ -137,6 +148,30 @@ export function accountHandlers(origin: string, standaloneHome = false) {
         return HttpResponse.json(toPreferencePayload(next))
       })
     }),
+    http.get(origin + '/api/v1' + nicknamePath, ({ request }) =>
+      withPreferences(request, (provider) =>
+        HttpResponse.json({ nickname: nicknameFor(provider) }),
+      ),
+    ),
+    http.patch(origin + '/api/v1' + nicknamePath, async ({ request }) => {
+      const body: unknown = await request.json().catch(() => null)
+      return withPreferences(request, (provider) => {
+        const nickname =
+          body &&
+          typeof body === 'object' &&
+          'nickname' in body &&
+          typeof body.nickname === 'string'
+            ? normalizeNickname(body.nickname)
+            : ''
+        if (nicknameError(nickname) || blockedMockNicknames.has(nickname.replaceAll(' ', '')))
+          return HttpResponse.json({ code: 'INVALID_INPUT' }, { status: 400 })
+        const otherProvider = provider === 'kakao' ? 'apple' : 'kakao'
+        if (nickname === nicknameFor(otherProvider))
+          return HttpResponse.json({ code: 'DUPLICATE_NICKNAME' }, { status: 409 })
+        localStorage.setItem(nicknameKey(provider), nickname)
+        return HttpResponse.json({ nickname })
+      })
+    }),
     http.post(origin + refreshPath, async ({ request }) => {
       const refreshToken = await readRefreshToken(request)
       if (!refreshToken) return HttpResponse.json({ code: 'INVALID_INPUT' }, { status: 400 })
@@ -159,6 +194,7 @@ export function accountHandlers(origin: string, standaloneHome = false) {
       if (!isWithdrawalSurvey(survey))
         return HttpResponse.json({ error: 'INVALID_SURVEY' }, { status: 400 })
       localStorage.removeItem(prefsKey(account.provider))
+      localStorage.removeItem(nicknameKey(account.provider))
       clearMockSession()
       return HttpResponse.json(null)
     }),

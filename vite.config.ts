@@ -59,7 +59,14 @@ export default defineConfig(({ command, mode }) => {
               prerender: { enabled: true, crawlLinks: true },
               pages: [
                 { path: '/' },
-                ...['/home', '/archive', '/login', '/onboarding', '/settings'].map((path) => ({
+                ...[
+                  '/home',
+                  '/archive',
+                  '/notifications',
+                  '/login',
+                  '/onboarding',
+                  '/settings',
+                ].map((path) => ({
                   path,
                   prerender: { enabled: false },
                 })),

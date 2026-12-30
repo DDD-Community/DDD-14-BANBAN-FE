@@ -1,5 +1,5 @@
 import { fromPreferencePayload, toPreferencePayload } from './preference-payload'
-import type { Account, Preferences, Provider, Session } from './model'
+import type { Account, OnboardingPreferences, Preferences, Provider, Session } from './model'
 import type { WithdrawalSurvey } from './withdrawal'
 import {
   loginSocial,
@@ -9,6 +9,7 @@ import {
   updateServerPreferences,
 } from './server'
 import { mockAccountMode } from './session-device'
+import { nicknamePath, parseNickname } from './nickname'
 
 const demo = () => import.meta.env.VITE_ACCOUNT_DEMO === 'true'
 async function demoRequest(path: string, init?: RequestInit) {
@@ -20,7 +21,7 @@ export const signIn = (provider: Provider) =>
   demo()
     ? demoRequest('/session', { method: 'POST', body: JSON.stringify({ provider }) })
     : loginSocial(provider)
-export const completeOnboarding = (preferences: Preferences) =>
+export const completeOnboarding = (preferences: OnboardingPreferences) =>
   demo()
     ? demoRequest('/preferences', { method: 'PUT', body: JSON.stringify(preferences) })
     : updateServerPreferences(preferences)
@@ -44,6 +45,14 @@ export async function patchPreferences(changes: Partial<Preferences>) {
   )
   if (!saved) throw new Error('설정 응답을 확인하지 못했어요.')
   return saved
+}
+export async function readNickname(signal?: AbortSignal) {
+  if (demo()) return (await import('./demo')).demoNickname()
+  return parseNickname(await requestWithSession(nicknamePath, 'GET', undefined, signal))
+}
+export async function patchNickname(nickname: string) {
+  if (demo()) return (await import('./demo')).demoNickname(nickname)
+  return parseNickname(await requestWithSession(nicknamePath, 'PATCH', { nickname }))
 }
 export const signOut = () =>
   demo() ? demoRequest('/session', { method: 'DELETE' }) : logoutServer()

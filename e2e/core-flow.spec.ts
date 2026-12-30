@@ -147,9 +147,13 @@ test('보관함에서 골라 삭제하면 목록에서 빠지고 알림이 뜬�
   await page.getByRole('button', { name: '보관함에 저장' }).first().click()
   await expect(page.getByRole('button', { name: '저장했어요' })).toBeVisible()
   await page.goto('/archive')
-  await expect(page.getByText('저장한 아이디어 1개')).toBeVisible()
+  await expect(page.getByRole('button', { name: '저장한 아이디어 1' })).toBeVisible()
 
-  await page.getByRole('button', { name: '편집' }).click()
+  const edit = page.getByRole('button', { name: '편집', exact: true })
+  await edit.click()
+  await page.getByRole('button', { name: '취소', exact: true }).click()
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
+  await edit.click()
   // 편집 중에는 카드 전체가 선택 영역(label)이라 카드를 누르면 체크된다
   const select = page.getByRole('checkbox', { name: '특별관 비교 서비스 선택' })
   await page.locator('label').filter({ has: select }).click()
@@ -190,4 +194,42 @@ test('아이디어를 불러오지 못한 뒤 다시 시도할 수 있다', asyn
   await page.evaluate(() => sessionStorage.removeItem('banban.mock.trend-scenario'))
   await page.getByRole('button', { name: '다시 시도' }).click()
   await expect(page.getByRole('heading', { name: '오늘의 뜰각은?' })).toBeVisible()
+})
+
+test('답글 알림을 열면 그 답글이 보이고 돌아오면 읽음으로 표시된다', async ({ page }) => {
+  await page.goto('/home')
+  await page.getByRole('button', { name: /알림함/ }).click()
+  const notification = page.getByRole('link', { name: /층별로 보이면/ })
+  await expect(notification).toContainText('읽지 않음')
+  await notification.click()
+
+  await expect(page).toHaveURL(/comment=4-.*(?:%3A|:)2(?:%3A|:)1/)
+  const reply = page.getByRole('article', { name: '신난 고래님의 답글' })
+  await expect(reply).toBeInViewport({ ratio: 0.9 })
+  await expect(reply).toBeFocused()
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+
+  await expect(page).toHaveURL(/\/notifications$/)
+  await expect(notification).toBeVisible()
+  await expect(notification).not.toContainText('읽지 않음')
+})
+
+test('보관함에서 작성한 댓글을 열면 해당 위치로 이동하고 댓글 탭으로 돌아온다', async ({
+  page,
+}) => {
+  await page.goto('/archive')
+  const comments = page.getByRole('button', { name: '내가 쓴 댓글 1' })
+  await comments.click()
+  await page.getByRole('link', { name: /특별관 비교 서비스/ }).click()
+
+  const comment = page.getByRole('article', { name: '바쁜 다람쥐님의 댓글' })
+  await expect(page).toHaveURL(/comment=4-.*(?:%3A|:)2/)
+  await expect(comment).toBeInViewport({ ratio: 0.9 })
+  await expect(comment).toBeFocused()
+  await page.reload()
+  await expect(comment).toBeInViewport({ ratio: 0.9 })
+  await expect(comment).toBeFocused()
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+  await expect(page).toHaveURL(/\/archive\?tab=comments$/)
+  await expect(comments).toHaveAttribute('aria-pressed', 'true')
 })
