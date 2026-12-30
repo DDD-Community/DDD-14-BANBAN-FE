@@ -21,6 +21,7 @@ it('같은 개수라도 방문 이후 추가된 미확인 알림에만 빨간 �
     body: '내용',
   }
   const list = vi.spyOn(api, 'fetchNotifications').mockResolvedValue([item])
+  expect(await client.fetchQuery(unreadOptions)).toBe(1)
   recordVisit([item])
   expect(await client.fetchQuery(unreadOptions)).toBe(0)
   expect(item.read).toBe(false)

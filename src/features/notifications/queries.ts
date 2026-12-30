@@ -17,11 +17,11 @@ export const inboxOptions = queryOptions({
 })
 export const unreadOptions = queryOptions({
   queryKey: notificationKeys.unread,
-  queryFn: async ({ signal }) => {
+  queryFn: async ({ client, signal }) => {
+    // 홈에서 본 목록을 공유해 알림함에서 바로 뒤로 가도 방문 기록을 남긴다.
     const seen = visitedIds()
-    if (!seen.size) return fetchUnreadCount(signal)
-    // 읽지 않은 개수가 같아도 새로운 알림이 들어올 수 있다.
-    const items = await fetchNotifications(signal)
+    const items = await client.fetchQuery(inboxOptions).catch(() => undefined)
+    if (!items) return seen.size ? 0 : fetchUnreadCount(signal)
     return items.filter((item) => !item.read && !seen.has(item.id)).length
   },
   staleTime: 0,
