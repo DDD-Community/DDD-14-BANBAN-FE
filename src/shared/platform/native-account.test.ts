@@ -5,6 +5,7 @@ const bridge = vi.hoisted(() => ({
   getPlatform: vi.fn(),
   isPluginAvailable: vi.fn(),
   then: vi.fn(),
+  finishLaunch: vi.fn(),
   login: vi.fn(),
   loginWithApple: vi.fn(),
   readSession: vi.fn(),
@@ -41,6 +42,8 @@ describe('네이티브 계정 브리지', () => {
     await expect(native.readSession()).resolves.toEqual({ value: 'session' })
     await native.writeSession({ value: 'next-session' })
     expect(bridge.writeSession).toHaveBeenCalledWith({ value: 'next-session' })
+    await native.finishLaunch()
+    expect(bridge.finishLaunch).toHaveBeenCalledOnce()
     await native.clearSession()
     expect(bridge.clearSession).toHaveBeenCalledOnce()
   }, 1000)
