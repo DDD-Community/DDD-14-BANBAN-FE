@@ -206,7 +206,7 @@ describe('ArchiveScreen', () => {
     )
   })
 
-  it('마지막 항목을 삭제하는 동안 선택을 고정하고 실패하면 다시 시도할 수 있다', async () => {
+  it('마지막 항목을 즉시 숨기고 실패하면 선택을 복구해 다시 시도할 수 있다', async () => {
     const { user } = setup(saved.slice(0, 1))
     let fail!: (reason: Error) => void
     vi.mocked(client.apiRequest).mockReturnValueOnce(
@@ -219,12 +219,40 @@ describe('ArchiveScreen', () => {
     await user.click(checkbox)
     await user.click(screen.getByRole('button', { name: '1개 삭제' }))
     await user.click(screen.getByRole('button', { name: '확인' }))
-    expect(checkbox).toBeDisabled()
-    expect(screen.queryByText('아직 저장한 아이디어가 없어요')).not.toBeInTheDocument()
+    expect(await screen.findByText('아직 저장한 아이디어가 없어요')).toBeVisible()
+    expect(screen.getByText('저장한 아이디어 0')).toBeVisible()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByText('아이디어 1개를 삭제했어요')).toBeNull()
     fail(new Error('offline'))
     expect(await screen.findByText('아이디어를 삭제하지 못했어요')).toBeVisible()
-    expect(checkbox).toBeChecked()
-    expect(checkbox).toBeEnabled()
+    expect(screen.getByText('저장한 아이디어 1')).toBeVisible()
+    expect(screen.getByRole('checkbox')).toBeChecked()
+    expect(screen.getByRole('button', { name: '1개 삭제' })).toBeEnabled()
+  })
+
+  it('댓글 삭제 중 탭을 이동해도 개수를 바로 반영하고 실패 시 댓글만 복구한다', async () => {
+    const { user } = setup(saved, false, 'mock')
+    await user.click(await screen.findByRole('button', { name: '내가 쓴 댓글 1' }))
+    let fail!: (reason: Error) => void
+    vi.mocked(client.apiRequest).mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: '편집' }))
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: '1개 삭제' }))
+    await user.click(screen.getByRole('button', { name: '확인' }))
+    expect(await screen.findByText('아직 작성한 댓글이 없어요')).toBeVisible()
+    expect(screen.getByText('내가 쓴 댓글 0')).toBeVisible()
+    await user.click(screen.getByText('저장한 아이디어 2'))
+    expect(screen.getByRole('list', { name: '저장한 아이디어' })).toBeVisible()
+    expect(screen.getByRole('button', { name: '편집' })).toBeDisabled()
+    fail(new Error('offline'))
+    expect(await screen.findByText('댓글을 삭제하지 못했어요')).toBeVisible()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    await user.click(screen.getByText('내가 쓴 댓글 1'))
+    expect(screen.getByText('좋은 생각이에요')).toBeVisible()
   })
 
   it('테스트 계정도 상세에서 작성한 댓글을 보관함에서 지우면 상세에서 사라진다', async () => {

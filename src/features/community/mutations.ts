@@ -88,6 +88,7 @@ export function useDeleteMyComments() {
   const client = useQueryClient()
   const queryKey = communityKeys.mine()
   return useMutation({
+    networkMode: 'always',
     mutationFn: deleteMyComments,
     onMutate: () => client.cancelQueries({ queryKey }),
     onSuccess: (remaining, ids) => {

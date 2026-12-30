@@ -19,6 +19,12 @@ interface ArchiveScreenProps {
   onGoHome: () => void
 }
 
+function visibleItems<T extends { id: string }>(items: T[] = [], pendingIds?: string[]) {
+  if (!pendingIds?.length) return items
+  const hidden = new Set(pendingIds)
+  return items.filter(({ id }) => !hidden.has(id))
+}
+
 /**
  * 선택한 항목의 삭제를 확인하고, 성공하면 편집을 끝내고 삭제한 개수를 토스트로 알린다.
  * 편집은 헤더의 '편집'을 다시 누르거나 뒤로 가기로 끝낸다.
@@ -34,9 +40,8 @@ export function ArchiveScreen({
 }: ArchiveScreenProps) {
   // 목록을 기다리는 동안에도 헤더와 탭은 즉시 사용할 수 있게 한다.
   const saved = useQuery(savedIdeasQueryOptions())
-  const ideas = saved.data ?? []
   const deleteIdeas = useDeleteSavedIdeas()
-  const [editing, setEditing] = useState(false)
+  const [editMode, setEditing] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [notice, setNotice] = useState<{ message: string; failed?: boolean } | null>(null)
@@ -45,8 +50,15 @@ export function ArchiveScreen({
   const mine = useQuery(myCommentsQueryOptions())
   const deleteComments = useDeleteMyComments()
   const deleting = deleteIdeas.isPending || deleteComments.isPending
+  // 요청 중에는 표시할 목록만 걸러낸다. 실패하면 최신 캐시와 기존 선택이 그대로 보인다.
+  const editing = editMode && !deleting
+  const ideas = visibleItems(saved.data, deleteIdeas.isPending ? deleteIdeas.variables : undefined)
+  const myComments = visibleItems(
+    mine.data,
+    deleteComments.isPending ? deleteComments.variables : undefined,
+  )
   const entries = comments
-    ? (mine.data ?? []).map((comment) => ({
+    ? myComments.map((comment) => ({
         id: comment.id,
         title: comment.title,
         description: comment.content,
@@ -118,7 +130,6 @@ export function ArchiveScreen({
             key={value}
             type="button"
             aria-pressed={tab === value}
-            disabled={deleting}
             onClick={() => {
               if (tab === value) return
               setNotice(null)
@@ -133,7 +144,7 @@ export function ArchiveScreen({
                 ? `저장한 아이디어 ${ideas.length}`
                 : '저장한 아이디어'
               : mine.data
-                ? `내가 쓴 댓글 ${mine.data.length}`
+                ? `내가 쓴 댓글 ${myComments.length}`
                 : '내가 쓴 댓글'}
           </button>
         ))}
