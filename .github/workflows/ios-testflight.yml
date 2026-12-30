@@ -38,10 +38,12 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1
-        with:
-          cache: true
-          install: false
+      # Intel macOS에서 @pnpm/exe 대신 위에서 설치한 Node.js로 pnpm을 실행한다.
+      - name: 프로젝트 pnpm 준비
+        run: |
+          manager=$(node -p 'require("./package.json").packageManager')
+          npm install --global "$manager"
+          test "pnpm@$(pnpm --version)" = "$manager"
 
       - name: Xcode 버전 확인
         run: xcodebuild -version
