@@ -1,5 +1,6 @@
 import { createFileRoute, Navigate, redirect, useRouter } from '@tanstack/react-router'
 import { refreshTodayIdeas } from '@/features/cardnews'
+import { updateCommentNickname } from '@/features/community'
 import { AccountGate } from '@/features/account/AccountGate'
 import { AccountSettings, SettingsSkeleton } from '@/features/account/SettingsScreen'
 import { WithdrawalScreen } from '@/features/account/WithdrawalScreen'
@@ -64,6 +65,7 @@ function SettingsPage() {
         return (
           <AccountSettings
             account={account}
+            onNicknameChanged={(nickname) => updateCommentNickname(queryClient, nickname)}
             onTopicChanged={() => Promise.resolve(refreshTodayIdeas(queryClient))}
             edit={edit}
             onEdit={(field) =>

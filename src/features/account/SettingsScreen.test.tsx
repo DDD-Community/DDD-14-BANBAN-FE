@@ -36,6 +36,7 @@ it('설정을 받은 뒤에는 아직 받지 못한 닉네임 자리만 로딩 �
     <AccountSettings
       account={{ provider: 'apple', preferences }}
       onTopicChanged={vi.fn()}
+      onNicknameChanged={vi.fn()}
       onHome={vi.fn()}
       onEdit={vi.fn()}
       onWithdraw={vi.fn()}

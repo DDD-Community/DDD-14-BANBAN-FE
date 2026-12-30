@@ -49,6 +49,7 @@ export async function saveAccountNickname(
   const { queryKey } = nicknameOptions(provider)
   await client.cancelQueries({ queryKey })
   client.setQueryData(queryKey, saved)
+  return saved
 }
 export async function saveAccountPreferences(client: QueryClient, changes: Partial<Preferences>) {
   const saved = await withSessionCheck(client, () => patchPreferences(changes))

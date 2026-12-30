@@ -1,4 +1,5 @@
-import { queryOptions } from '@tanstack/react-query'
+import type { Comment } from './model'
+import { queryOptions, type QueryClient, type QueryFilters } from '@tanstack/react-query'
 import { ideaKeys } from '@/features/idea'
 import { exampleMode, fetchComments, fetchMyComments, fetchReactions } from './api'
 
@@ -36,4 +37,21 @@ export function commentsQueryOptions(ideaId: string) {
     queryKey: communityKeys.comments(ideaId),
     queryFn: ({ signal }) => fetchComments(ideaId, signal),
   })
+}
+
+// 설정에서 저장한 닉네임을 이미 열어 본 상세의 댓글과 답글에 즉시 반영한다.
+export async function updateCommentNickname(client: QueryClient, nickname: string) {
+  const filter: QueryFilters = {
+    queryKey: communityKeys.all,
+    predicate: ({ queryKey }) => queryKey.at(-1) === 'comments',
+  }
+  await client.cancelQueries(filter)
+  const rename = (comment: Comment): Comment =>
+    comment.mine && !comment.deleted
+      ? { ...comment, author: { ...comment.author, nickname } }
+      : comment
+  client.setQueriesData<Comment[]>(filter, (comments) =>
+    comments?.map((comment) => ({ ...rename(comment), replies: comment.replies.map(rename) })),
+  )
+  void client.invalidateQueries(filter)
 }

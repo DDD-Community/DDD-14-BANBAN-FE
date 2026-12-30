@@ -264,8 +264,13 @@ export function SettingsSkeleton({ onHome }: Pick<SettingsProps, 'onHome'>) {
 export function AccountSettings({
   account,
   onTopicChanged,
+  onNicknameChanged,
   ...props
-}: SettingsProps & { account: Account; onTopicChanged: () => Promise<void> }) {
+}: SettingsProps & {
+  account: Account
+  onTopicChanged: () => Promise<void>
+  onNicknameChanged: (nickname: string) => Promise<void>
+}) {
   const client = useQueryClient()
   const options = preferencesOptions(account.provider)
   const preferences = useQuery(options)
@@ -288,7 +293,10 @@ export function AccountSettings({
       preferences={preferences.data}
       nickname={nickname.data}
       onRetryNickname={nickname.isError ? () => void nickname.refetch() : undefined}
-      persistNickname={(value) => saveAccountNickname(client, account.provider, value)}
+      persistNickname={async (value) => {
+        const saved = await saveAccountNickname(client, account.provider, value)
+        await onNicknameChanged(saved)
+      }}
       persist={async (changes) => {
         const saved = await saveAccountPreferences(client, changes)
         await client.cancelQueries({ queryKey: options.queryKey })
