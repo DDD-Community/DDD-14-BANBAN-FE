@@ -219,6 +219,23 @@ test('아이디어를 불러오지 못한 뒤 다시 시도할 수 있다', asyn
   await expect(page.getByRole('heading', { name: '오늘의 뜰각은?' })).toBeVisible()
 })
 
+test('알림함만 방문해도 홈 빨간 점이 사라지며 미확인 표시는 유지된다', async ({ page }) => {
+  await page.goto('/home')
+  await page.getByRole('button', { name: '알림함, 안 읽은 알림 있음' }).click()
+  const unread = page.getByRole('link', { name: /층별로 보이면/ })
+  await expect(unread).toContainText('읽지 않음')
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+  const bell = page.getByRole('button', { name: '알림함', exact: true })
+  await expect(bell).toBeVisible()
+  const loaded = page.waitForResponse((response) => response.url().endsWith('/notifications'))
+  await page.reload()
+  await loaded
+  await expect(bell).toBeVisible()
+  await bell.click()
+  await expect(unread).toContainText('읽지 않음')
+  await expect(unread).toHaveClass(/bg-lime/)
+})
+
 test('답글 알림을 열면 그 답글이 보이고 돌아오면 읽음으로 표시된다', async ({ page }) => {
   await page.goto('/home')
   await page.getByRole('button', { name: /알림함/ }).click()

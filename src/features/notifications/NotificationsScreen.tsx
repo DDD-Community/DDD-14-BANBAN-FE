@@ -6,7 +6,7 @@ import { Header } from '@/shared/ui/header/Header'
 import { Icon } from '@/shared/ui/icon/Icon'
 import { LoadError } from '@/shared/ui/load-error/LoadError'
 import { NotificationPermissionBanner } from '@/features/account/public'
-import { inboxOptions, useMarkRead } from './queries'
+import { inboxOptions, useInboxVisit, useMarkRead } from './queries'
 import { notificationLink, receivedAt } from './model'
 
 function InboxLayout({ onBack, children }: { onBack: () => void; children: ReactNode }) {
@@ -51,6 +51,7 @@ export function NotificationsScreen({
   onOpenSettings?: () => void
 }) {
   const inbox = useQuery(inboxOptions)
+  useInboxVisit(inbox.data)
   const read = useMarkRead()
   return (
     <InboxLayout onBack={onBack}>
