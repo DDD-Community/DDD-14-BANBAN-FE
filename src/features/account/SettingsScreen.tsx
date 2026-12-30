@@ -27,9 +27,11 @@ type Persist = (changes: Partial<Preferences>) => Promise<void>
 function Row({
   label,
   value,
+  logout = false,
   onClick,
 }: {
   label: string
+  logout?: boolean
   value?: ReactNode
   onClick?: () => void
 }) {
@@ -40,19 +42,19 @@ function Row({
       disabled={!onClick}
       onClick={onClick}
     >
-      {label}
+      <span className={logout ? 'text-fg-secondary' : undefined}>{label}</span>
       <span className="flex items-center gap-2 text-fg-tertiary">
         {value}
-        {onClick && <Icon name="chevron-right-small" />}
+        {onClick && !logout && <Icon name="chevron-forward" className="text-gray-300" />}
       </span>
     </button>
   )
 }
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl bg-real-white px-4 py-3">
-      <h2 className="mb-1 text-head-3 text-fg-primary">{title}</h2>
-      <div className="divide-y divide-line-default">{children}</div>
+    <section className="rounded-2xl bg-real-white px-4 py-3">
+      <h2 className="mb-1 text-body-2 text-fg-tertiary">{title}</h2>
+      {children}
     </section>
   )
 }
@@ -85,8 +87,8 @@ function NotificationSwitch({
         onClick={onClick}
         className="group grid min-h-11 min-w-11 shrink-0 place-items-center"
       >
-        <span className="flex h-6 w-11 items-center rounded-full bg-gray-300 px-0.5 group-aria-checked:bg-lime">
-          <span className="size-5 rounded-full bg-real-white shadow-drop-2 transition-transform group-aria-checked:translate-x-5" />
+        <span className="flex h-8 w-[52px] items-center rounded-full bg-gray-300 px-[3px] group-aria-checked:bg-lime">
+          <span className="size-[26px] rounded-full bg-real-white shadow-drop-2 transition-transform group-aria-checked:translate-x-5" />
         </span>
       </button>
     </div>
@@ -227,7 +229,7 @@ function SkeletonRow({ toggle = false }: { toggle?: boolean }) {
         {toggle && <span className="h-3 w-40 rounded bg-gray-100" />}
       </div>
       {toggle ? (
-        <span className="h-6 w-11 rounded-full bg-gray-150" />
+        <span className="h-8 w-[52px] rounded-full bg-gray-150" />
       ) : (
         <span className="h-4 w-14 rounded bg-gray-100" />
       )}
@@ -237,7 +239,7 @@ function SkeletonRow({ toggle = false }: { toggle?: boolean }) {
 
 export function SettingsSkeleton({ onHome }: Pick<SettingsProps, 'onHome'>) {
   return (
-    <AccountLayout className="bg-line-default">
+    <AccountLayout className="bg-white">
       <Header title="설정" align="center" backIcon="close" onBack={onHome} />
       <div role="status" aria-label="설정 불러오는 중" className="grid gap-3 px-5 pt-4 pb-6">
         <Section title="알림 설정">
@@ -361,14 +363,14 @@ export function SettingsScreen({
     )
 
   return (
-    <AccountLayout className="bg-line-default">
+    <AccountLayout className="bg-white">
       <Header title="설정" align="center" backIcon="close" onBack={onHome} />
       <div className="grid gap-3 px-5 pt-4 pb-6">
         <NotificationPermissionBanner />
         <Section title="알림 설정">
           <NotificationSwitch
             label="새 아이디어 알림"
-            description="새로운 아이디어가 도착하면 알려드려요."
+            description="오늘의 뜰각이 올라오면 알려드려요"
             checked={preferences.notifications}
             disabled={save.isPending}
             onClick={() => save.mutate({ notifications: !preferences.notifications })}
@@ -380,7 +382,7 @@ export function SettingsScreen({
           />
           <NotificationSwitch
             label="답글 알림"
-            description="내 댓글에 답글이 달리면 알려드려요."
+            description="내 댓글에 답글이 달리면 알려드려요"
             checked={preferences.replyNotifications ?? false}
             disabled={save.isPending}
             onClick={() => save.mutate({ replyNotifications: !preferences.replyNotifications })}
@@ -413,7 +415,11 @@ export function SettingsScreen({
           {(['의견 보내기', '이용약관', '개인정보처리방침'] as const).map((label) => (
             <Row key={label} label={label} onClick={() => openInfo(label)} />
           ))}
-          <Row label="로그아웃" onClick={end.isPending ? undefined : () => setLogoutOpen(true)} />
+          <Row
+            logout
+            label="로그아웃"
+            onClick={end.isPending ? undefined : () => setLogoutOpen(true)}
+          />
           {end.isError && (
             <p role="alert" className="py-2 text-body-2">
               {end.error.message}
