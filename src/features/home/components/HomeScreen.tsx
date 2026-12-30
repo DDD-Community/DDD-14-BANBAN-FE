@@ -126,7 +126,7 @@ export function HomeScreen({
               spinIn={spinIn}
               onIndexChange={(next) => setSelectedId(ideas[next]?.id)}
               onSettle={(next) => onIdeaChange(ideas[next]?.id)}
-              className="min-h-[300px] flex-1"
+              className="min-h-[250px] flex-1"
             />
             <div className="shrink-0 px-5 pb-[max(20px,env(safe-area-inset-bottom))]">
               {/* 설명이 길면 카드가 위로만 늘어난다. 휠과 버튼 자리는 아이디어를 바꿔도 그대로다 */}
