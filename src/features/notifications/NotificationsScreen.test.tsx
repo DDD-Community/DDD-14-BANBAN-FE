@@ -35,3 +35,14 @@ it('실패를 빈 화면으로 표시하지 않고 다시 시도한다', async (
   await user.click(screen.getByRole('button', { name: '다시 시도' }))
   expect(await screen.findByText('아직 알림이 없어요')).toBeInTheDocument()
 })
+
+it('알림을 받는 동안 목록 자리만 로딩 상태로 두고 뒤로 갈 수 있다', async () => {
+  vi.spyOn(api, 'fetchNotifications').mockImplementation(() => new Promise(() => {}))
+  const onBack = vi.fn()
+  const { user } = renderWithProviders(<NotificationsScreen onBack={onBack} />)
+  expect(screen.getByRole('heading', { name: '알림함' })).toBeVisible()
+  expect(screen.getByRole('status', { name: '알림 불러오는 중' })).toBeVisible()
+  expect(screen.queryByText(/불러오는 중|아직 알림이 없어요/)).toBeNull()
+  await user.click(screen.getByRole('button', { name: '뒤로 가기' }))
+  expect(onBack).toHaveBeenCalledOnce()
+})

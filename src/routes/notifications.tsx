@@ -1,6 +1,9 @@
 import { createFileRoute, useRouter, Navigate } from '@tanstack/react-router'
 import { AccountGate } from '@/features/account/AccountGate'
-import { NotificationsScreen } from '@/features/notifications/NotificationsScreen'
+import {
+  NotificationsScreen,
+  NotificationsSkeleton,
+} from '@/features/notifications/NotificationsScreen'
 
 export const Route = createFileRoute('/notifications')({
   ssr: false,
@@ -10,17 +13,18 @@ export const Route = createFileRoute('/notifications')({
 
 function NotificationsPage() {
   const router = useRouter()
+  const onBack = () => {
+    if (router.history.canGoBack()) router.history.back()
+    else void router.navigate({ to: '/home', replace: true })
+  }
   const screen = (
     <NotificationsScreen
       onOpenSettings={() => void router.navigate({ to: '/settings' })}
-      onBack={() => {
-        if (router.history.canGoBack()) router.history.back()
-        else void router.navigate({ to: '/home', replace: true })
-      }}
+      onBack={onBack}
     />
   )
   return import.meta.env.MODE === 'app' ? (
-    <AccountGate>
+    <AccountGate fallback={<NotificationsSkeleton onBack={onBack} />}>
       {(account) => (account.preferences ? screen : <Navigate to="/onboarding" replace />)}
     </AccountGate>
   ) : (

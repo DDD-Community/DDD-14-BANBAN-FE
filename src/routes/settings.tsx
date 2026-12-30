@@ -1,7 +1,7 @@
 import { createFileRoute, Navigate, redirect, useRouter } from '@tanstack/react-router'
 import { refreshTodayIdeas } from '@/features/cardnews'
 import { AccountGate } from '@/features/account/AccountGate'
-import { AccountSettings } from '@/features/account/SettingsScreen'
+import { AccountSettings, SettingsSkeleton } from '@/features/account/SettingsScreen'
 import { WithdrawalScreen } from '@/features/account/WithdrawalScreen'
 import { isEditField, type EditField } from '@/features/account/settings-copy'
 
@@ -35,8 +35,9 @@ function SettingsPage() {
   const navigate = Route.useNavigate()
   const router = useRouter()
   const { queryClient } = Route.useRouteContext()
+  const onHome = () => void navigate({ to: '/home' })
   return (
-    <AccountGate>
+    <AccountGate fallback={<SettingsSkeleton onHome={onHome} />}>
       {(account) => {
         if (!account.preferences) return <Navigate to="/onboarding" replace />
         if (withdraw)
@@ -79,7 +80,7 @@ function SettingsPage() {
                 state: { withdrawalFromSettings: true },
               })
             }
-            onHome={() => void navigate({ to: '/home' })}
+            onHome={onHome}
             onExit={() => void navigate({ to: '/login', replace: true })}
           />
         )

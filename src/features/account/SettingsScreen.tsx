@@ -24,7 +24,15 @@ import { changeMessage, nextDeliveryDate, editLabels, type EditField } from './s
 
 type Persist = (changes: Partial<Preferences>) => Promise<void>
 
-function Row({ label, value, onClick }: { label: string; value?: string; onClick?: () => void }) {
+function Row({
+  label,
+  value,
+  onClick,
+}: {
+  label: string
+  value?: ReactNode
+  onClick?: () => void
+}) {
   return (
     <button
       className="flex min-h-14 w-full items-center justify-between gap-2 text-left text-body-1"
@@ -208,6 +216,49 @@ type SettingsProps = {
   onExit: () => void
 }
 
+function SkeletonRow({ toggle = false }: { toggle?: boolean }) {
+  return (
+    <div
+      aria-hidden
+      className="flex min-h-14 items-center justify-between py-2 motion-safe:animate-pulse"
+    >
+      <div className="grid gap-2">
+        <span className="h-4 w-20 rounded bg-gray-150" />
+        {toggle && <span className="h-3 w-40 rounded bg-gray-100" />}
+      </div>
+      {toggle ? (
+        <span className="h-6 w-11 rounded-full bg-gray-150" />
+      ) : (
+        <span className="h-4 w-14 rounded bg-gray-100" />
+      )}
+    </div>
+  )
+}
+
+export function SettingsSkeleton({ onHome }: Pick<SettingsProps, 'onHome'>) {
+  return (
+    <AccountLayout className="bg-line-default">
+      <Header title="설정" align="center" backIcon="close" onBack={onHome} />
+      <div role="status" aria-label="설정 불러오는 중" className="grid gap-3 px-5 pt-4 pb-6">
+        <Section title="알림 설정">
+          <SkeletonRow toggle />
+          <SkeletonRow />
+          <SkeletonRow toggle />
+        </Section>
+        <Section title="프로필">
+          <SkeletonRow />
+        </Section>
+        <Section title="기타">
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+        </Section>
+      </div>
+    </AccountLayout>
+  )
+}
+
 export function AccountSettings({
   account,
   onTopicChanged,
@@ -217,14 +268,7 @@ export function AccountSettings({
   const options = preferencesOptions(account.provider)
   const preferences = useQuery(options)
   const nickname = useQuery(nicknameOptions(account.provider))
-  if (preferences.isPending)
-    return (
-      <AccountLayout>
-        <p role="status" className="m-auto">
-          설정을 불러오는 중이에요.
-        </p>
-      </AccountLayout>
-    )
+  if (preferences.isPending) return <SettingsSkeleton onHome={props.onHome} />
   if (preferences.isError)
     return (
       <AccountLayout>
@@ -350,7 +394,18 @@ export function SettingsScreen({
         <Section title="프로필">
           <Row
             label="닉네임"
-            value={nickname ?? (onRetryNickname ? '다시 시도' : '불러오는 중')}
+            value={
+              nickname ??
+              (onRetryNickname ? (
+                '다시 시도'
+              ) : (
+                <span
+                  role="status"
+                  aria-label="닉네임 불러오는 중"
+                  className="h-4 w-20 rounded bg-gray-150 motion-safe:animate-pulse"
+                />
+              ))
+            }
             onClick={nickname !== undefined ? () => setEditingNickname(true) : onRetryNickname}
           />
         </Section>

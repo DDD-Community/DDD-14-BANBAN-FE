@@ -6,15 +6,23 @@ import { sessionOptions } from './queries'
 import { AccountLayout } from './AccountLayout'
 import { Button } from '@/shared/ui/button/Button'
 
-export function AccountGate({ children }: { children: (account: Account) => ReactNode }) {
+export function AccountGate({
+  children,
+  fallback,
+}: {
+  children: (account: Account) => ReactNode
+  fallback?: ReactNode
+}) {
   const session = useQuery(sessionOptions)
   if (session.isPending)
     return (
-      <AccountLayout>
-        <p role="status" className="m-auto text-body-2 text-fg-tertiary">
-          계정 정보를 불러오는 중이에요.
-        </p>
-      </AccountLayout>
+      fallback ?? (
+        <AccountLayout>
+          <p role="status" className="m-auto text-body-2 text-fg-tertiary">
+            계정 정보를 불러오는 중이에요.
+          </p>
+        </AccountLayout>
+      )
     )
   if (session.isError)
     return (
