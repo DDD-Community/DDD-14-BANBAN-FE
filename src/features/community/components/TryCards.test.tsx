@@ -43,3 +43,18 @@ it('실패하면 되돌리고 알린다', async () => {
   expect(card).toHaveAttribute('aria-pressed', 'false')
   expect(card).toHaveTextContent('12')
 })
+
+it('실제 서버에서는 카드는 보이고, 누르면 준비 중이라고만 알린다', async () => {
+  vi.stubEnv('VITE_ACCOUNT_DEMO', 'false')
+  const request = vi.spyOn(account, 'contentRequest')
+  const { user, onNotify } = setup()
+
+  await user.click(screen.getByRole('button', { name: '유저로 사용하고 싶어요' }))
+  await user.click(screen.getByRole('button', { name: '빌더로 만들어보고 싶어요' }))
+
+  expect(onNotify.mock.calls).toEqual([
+    ['아직 준비 중이에요', true],
+    ['아직 준비 중이에요', true],
+  ])
+  expect(request).not.toHaveBeenCalled()
+})

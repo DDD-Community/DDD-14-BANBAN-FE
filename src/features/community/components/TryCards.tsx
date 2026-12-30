@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Notify } from '@/shared/ui/toast/Toast'
 import builderImage from '../assets/try-builder.png'
 import userImage from '../assets/try-user.png'
+import { exampleMode } from '../api'
 import type { ReactionType } from '../model'
 import { useToggleReaction } from '../mutations'
 import { reactionsQueryOptions } from '../queries'
@@ -40,7 +41,7 @@ function TryCard({
   ideaId,
   onNotify,
 }: (typeof cards)[number] & TryCardsProps) {
-  const { data, isPending, refetch } = useQuery(reactionsQueryOptions(ideaId))
+  const { data, isLoading, refetch } = useQuery(reactionsQueryOptions(ideaId))
   const toggle = useToggleReaction(ideaId, type)
   const { count, reacted = false } = data?.[type] ?? {}
   const [pressed, setPressed] = useState(false)
@@ -50,8 +51,9 @@ function TryCard({
       type="button"
       aria-pressed={reacted}
       aria-label={`${title} ${description}${count === undefined ? '' : `, ${count}명`}`}
-      disabled={isPending}
+      disabled={isLoading}
       onClick={() => {
+        if (!exampleMode()) return onNotify('아직 준비 중이에요', true)
         // 하트 수를 못 받았으면 누를 때 다시 받는다
         if (!data) return void refetch()
         setPressed(true)

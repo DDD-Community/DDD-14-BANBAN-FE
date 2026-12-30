@@ -26,7 +26,7 @@ export function deleteMyComments(ids: string[]) {
   return myCommentsRequest('?' + query.toString(), { method: 'DELETE' })
 }
 
-// TODO(서버): 유저로·빌더로 하트는 아직 API가 없다. 나오면 아래 두 주소를 맞추고 항상 보여 준다
+// TODO(서버): 유저로·빌더로 하트는 아직 API가 없다. 나오면 아래 두 주소를 맞추고 TryCards의 준비 중 안내를 뺀다
 export function fetchReactions(ideaId: string, signal?: AbortSignal) {
   return contentRequest<Reactions>(`/ideas/${ideaId}/reactions`, { signal })
 }

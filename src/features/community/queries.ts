@@ -26,6 +26,8 @@ export function reactionsQueryOptions(ideaId: string) {
   return queryOptions({
     queryKey: communityKeys.reactions(ideaId),
     queryFn: ({ signal }) => fetchReactions(ideaId, signal),
+    // 서버에 아직 없어 실제 서버에는 묻지 않는다
+    enabled: exampleMode(),
   })
 }
 
