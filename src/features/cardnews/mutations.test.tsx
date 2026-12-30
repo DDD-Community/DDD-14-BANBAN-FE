@@ -9,28 +9,37 @@ import { useDeleteSavedIdeas } from './mutations'
 import { ideaKeys } from './queries'
 
 describe('useDeleteSavedIdeas', () => {
-  it('선택한 아이디어를 보관함 목록에서 바로 빼고, 실패하면 되돌린다', async () => {
-    let fail: (error: Error) => void = () => {}
-    vi.spyOn(api, 'unsaveIdeas').mockImplementation(
-      () => new Promise<void>((_resolve, reject) => (fail = reject)),
-    )
-    vi.spyOn(api, 'fetchSavedIdeas').mockImplementation(() => new Promise(() => {}))
-    const queryClient = createTestQueryClient()
-    const saved = [
-      { ...devAiCardNews, saved: true },
-      { ...devAiCardNews, id: 'other', saved: true },
-    ]
-    queryClient.setQueryData(ideaKeys.saved(), saved)
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    )
-    const { result } = renderHook(() => useDeleteSavedIdeas(), { wrapper })
-    const ids = () => queryClient.getQueryData<api.IdeaCard[]>(ideaKeys.saved())?.map((i) => i.id)
+  it.each(['성공', '실패'])(
+    '삭제 요청 중에는 목록을 유지하고 %s 결과를 반영한다',
+    async (outcome) => {
+      let finish!: () => void
+      const remove = vi.spyOn(api, 'unsaveIdeas').mockImplementation(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            finish = () => (outcome === '성공' ? resolve() : reject(new Error('network')))
+          }),
+      )
+      const queryClient = createTestQueryClient()
+      const saved = [
+        { ...devAiCardNews, saved: true },
+        { ...devAiCardNews, id: 'other', saved: true },
+      ]
+      queryClient.setQueryData(ideaKeys.saved(), saved)
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      )
+      const { result } = renderHook(() => useDeleteSavedIdeas(), { wrapper })
+      const ids = () => queryClient.getQueryData<api.IdeaCard[]>(ideaKeys.saved())?.map((i) => i.id)
 
-    act(() => result.current.mutate([devAiCardNews.id]))
-    await waitFor(() => expect(ids()).toEqual(['other']))
+      act(() => result.current.mutate([devAiCardNews.id]))
+      await waitFor(() => expect(remove).toHaveBeenCalledWith([devAiCardNews.id], saved))
+      expect(ids()).toEqual([devAiCardNews.id, 'other'])
 
-    act(() => fail(new Error('network')))
-    await waitFor(() => expect(ids()).toEqual([devAiCardNews.id, 'other']))
-  })
+      act(() => finish())
+      await waitFor(() =>
+        expect(result.current.status).toBe(outcome === '성공' ? 'success' : 'error'),
+      )
+      expect(ids()).toEqual(outcome === '성공' ? ['other'] : [devAiCardNews.id, 'other'])
+    },
+  )
 })
