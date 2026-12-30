@@ -47,7 +47,8 @@ export function CommentSection({ ideaId, focusCommentId, onNotify }: CommentSect
   return (
     <section
       ref={section}
-      className="flex min-h-[290px] scroll-mt-10 flex-col gap-4 bg-real-white px-7 py-10"
+      // 답글을 쓰는 동안 맨 아래 댓글도 키보드 위로 올릴 수 있게 여백을 둔다
+      className="flex min-h-[290px] scroll-mt-10 flex-col gap-4 bg-real-white px-7 py-10 has-[li_textarea:focus]:pb-[50vh]"
     >
       <h2 className="text-head-2-s text-fg-primary">여러분의 생각은?</h2>
       <CommentForm ideaId={ideaId} onNotify={onNotify} />

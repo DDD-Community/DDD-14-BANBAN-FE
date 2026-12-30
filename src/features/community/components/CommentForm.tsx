@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Icon } from '@/shared/ui/icon/Icon'
 import type { Notify } from '@/shared/ui/toast/Toast'
+import { revealReply } from '../lib/revealReply'
 import { MAX_COMMENT_LENGTH } from '../model'
 import { useWriteComment } from '../mutations'
 
@@ -21,7 +22,10 @@ export function CommentForm({ ideaId, parentId, onNotify, onWritten }: CommentFo
 
   // 아이폰은 누른 동작이 이어지는 동안 포커스를 줘야 키보드가 올라온다
   useLayoutEffect(() => {
-    if (parentId) field.current?.focus()
+    if (!parentId) return
+    field.current?.focus({ preventScroll: true })
+    const item = field.current?.closest('li')
+    if (item) return revealReply(item)
   }, [parentId])
 
   const handleSubmit = (event: FormEvent) => {

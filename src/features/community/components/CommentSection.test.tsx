@@ -18,7 +18,11 @@ beforeEach(() => {
   vi.stubEnv('VITE_ACCOUNT_DEMO', 'true')
   // jsdom에 없는 함수
   Element.prototype.scrollIntoView = scrollIntoView.mockReset()
-  return () => vi.unstubAllEnvs()
+  vi.stubGlobal('scrollBy', vi.fn())
+  return () => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  }
 })
 
 function setup(ideaId = designed, focusCommentId?: string, queryClient = createTestQueryClient()) {

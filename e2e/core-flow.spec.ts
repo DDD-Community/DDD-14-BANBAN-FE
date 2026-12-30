@@ -360,3 +360,37 @@ test('보관함에서 작성한 댓글과 답글을 지우고 마지막 댓글�
   await expect(edit).toBeDisabled()
   await expect(page.getByText('아이디어에 댓글을 남기면 여기에 모여요')).toBeVisible()
 })
+
+test('답글달기를 누르면 맨 아래 댓글도 키보드에 가리지 않는다', async ({ page }) => {
+  // 테스트 브라우저에는 화면 키보드가 없어, 글을 쓰는 동안 보이는 높이를 아이폰처럼 줄인다
+  await page.addInitScript(() => {
+    const viewport = window.visualViewport!
+    const typing = () => document.activeElement?.tagName === 'TEXTAREA'
+    Object.defineProperty(viewport, 'height', {
+      get: () => window.innerHeight * (typing() ? 0.55 : 1),
+    })
+    document.addEventListener('focusin', () =>
+      setTimeout(() => viewport.dispatchEvent(new Event('resize')), 300),
+    )
+  })
+  await page.goto('/home')
+  await page.getByRole('link', { name: '아이디어 보기' }).click()
+
+  const comments = page.getByRole('article', { name: /님의 댓글$/ })
+  await expect(comments.first()).toBeVisible()
+  const count = await comments.count()
+  for (const index of [count - 1, 0]) {
+    const comment = comments.nth(index)
+    await comment.getByRole('button', { name: '답글달기' }).click()
+    const field = page.getByRole('textbox', { name: '답글 쓰기' })
+    await expect(field).toBeFocused()
+    await expect(async () => {
+      const header = (await page.getByRole('banner').boundingBox())!
+      const top = (await comment.boundingBox())!.y
+      const box = (await field.boundingBox())!
+      const keyboard = (await page.evaluate(() => window.innerHeight)) * 0.55
+      expect(top).toBeGreaterThanOrEqual(header.y + header.height)
+      expect(box.y + box.height).toBeLessThanOrEqual(keyboard)
+    }).toPass()
+  }
+})

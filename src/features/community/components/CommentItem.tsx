@@ -42,7 +42,7 @@ export function CommentItem({
   return (
     <li
       id={commentElementId(comment.id)}
-      className="flex animate-slide-down flex-col gap-4 border-b-[1.5px] border-gray-150 pb-4 motion-reduce:animate-none"
+      className="flex scroll-mt-[calc(env(safe-area-inset-top)+56px)] animate-slide-down flex-col gap-4 border-b-[1.5px] border-gray-150 pb-4 motion-reduce:animate-none"
     >
       {comment.deleted ? (
         <article aria-label="삭제된 댓글" className="text-body-2-r text-fg-tertiary outline-none">
@@ -58,6 +58,8 @@ export function CommentItem({
             <button
               type="button"
               aria-expanded={replying}
+              // 다른 답글을 쓰다 누르면 입력칸이 먼저 풀려 버튼이 밀린다
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => onReplyingChange(!replying)}
               className={cn(smallButton, 'flex items-center gap-1 text-body-3-sb text-fg-tertiary')}
             >
