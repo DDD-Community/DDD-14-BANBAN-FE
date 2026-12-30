@@ -266,7 +266,7 @@ test('보관함에서 아이디어 2개를 삭제하면 나머지 1개만 새로
   await page.goto('/archive')
   await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
   const first = await page.evaluate(async () => {
-    const response = await fetch('/api/v1/trend-ideas/recent')
+    const response = await fetch('/api/v1/trend-ideas/card-news/recent')
     const { ideas } = (await response.json()) as RecentIdeasResponse
     for (const { categoryId, date, rank } of ideas.slice(0, 3)) {
       const result = await fetch('/api/v1/bookmarks', {
@@ -276,7 +276,7 @@ test('보관함에서 아이디어 2개를 삭제하면 나머지 1개만 새로
       })
       if (!result.ok) throw new Error('예시 아이디어 저장 실패')
     }
-    const title = ideas[0]?.idea_name ?? ideas[0]?.ideaName
+    const title = ideas[0]?.ideaName
     if (!title) throw new Error('예시 아이디어 제목이 없어요')
     return title
   })

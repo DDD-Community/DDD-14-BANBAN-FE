@@ -49,26 +49,21 @@ describe('아이디어 ID', () => {
 })
 
 describe('toRecentIdeas', () => {
-  it('순서가 섞여 와도 최신 날짜, 순위 순서로 맞춘다', () => {
-    const item = {
-      categoryId: 1,
-      keyword: '##듄3',
-      idea_name: ' 이름 ',
-      description: '',
-      solution: '',
-    }
+  it('서버가 준 순서를 그대로 쓰고, 키워드의 #과 빈칸을 뗀다', () => {
+    const item = { date: '2026-12-27', keyword: '##듄3', ideaName: ' 이름 ', solution: '' }
     const ideas = toRecentIdeas({
       ideas: [
-        { ...item, date: '2026-12-26', rank: 1 },
-        { ...item, date: '2026-12-27', rank: 2 },
-        { ...item, date: '2026-12-27', rank: 1 },
+        // rank는 분야마다 1부터라서, 순위로 다시 정렬하면 순서가 달라진다
+        { ...item, categoryId: 4, rank: 1 },
+        { ...item, categoryId: 4, rank: 2 },
+        { ...item, categoryId: 18, rank: 1 },
       ],
     })
 
     expect(ideas.map(({ id }) => id)).toEqual([
-      '1-2026-12-27-1',
-      '1-2026-12-27-2',
-      '1-2026-12-26-1',
+      '4-2026-12-27-1',
+      '4-2026-12-27-2',
+      '18-2026-12-27-1',
     ])
     expect(ideas[0]).toMatchObject({ keyword: '듄3', name: '이름' })
   })
@@ -93,6 +88,33 @@ describe('toIdea', () => {
     }
     expect(toIdea(broken)?.sources).toEqual([])
     expect(toIdea({ ...detail, ideas: [{ ...content, picks: null }] })?.sources).toEqual([])
+  })
+
+  it('새 칸이 없는 예전 아이디어는 같은 내용이 든 예전 값으로 채운다', () => {
+    const old: IdeaDetailResponse = {
+      ...detail,
+      card: {
+        ...detail.card,
+        aiAnalysis: { rank: 1, background: '배경', painPoints: '불편', idea: '해결' },
+      },
+      ideas: [
+        {
+          keyword: '#MCP',
+          idea_name: 'MCP 보드',
+          hook: '',
+          happening: null,
+          pain: null,
+          solution: null,
+          features: [{ name: '설정 복사', desc: '바로 붙여 넣어요', reason: null }],
+        },
+      ],
+    }
+    expect(toIdea(old)).toMatchObject({
+      happening: '배경',
+      pain: '불편',
+      solution: '해결',
+      features: [{ name: '설정 복사', reason: '바로 붙여 넣어요' }],
+    })
   })
 
   it('문구가 아직 없으면 아이디어로 보지 않는다', () => {

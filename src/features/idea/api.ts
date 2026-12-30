@@ -10,7 +10,7 @@ import { ideaIdOf, parseIdeaId } from './idea-id'
 import type { Idea } from './model'
 import { toIdea, toRecentIdeas } from './response'
 
-/** 최근 3일 치 아이디어. */
+/** 최근 3일 치 아이디어 */
 export async function fetchRecentIdeas(signal?: AbortSignal) {
   return toRecentIdeas(
     await contentRequest<RecentIdeasResponse>('/trend-ideas/card-news/recent', { signal }),
@@ -30,14 +30,16 @@ function sourceOf(id: string) {
   return source
 }
 
-export async function fetchIdea(id: string, signal?: AbortSignal): Promise<Idea> {
+/** 상세·댓글처럼 아이디어 하나에 딸린 주소. 서버는 아이디어 ID 대신 분야·날짜·순위를 받는다 */
+export function ideaPath(id: string, resource: 'detail' | 'comments') {
   const { categoryId, date, rank } = sourceOf(id)
   const query = new URLSearchParams({ categoryId: String(categoryId), date, rank: String(rank) })
+  return `/trend-ideas/card-news/${resource}?${query}`
+}
+
+export async function fetchIdea(id: string, signal?: AbortSignal): Promise<Idea> {
   try {
-    const detail = await contentRequest<IdeaDetailResponse>(
-      `/trend-ideas/card-news/detail?${query}`,
-      { signal },
-    )
+    const detail = await contentRequest<IdeaDetailResponse>(ideaPath(id, 'detail'), { signal })
     const idea = toIdea(detail)
     if (idea) return idea
   } catch (error) {

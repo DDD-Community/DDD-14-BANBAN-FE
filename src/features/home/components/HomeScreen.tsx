@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { useQueries, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { NotificationPermissionBanner } from '@/features/account/public'
 import { Link } from '@tanstack/react-router'
-import { ideaKeys, recentIdeasQueryOptions, type IdeaSummary } from '@/features/idea'
+import {
+  ideaKeys,
+  ideaQueryOptions,
+  recentIdeasQueryOptions,
+  type IdeaSummary,
+} from '@/features/idea'
 import { cn } from '@/shared/lib/cn'
 import { daysAgo } from '@/shared/lib/date'
 import { useToday } from '@/shared/lib/useToday'
@@ -62,6 +67,11 @@ export function HomeScreen({
     0,
   )
   const idea = ideas[index]
+  // 목록에는 키워드 설명이 없어 상세에서 가져온다. 위아래 아이디어까지 받아 두면 휠을 돌려도 설명이 바로 바뀌고 상세도 바로 열린다
+  const details = useQueries({
+    queries: ideas.slice(Math.max(index - 1, 0), index + 2).map(({ id }) => ideaQueryOptions(id)),
+  })
+  const description = details.find(({ data }) => data?.id === idea?.id)?.data?.description
 
   const [spinIn] = useState(() => !hasSpunIn && !ideaId && !date)
   useEffect(() => {
@@ -121,7 +131,10 @@ export function HomeScreen({
             <div className="shrink-0 px-5 pb-[max(20px,env(safe-area-inset-bottom))]">
               {/* 설명이 길면 카드가 위로만 늘어난다. 휠과 버튼 자리는 아이디어를 바꿔도 그대로다 */}
               <div className="relative h-20">
-                <DescriptionCard idea={idea} className="absolute inset-x-0 bottom-0" />
+                <DescriptionCard
+                  lines={[description, idea.solution]}
+                  className="absolute inset-x-0 bottom-0"
+                />
               </div>
               <Button asChild className="mt-[42px]">
                 <Link to={getIdeaHref(idea)} onClick={handleOpen}>
@@ -163,8 +176,14 @@ function HomeTitle({ daysBefore }: { daysBefore: number }) {
   )
 }
 
-/** 피그마 Description Card. 첫 줄은 키워드, 둘째 줄은 아이디어 설명 */
-function DescriptionCard({ idea, className }: { idea: IdeaSummary; className?: string }) {
+/** 피그마 Description Card. 첫 줄은 키워드, 둘째 줄은 아이디어 설명. 아직 못 받은 줄은 비워 둔다 */
+function DescriptionCard({
+  lines,
+  className,
+}: {
+  lines: (string | undefined)[]
+  className?: string
+}) {
   return (
     <ul
       className={cn(
@@ -172,7 +191,7 @@ function DescriptionCard({ idea, className }: { idea: IdeaSummary; className?: s
         className,
       )}
     >
-      {[idea.description, idea.solution].filter(Boolean).map((line) => (
+      {lines.filter(Boolean).map((line) => (
         <li
           key={line}
           className="relative animate-fade-in before:absolute before:top-[9px] before:-left-3 before:size-[3px] before:rounded-full before:bg-fg-secondary motion-reduce:animate-none"

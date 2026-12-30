@@ -22,7 +22,7 @@ test('실패 시나리오는 503과 오류 코드를 반환한다', async () => 
 })
 
 test('최근 3일 치 아이디어를 최신 날짜부터 준다', async () => {
-  const { ideas } = await (await fetch(`${origin}/api/v1/trend-ideas/recent`)).json()
+  const { ideas } = await (await fetch(`${origin}/api/v1/trend-ideas/card-news/recent`)).json()
   assert.equal(ideas.length, 15)
   const dates = [...new Set(ideas.map(({ date }) => date))]
   assert.equal(dates.length, 3)
@@ -31,7 +31,7 @@ test('최근 3일 치 아이디어를 최신 날짜부터 준다', async () => {
 
 test('아이디어 세 값으로 저장하고 UUID 여러 개로 삭제한다', async () => {
   const api = `${origin}/api/v1`
-  const { ideas } = await (await fetch(`${api}/trend-ideas/recent`)).json()
+  const { ideas } = await (await fetch(`${api}/trend-ideas/card-news/recent`)).json()
   const save = ({ categoryId, date, rank }) =>
     fetch(`${api}/bookmarks`, {
       method: 'POST',
@@ -57,7 +57,7 @@ test('아이디어 세 값으로 저장하고 UUID 여러 개로 삭제한다', 
     items.map(({ id }) => id),
     [secondId, firstId],
   )
-  assert.equal(items[0].card.aiAnalysis.idea, ideas[1].idea_name)
+  assert.equal(items[0].card.keyword, ideas[1].keyword)
 
   const deleted = await fetch(`${api}/bookmarks?ids=${firstId}&ids=${secondId}`, {
     method: 'DELETE',

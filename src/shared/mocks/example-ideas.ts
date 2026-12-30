@@ -1,12 +1,22 @@
 import type { IdeaContent, IdeaSourceResponse, SaveBookmarkRequest } from '../api/ideas-contract.ts'
 import { addDays, todayInSeoul } from '../lib/date.ts'
 
+/** 예시는 빈칸 없이 채운다 */
+interface ExampleContent extends IdeaContent {
+  description: string
+  happening: string
+  picks: number[]
+  pain: string
+  solution: string
+  features: { name: string; reason: string }[]
+}
+
 export interface ExampleIdea extends SaveBookmarkRequest {
-  content: IdeaContent
+  content: ExampleContent
   sources: IdeaSourceResponse[]
 }
 
-type Draft = Omit<IdeaContent, 'picks' | 'features'> & {
+type Draft = Omit<ExampleContent, 'picks' | 'features'> & {
   categoryId: number
   features: [name: string, reason: string][]
   /** 참고한 글 [제목, 언론사] */

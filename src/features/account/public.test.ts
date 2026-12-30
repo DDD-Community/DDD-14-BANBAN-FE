@@ -10,7 +10,7 @@ beforeEach(() => {
 
 it('테스트 계정 빌드는 서버 대신 예시 데이터로 답하고, 바뀐 값을 기억한다', async () => {
   const fetchSpy = vi.spyOn(globalThis, 'fetch')
-  const { ideas } = await contentRequest<RecentIdeasResponse>('/trend-ideas/recent')
+  const { ideas } = await contentRequest<RecentIdeasResponse>('/trend-ideas/card-news/recent')
   const [first] = ideas
   expect(first).toBeDefined()
 

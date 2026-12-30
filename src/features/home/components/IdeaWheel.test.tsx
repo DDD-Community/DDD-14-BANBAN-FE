@@ -9,7 +9,6 @@ const idea = (name: string, date: string): IdeaSummary => ({
   date,
   keyword: `${name} 키워드`,
   name,
-  description: '',
   solution: '',
 })
 

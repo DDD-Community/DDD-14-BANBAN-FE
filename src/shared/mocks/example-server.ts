@@ -246,7 +246,7 @@ export function createExampleServer(
     ],
     [
       'GET',
-      /^\/trend-ideas\/(?:card-news\/)?recent$/,
+      /^\/trend-ideas\/card-news\/recent$/,
       () =>
         ok({
           ideas: exampleIdeas(now()).map(({ categoryId, date, rank, content }) => ({
@@ -254,8 +254,7 @@ export function createExampleServer(
             date,
             rank,
             keyword: content.keyword,
-            idea_name: content.idea_name,
-            description: content.description,
+            ideaName: content.idea_name,
             solution: content.solution,
           })),
         } satisfies RecentIdeasResponse),
@@ -406,13 +405,13 @@ export function createExampleServer(
   }
 }
 
-/** 지금 서버가 주는 카드 모양. 보관함은 아직 이 값(키워드·아이디어 이름)으로 그린다 */
+/** 상세와 보관함 응답에 같이 들어가는 카드 */
 function toCard({ rank, content, sources }: ExampleIdea): IdeaDetailResponse['card'] {
   return {
     keyword: content.keyword,
     aiAnalysis: {
       rank,
-      idea: content.idea_name,
+      idea: content.solution,
       background: content.happening,
       painPoints: content.pain,
       coreFeatures: content.features.map(({ name }) => name),

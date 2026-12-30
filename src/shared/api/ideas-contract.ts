@@ -105,30 +105,33 @@ export interface UserPreferenceResponse {
 
 /*
  * UT 이후 새 화면(홈 휠·세로 상세)이 쓰는 응답.
- * TODO(서버 명세): 아직 서버에 없어 기획서 '키값' 표와 지금 상세 응답 모양을 합쳐 가정했다.
- * 명세가 나오면 이 아래 타입과 features/idea의 경로·변환만 맞추면 된다. 화면은 바꾸지 않는다.
  */
 
-/** AI가 쓰는 칸. 이름은 기획서 '키값' 그대로다 */
+/** GET /trend-ideas/card-news/recent — 오늘까지 최근 3일 치, 최대 15개. 최신 날짜부터 온다 */
+export interface RecentIdeasResponse {
+  ideas: (SaveBookmarkRequest & { keyword: string; ideaName: string; solution: string })[]
+}
+
+/** AI가 쓰는 칸. 이름은 기획서 '키값' 그대로다. null이 올 수 있는 칸은 12/30 이전 아이디어에 없던 것이다 */
 export interface IdeaContent {
   /** # 없이 최대 12자 */
   keyword: string
   /** 최대 14자 */
   idea_name: string
-  /** 키워드가 무엇인지 */
-  description: string
   /** 표지의 상황 한 줄 */
   hook: string
+  /** 키워드가 무엇인지 */
+  description?: string | null
   /** [keyword], 무슨 일이야? */
-  happening: string
+  happening?: string | null
   /** 참고한 글. card.sources에서의 위치(1부터, 최대 3개) */
   picks?: number[] | null
   /** 그래서 뭐가 불편한데? */
-  pain: string
+  pain?: string | null
   /** 만들면 어떻게 해결되는지 한 문장 */
-  solution: string
-  /** 뜰각이 추천하는 핵심 기능 2~3개 */
-  features: { name: string; reason: string; desc?: string }[]
+  solution?: string | null
+  /** 뜰각이 추천하는 핵심 기능 2~3개. 예전 아이디어는 reason 대신 desc가 온다 */
+  features?: { name: string; reason?: string | null; desc?: string | null }[] | null
 }
 
 export interface IdeaSourceResponse {
@@ -139,21 +142,11 @@ export interface IdeaSourceResponse {
   excerpt?: string | null
   /** 참고한 글 창에 나오는 언론사 이름 */
   press?: string | null
-  /** 글이 나온 날 'YYYY-MM-DD' */
+  /** 글이 나온 날 'YYYY-MM-DD'. TODO(서버): 아직 안 온다. 오기 전에는 언론사만 보여 준다 */
   publishedAt?: string | null
 }
 
-/** 최근 3일 치 아이디어. 최신 날짜부터, 같은 날은 rank 순서 */
-export interface RecentIdeasResponse {
-  ideas: (SaveBookmarkRequest &
-    Pick<IdeaContent, 'keyword' | 'solution'> & {
-      ideaName?: string
-      idea_name?: string
-      description?: string
-    })[]
-}
-
-/** 지금 card-news/detail 응답에서 ideas의 칸만 새 키값으로 바뀐 모양 */
+/** GET /trend-ideas/card-news/detail — 예전 카드뉴스와 같은 주소다. 새 화면은 이 값만 쓴다 */
 export interface IdeaDetailResponse {
   categoryId: number
   date: string

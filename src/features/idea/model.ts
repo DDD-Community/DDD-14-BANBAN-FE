@@ -6,14 +6,14 @@ export interface IdeaSummary {
   /** # 없이 온다. 화면에서 붙인다 */
   keyword: string
   name: string
-  /** 키워드가 무엇인지 */
-  description: string
   /** 만들면 어떻게 해결되는지 */
   solution: string
 }
 
 /** 상세 화면에 나오는 아이디어 전체 */
 export interface Idea extends IdeaSummary {
+  /** 키워드가 무엇인지. 예전 아이디어는 빈 문자열 */
+  description: string
   /** 표지의 상황 한 줄 */
   hook: string
   happening: string

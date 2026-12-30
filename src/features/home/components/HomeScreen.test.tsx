@@ -16,7 +16,6 @@ const idea = (name: string, date: string): IdeaSummary => ({
   date,
   keyword: '키워드',
   name,
-  description: `${name}의 키워드 설명`,
   solution: `${name}의 아이디어 설명`,
 })
 
@@ -34,6 +33,11 @@ async function setup({
   const queryClient = createTestQueryClient()
   queryClient.setDefaultOptions({ queries: { staleTime: Infinity } })
   queryClient.setQueryData(ideaKeys.recent(), data)
+  for (const summary of data)
+    queryClient.setQueryData(ideaKeys.detail(summary.id), {
+      ...summary,
+      description: `${summary.name}의 키워드 설명`,
+    })
   const onIdeaChange = vi.fn()
   const onOpenIdea = vi.fn()
   const router = createRouter({
@@ -111,6 +115,7 @@ describe('HomeScreen', () => {
 
     await user.click(screen.getByRole('option', { name: /마켓 지도/ }))
     expect(screen.getByRole('heading', { name: '1일 전 뜰각은?' })).toBeInTheDocument()
+    expect(screen.getByText('마켓 지도의 키워드 설명')).toBeInTheDocument()
     expect(screen.getByText('마켓 지도의 아이디어 설명')).toBeInTheDocument()
     expect(onIdeaChange).toHaveBeenLastCalledWith('2026-12-26-마켓 지도')
 
