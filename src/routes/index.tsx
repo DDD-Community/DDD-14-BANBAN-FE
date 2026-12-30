@@ -10,7 +10,13 @@ function HomePage() {
   if (import.meta.env.MODE === 'app' || import.meta.env.VITE_ACCOUNT_DEMO === 'true') {
     return (
       <AccountGate>
-        {(account) => <Navigate to={account.preferences ? '/home' : '/onboarding'} replace />}
+        {(account) => (
+          <Navigate
+            to={account.preferences ? '/home' : '/onboarding'}
+            state={account.showNotificationPrompt ? { firstRunNotification: true } : {}}
+            replace
+          />
+        )}
       </AccountGate>
     )
   }

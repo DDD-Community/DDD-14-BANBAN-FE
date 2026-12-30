@@ -18,6 +18,15 @@ function current(): Account | null {
   }
 }
 
+// 20번에서 로그인 후 관심 분야 선택을 끝내지 않은 기기도 첫 실행으로 처리한다.
+function startSession(): Account | null {
+  const account = current()
+  if (!account || account.preferences) return account
+  const preferences = { ...mockSignupDefaults, hour: 8, notifications: false }
+  localStorage.setItem(prefsKey(account.provider), JSON.stringify(preferences))
+  return { ...account, preferences, showNotificationPrompt: true }
+}
+
 export function demoNickname(value?: string) {
   const account = current()
   if (!account?.preferences) throw new Error('다시 로그인해 주세요.')
@@ -31,7 +40,7 @@ export async function demoRequest(path: string, init?: RequestInit): Promise<Acc
   await new Promise((resolve) => setTimeout(resolve, 150))
   const method = init?.method ?? 'GET'
   const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : null
-  if (path === '/session' && method === 'GET') return current()
+  if (path === '/session' && method === 'GET') return startSession()
   if (path === '/session' && method === 'POST') {
     if (
       !body ||
@@ -41,7 +50,7 @@ export async function demoRequest(path: string, init?: RequestInit): Promise<Acc
     )
       throw new Error('잘못된 로그인 방식이에요.')
     localStorage.setItem(sessionKey, body.provider)
-    return current()
+    return startSession()
   }
   const account = current()
   if (!account) throw new Error('다시 로그인해 주세요.')

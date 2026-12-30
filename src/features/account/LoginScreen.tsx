@@ -22,16 +22,13 @@ export function LoginScreen({
     if (!account || account.preferences || !mockAccountMode()) return account
     const registered = await completeOnboarding({ hour: 8, notifications: false })
     if (!registered?.preferences) throw new Error('가입을 완료하지 못했어요.')
-    return { ...registered, showNotificationPrompt: true }
+    return { ...registered, showNotificationPrompt: true as const }
   })
 
   function logIn(provider: Provider) {
     login.mutate(provider, {
       onSuccess: (account) =>
-        onLogin(
-          Boolean(account?.preferences),
-          Boolean(account && 'showNotificationPrompt' in account),
-        ),
+        onLogin(Boolean(account?.preferences), account?.showNotificationPrompt === true),
     })
   }
   const [info, setInfo] = useState<InfoPage | null>(null)

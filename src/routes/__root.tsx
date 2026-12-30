@@ -10,13 +10,12 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 import { FirstRunNotification } from '@/features/account/FirstRunNotification'
-import { mockAccountMode } from '@/features/account/session-device'
 import type { RouterContext } from '@/router'
 import appCss from '@/styles/app.css?url'
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
-    mockFirstRunNotification?: true
+    firstRunNotification?: true
   }
 }
 
@@ -46,7 +45,7 @@ function RootComponent() {
     <RootDocument>
       <QueryClientProvider client={queryClient}>
         <Outlet />
-        {mockAccountMode() && <FirstRunNotificationRoute />}
+        <FirstRunNotificationRoute />
       </QueryClientProvider>
     </RootDocument>
   )
@@ -56,7 +55,7 @@ function FirstRunNotificationRoute() {
   const navigate = useNavigate()
   const open = useLocation({
     select: (location) =>
-      location.pathname === '/home' && location.state.mockFirstRunNotification === true,
+      location.pathname === '/home' && location.state.firstRunNotification === true,
   })
   if (!open) return null
 
@@ -68,7 +67,7 @@ function FirstRunNotificationRoute() {
           search: true,
           replace: true,
           resetScroll: false,
-          state: (previous) => ({ ...previous, mockFirstRunNotification: undefined }),
+          state: (previous) => ({ ...previous, firstRunNotification: undefined }),
         })
       }
     />

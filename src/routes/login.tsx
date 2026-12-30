@@ -33,7 +33,7 @@ function LoginPage() {
         void navigate({
           to: onboarded ? '/home' : '/onboarding',
           replace: true,
-          state: showNotificationPrompt ? { mockFirstRunNotification: true } : {},
+          state: showNotificationPrompt ? { firstRunNotification: true } : {},
         })
       }}
     />
