@@ -3,7 +3,13 @@ import { ApiError } from '@/shared/api/client'
 import apiConfig from '@/shared/api/config.json'
 import { fromPreferencePayload, toPreferencePayload } from './preference-payload'
 import { supportsNativeAccount } from '@/shared/platform/native-account'
-import { type Account, type Preferences, type Provider } from './model'
+import {
+  isPreferences,
+  type Account,
+  type OnboardingPreferences,
+  type Preferences,
+  type Provider,
+} from './model'
 
 type Tokens = { accessToken: string; refreshToken: string }
 type StoredSession = Tokens & { provider: Provider }
@@ -203,7 +209,9 @@ export async function loginSocial(provider: Provider): Promise<Account> {
   }
   return account()
 }
-export async function updateServerPreferences(preferences: Preferences): Promise<Account> {
+export async function updateServerPreferences(
+  preferences: OnboardingPreferences,
+): Promise<Account> {
   if (pendingRegistration) {
     const { idToken, provider } = pendingRegistration
     await store(
@@ -215,7 +223,8 @@ export async function updateServerPreferences(preferences: Preferences): Promise
       provider,
     )
     pendingRegistration = null
-    return { provider, preferences }
+    // 선택값을 생략한 가입에서는 서버가 실제로 저장한 설정을 읽는다.
+    return isPreferences(preferences) ? { provider, preferences } : account()
   }
   const value = await authorized<unknown>(
     '/users/me/preferences',

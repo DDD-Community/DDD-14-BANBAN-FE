@@ -3,14 +3,19 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/shared/ui/button/Button'
 import { Header } from '@/shared/ui/header/Header'
 import { Icon } from '@/shared/ui/icon/Icon'
-import { IconButton } from '@/shared/ui/icon-button/IconButton'
 import { ConfirmModal, Modal, ModalClose, ModalContent } from '@/shared/ui/modal/Modal'
 import { AccountLayout, FormFooter } from './AccountLayout'
 import { TopicField, PurposeField } from './PreferenceFields'
 import { TimePicker } from './TimePicker'
 import { topics, purposes, displayHour, type Account, type Preferences } from './model'
 import { signOut } from './api'
-import { preferencesOptions, saveAccountPreferences, useAccountMutation } from './queries'
+import {
+  nicknameOptions,
+  preferencesOptions,
+  saveAccountNickname,
+  saveAccountPreferences,
+  useAccountMutation,
+} from './queries'
 import { InfoDialog, type InfoPage } from './InfoDialog'
 import { mockAccountMode } from './session-device'
 import { NicknameEditor } from './NicknameEditor'
@@ -95,10 +100,11 @@ function Editor({
   const [draft, setDraft] = useState(preferences)
   const save = useMutation({ mutationFn: persist, scope: { id: 'update-preferences' } })
   const [nextDate] = useState(() => nextDeliveryDate(new Date()))
+  const changed = draft[field] !== preferences[field]
   const submit = (
     <Button
       variant="black"
-      disabled={save.isPending || draft[field] === preferences[field]}
+      disabled={save.isPending || !changed}
       onClick={() =>
         save.mutate(
           { [field]: draft[field] },
@@ -106,7 +112,7 @@ function Editor({
         )
       }
     >
-      {field === 'hour' ? '저장하기' : '변경하기'}
+      변경하기
     </Button>
   )
   const error = save.isError && <p role="alert">{save.error.message}</p>
@@ -119,27 +125,44 @@ function Editor({
         }}
       >
         <ModalContent
-          title="알림 시간"
-          className="top-auto bottom-0 w-full max-w-[480px] translate-y-0 rounded-none rounded-t-2xl pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+          title={
+            <>
+              <span
+                aria-hidden
+                className="absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-gray-200"
+              />
+              <span className="block text-left text-head-3">알림 시간 변경</span>
+            </>
+          }
+          className="top-auto bottom-0 max-h-[90dvh] w-full max-w-[480px] translate-y-0 gap-3 overflow-y-auto rounded-none rounded-t-3xl pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] motion-safe:transition-transform motion-safe:duration-200 motion-safe:starting:translate-y-full"
         >
-          <ModalClose asChild>
-            <IconButton
-              icon="close"
-              label="닫기"
-              disabled={save.isPending}
-              className="absolute top-4 right-4"
-            />
-          </ModalClose>
           <div className="flex justify-center">
-            <TimePicker value={draft.hour} onValueChange={(hour) => setDraft({ ...draft, hour })} />
+            <TimePicker
+              value={draft.hour}
+              onValueChange={(hour) => setDraft({ ...draft, hour })}
+              className="border-transparent"
+            />
           </div>
-          <p className="text-center text-body-3 text-fg-tertiary">
-            오늘은 예정된 시간에 받고,
-            <br />
-            {nextDate}부터 {displayHour(draft.hour)}에 받아요
-          </p>
+          <div className="min-h-10">
+            {changed && (
+              <p className="text-center text-body-3 text-fg-tertiary">
+                오늘은 예정된 시간에 받고,
+                <br />
+                {nextDate}부터 {displayHour(draft.hour)}에 받아요
+              </p>
+            )}
+          </div>
           {error}
           {submit}
+          <ModalClose asChild>
+            <button
+              type="button"
+              disabled={save.isPending}
+              className="sr-only focus-visible:not-sr-only"
+            >
+              알림 시간 변경 닫기
+            </button>
+          </ModalClose>
         </ModalContent>
       </Modal>
     )
@@ -184,6 +207,7 @@ export function AccountSettings({
   const client = useQueryClient()
   const options = preferencesOptions(account.provider)
   const preferences = useQuery(options)
+  const nickname = useQuery(nicknameOptions(account.provider))
   if (preferences.isPending)
     return (
       <AccountLayout>
@@ -207,6 +231,9 @@ export function AccountSettings({
     <SettingsScreen
       {...props}
       preferences={preferences.data}
+      nickname={nickname.data}
+      onRetryNickname={nickname.isError ? () => void nickname.refetch() : undefined}
+      persistNickname={(value) => saveAccountNickname(client, account.provider, value)}
       persist={async (changes) => {
         const saved = await saveAccountPreferences(client, changes)
         await client.cancelQueries({ queryKey: options.queryKey })
@@ -226,13 +253,22 @@ export function SettingsScreen({
   onWithdraw,
   onExit,
   persist,
+  nickname,
+  onRetryNickname,
+  persistNickname,
   preview = mockAccountMode(),
-}: SettingsProps & { preferences: Preferences; persist: Persist; preview?: boolean }) {
+}: SettingsProps & {
+  preferences: Preferences
+  persist: Persist
+  nickname?: string
+  onRetryNickname?: () => void
+  persistNickname: (value: string) => Promise<void>
+  preview?: boolean
+}) {
   const [restartOpen, setRestartOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [info, setInfo] = useState<InfoPage | null>(null)
   const [notice, setNotice] = useState('')
-  const [nickname, setNickname] = useState('뜰각러')
   const [editingNickname, setEditingNickname] = useState(false)
   const [replyAlerts, setReplyAlerts] = useState(false)
   const save = useMutation({ mutationFn: persist, scope: { id: 'update-preferences' } })
@@ -256,26 +292,22 @@ export function SettingsScreen({
     />
   )
   if (edit && edit !== 'hour') return editor
-  if (editingNickname)
+  if (editingNickname && nickname !== undefined)
     return (
       <NicknameEditor
         nickname={nickname}
         onBack={() => setEditingNickname(false)}
-        onSave={(value) => {
-          setNickname(value)
+        persist={persistNickname}
+        onSaved={() => {
           setEditingNickname(false)
-          setNotice('미리보기 닉네임을 변경했어요')
+          setNotice('닉네임을 변경했어요')
         }}
       />
     )
 
   return (
     <AccountLayout className="bg-line-default">
-      <Header
-        title="설정"
-        align="center"
-        actions={<IconButton icon="close" label="닫기" onClick={onHome} />}
-      />
+      <Header title="설정" align="center" backIcon="close" onBack={onHome} />
       <div className="grid gap-3 px-5 pt-4 pb-6">
         <Section title="알림 설정">
           <NotificationSwitch
@@ -308,8 +340,8 @@ export function SettingsScreen({
         <Section title="프로필">
           <Row
             label="닉네임"
-            value={preview ? nickname : '준비 중'}
-            onClick={preview ? () => setEditingNickname(true) : undefined}
+            value={nickname ?? (onRetryNickname ? '다시 시도' : '불러오는 중')}
+            onClick={nickname !== undefined ? () => setEditingNickname(true) : onRetryNickname}
           />
         </Section>
         <Section title="기타">

@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
+import { cn } from '@/shared/lib/cn'
 import styles from './TimePicker.module.css'
 
 const periods = ['오전', '오후']
@@ -97,9 +98,15 @@ type TimePickerProps = {
   value: number
   onValueChange: (hour: number) => void
   label?: string
+  className?: string
 }
 
-export function TimePicker({ value, onValueChange, label = '알림 시간' }: TimePickerProps) {
+export function TimePicker({
+  value,
+  onValueChange,
+  label = '알림 시간',
+  className,
+}: TimePickerProps) {
   if (!Number.isInteger(value) || value < 0 || value > 23) {
     throw new RangeError('TimePicker의 value는 0부터 23까지의 정수여야 합니다.')
   }
@@ -111,7 +118,10 @@ export function TimePicker({ value, onValueChange, label = '알림 시간' }: Ti
     <div
       role="group"
       aria-label={label}
-      className="relative isolate flex h-[244px] w-[220px] max-w-full items-center justify-center rounded-2xl border border-line-default bg-real-white px-2 [--wheel-height:216px]"
+      className={cn(
+        'relative isolate flex h-[244px] w-[220px] max-w-full items-center justify-center rounded-2xl border border-line-default bg-real-white px-2 [--wheel-height:216px]',
+        className,
+      )}
     >
       <div
         aria-hidden="true"

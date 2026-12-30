@@ -27,6 +27,6 @@ it('요청 중 중복 로그인을 막고 실패 후 다시 시도할 수 있다
   })
   expect(await screen.findByRole('alert')).toHaveTextContent('다시 시도')
   await user.click(apple)
-  await waitFor(() => expect(onLogin).toHaveBeenCalledWith(false))
+  await waitFor(() => expect(onLogin).toHaveBeenCalledWith(false, false))
   expect(login).toHaveBeenCalledTimes(2)
 })

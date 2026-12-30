@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { ApiError } from '@/shared/api/client'
-import { getSession, readPreferences, patchPreferences } from './api'
+import { getSession, readPreferences, patchPreferences, readNickname, patchNickname } from './api'
 import type { Preferences, Provider, Session } from './model'
 export const sessionOptions = queryOptions({
   queryKey: ['account', 'session'],
@@ -24,6 +24,25 @@ export const preferencesOptions = (provider: Provider) =>
     gcTime: 0,
     retry: false,
   })
+export const nicknameOptions = (provider: Provider) =>
+  queryOptions({
+    queryKey: ['account', 'nickname', provider],
+    queryFn: ({ client, signal }) => withSessionCheck(client, () => readNickname(signal)),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  })
+
+export async function saveAccountNickname(
+  client: QueryClient,
+  provider: Provider,
+  nickname: string,
+) {
+  const saved = await withSessionCheck(client, () => patchNickname(nickname))
+  const { queryKey } = nicknameOptions(provider)
+  await client.cancelQueries({ queryKey })
+  client.setQueryData(queryKey, saved)
+}
 export async function saveAccountPreferences(client: QueryClient, changes: Partial<Preferences>) {
   const saved = await withSessionCheck(client, () => patchPreferences(changes))
   client.setQueryData(sessionOptions.queryKey, (account) =>
@@ -31,8 +50,8 @@ export async function saveAccountPreferences(client: QueryClient, changes: Parti
   )
   return saved
 }
-export function useAccountMutation<T>(
-  mutationFn: (input: T) => Promise<Session>,
+export function useAccountMutation<T, Result extends Session>(
+  mutationFn: (input: T) => Promise<Result>,
   beforeSessionChange?: () => void | Promise<void>,
 ) {
   const client = useQueryClient()

@@ -1,6 +1,7 @@
 import { createFileRoute, Navigate } from '@tanstack/react-router'
 import { refreshTodayIdeas, savedIdeasQueryOptions, useDeleteSavedIdeas } from '@/features/cardnews'
 import { AccountGate } from '@/features/account/AccountGate'
+import { mockAccountMode } from '@/features/account/session-device'
 import { OnboardingScreen } from '@/features/account/OnboardingScreen'
 export const Route = createFileRoute('/onboarding')({
   ssr: false,
@@ -28,6 +29,8 @@ function OnboardingPage() {
       {(account) =>
         account.preferences && !restart ? (
           <Navigate to="/home" replace />
+        ) : !account.preferences && mockAccountMode() ? (
+          <Navigate to="/login" replace />
         ) : (
           <OnboardingScreen
             resetArchive={account.preferences && restart ? resetArchive : undefined}

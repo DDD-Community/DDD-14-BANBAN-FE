@@ -41,6 +41,7 @@ export const Onboarding: Story = {
 }
 function SettingsPreview({ initialEdit }: { initialEdit?: EditField }) {
   const [values, setValues] = useState(preferences)
+  const [nickname, setNickname] = useState('뜰각러')
   const [edit, setEdit] = useState(initialEdit)
   const [withdraw, setWithdraw] = useState<'notice' | 'survey'>()
   if (withdraw)
@@ -56,6 +57,11 @@ function SettingsPreview({ initialEdit }: { initialEdit?: EditField }) {
     <SettingsScreen
       preview
       preferences={values}
+      nickname={nickname}
+      persistNickname={(value) => {
+        setNickname(value)
+        return Promise.resolve()
+      }}
       edit={edit}
       onEdit={setEdit}
       onWithdraw={() => setWithdraw('notice')}

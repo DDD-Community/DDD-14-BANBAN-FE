@@ -107,7 +107,7 @@ export function ArchiveScreen({
               onClick={toggleEditing}
               className="text-fg-tertiary"
             >
-              {editing ? '완료' : '편집'}
+              {editing ? '취소' : '편집'}
             </HeaderTextButton>
           )
         }
@@ -166,7 +166,7 @@ export function ArchiveScreen({
         </p>
       )}
       {editing && (
-        <div className="sticky bottom-0 bg-real-white px-5 pt-3 pb-[max(env(safe-area-inset-bottom),24px)]">
+        <div className="sticky bottom-0 bg-line-default px-5 pt-3 pb-[max(env(safe-area-inset-bottom),24px)]">
           <Button
             variant="outline"
             disabled={selectedIds.length === 0 || deleteIdeas.isPending}

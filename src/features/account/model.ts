@@ -18,6 +18,8 @@ export type Preferences = {
   hour: number
   notifications: boolean
 }
+export type OnboardingPreferences = Pick<Preferences, 'hour' | 'notifications'> &
+  Partial<Pick<Preferences, 'topic' | 'purpose'>>
 export type Account = { provider: Provider; preferences: Preferences | null }
 export type Session = Account | null
 export function isPreferences(input: unknown): input is Preferences {

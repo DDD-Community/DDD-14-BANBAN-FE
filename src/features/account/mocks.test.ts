@@ -67,6 +67,38 @@ it('인증 API는 미가입, 가입, 기존 회원 로그인과 중복 가입을
   expect((await fetch(url, { headers })).status).toBe(401)
 })
 
+it.each([
+  { input: {}, interestCategory: 'DEV_AI', ideaType: 'PRACTICAL_TOOL' },
+  { input: { interestCategory: 'FOOD' }, interestCategory: 'FOOD', ideaType: 'PRACTICAL_TOOL' },
+  { input: { ideaType: 'MONETIZATION' }, interestCategory: 'DEV_AI', ideaType: 'MONETIZATION' },
+])(
+  '가입에서 생략한 선택값에 모의 기본값을 저장한다 ($input)',
+  async ({ input, interestCategory, ideaType }) => {
+    const register = (settings: object) =>
+      fetch(origin + '/api/v1/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'APPLE', idToken: 'mock-id-token-apple', ...settings }),
+      })
+    expect((await register({ pushEnabled: false })).status).toBe(400)
+    expect((await register({ notificationTime: '08:00' })).status).toBe(400)
+    expect(
+      (await register({ notificationTime: '08:00', pushEnabled: false, interestCategory: 'NEW' }))
+        .status,
+    ).toBe(400)
+    const response = await register({ ...input, notificationTime: '08:00', pushEnabled: false })
+    expect(response.status).toBe(201)
+    const { accessToken } = (await response.json()) as { accessToken: string }
+    const settings = await fetch(url, { headers: { Authorization: 'Bearer ' + accessToken } })
+    expect(await settings.json()).toEqual({
+      interestCategory,
+      ideaType,
+      notificationTime: '08:00',
+      pushEnabled: false,
+    })
+  },
+)
+
 it('기존 모의 계정 값을 읽고 잘못된 부분 수정은 기존 값을 보존한다', async () => {
   sessionStorage.setItem('banban.mock.account.provider', 'kakao')
   localStorage.setItem(

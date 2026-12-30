@@ -27,10 +27,14 @@ function LoginPage() {
   return (
     <LoginScreen
       withdrawn={withdrawn}
-      onLogin={(onboarded) => {
+      onLogin={(onboarded, showNotificationPrompt) => {
         queryClient.removeQueries({ queryKey: ideaKeys.all })
         queryClient.removeQueries({ queryKey: ['account', 'preferences'] })
-        void navigate({ to: onboarded ? '/home' : '/onboarding', replace: true })
+        void navigate({
+          to: onboarded ? '/home' : '/onboarding',
+          replace: true,
+          state: showNotificationPrompt ? { mockFirstRunNotification: true } : {},
+        })
       }}
     />
   )

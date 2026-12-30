@@ -1,8 +1,10 @@
+import { mockSignupDefaults } from './auth-payload'
 import { isPreferences } from './model'
 import type { Account, Provider } from './model'
 import { isWithdrawalSurvey } from './withdrawal'
 
 const sessionKey = 'banban.demo.provider'
+const nicknameKey = (provider: Provider) => `banban.demo.nickname.${provider}`
 const prefsKey = (provider: Provider) => `banban.demo.preferences.${provider}`
 
 function current(): Account | null {
@@ -14,6 +16,14 @@ function current(): Account | null {
   } catch {
     return { provider, preferences: null }
   }
+}
+
+export function demoNickname(value?: string) {
+  const account = current()
+  if (!account?.preferences) throw new Error('다시 로그인해 주세요.')
+  const key = nicknameKey(account.provider)
+  if (value !== undefined) localStorage.setItem(key, value)
+  return localStorage.getItem(key) ?? '뜰각러'
 }
 
 /** 테스트 빌드에서만 사용하는 기기 내 계정. 외부 인증 요청은 하지 않는다. */
@@ -35,12 +45,18 @@ export async function demoRequest(path: string, init?: RequestInit): Promise<Acc
   }
   const account = current()
   if (!account) throw new Error('다시 로그인해 주세요.')
-  if (path === '/preferences' && method === 'PUT' && isPreferences(body)) {
-    localStorage.setItem(prefsKey(account.provider), JSON.stringify(body))
-    return current()
+  if (path === '/preferences' && method === 'PUT' && body && typeof body === 'object') {
+    const preferences = { ...mockSignupDefaults, ...account.preferences, ...body }
+    if (isPreferences(preferences)) {
+      localStorage.setItem(prefsKey(account.provider), JSON.stringify(preferences))
+      return current()
+    }
   }
   if (method === 'DELETE' && (path === '/session' || (path === '' && isWithdrawalSurvey(body)))) {
-    if (path === '') localStorage.removeItem(prefsKey(account.provider))
+    if (path === '') {
+      localStorage.removeItem(prefsKey(account.provider))
+      localStorage.removeItem(nicknameKey(account.provider))
+    }
     localStorage.removeItem(sessionKey)
     return null
   }

@@ -37,11 +37,11 @@ export function ArchiveList({
           </div>
         )
         const checked = selectedIds.includes(entry.id)
-        const cardClass = 'flex items-center gap-3 rounded-xl bg-real-white p-4'
+        const cardClass = 'block min-w-0 rounded-xl bg-real-white p-4'
         return (
           <li key={entry.id}>
             {editing ? (
-              <label className={cardClass + ' cursor-pointer has-focus-visible:ring-2'}>
+              <label className="grid cursor-pointer grid-cols-[22px_minmax(0,1fr)] items-center gap-3 rounded-xl has-focus-visible:ring-2">
                 <input
                   type="checkbox"
                   checked={checked}
@@ -49,8 +49,8 @@ export function ArchiveList({
                   aria-label={entry.title + ' 선택'}
                   className="sr-only"
                 />
-                {content}
-                <CheckCircle checked={checked} className="shrink-0" />
+                <CheckCircle checked={checked} />
+                <div className={cardClass}>{content}</div>
               </label>
             ) : router && entry.commentTarget ? (
               <Link

@@ -52,7 +52,11 @@ test('보관함에서 골라 삭제하면 목록에서 빠지고 알림이 뜬�
   await page.getByRole('button', { name: '보관함', exact: true }).click()
   await expect(page.getByRole('button', { name: '저장한 아이디어 1' })).toBeVisible()
 
-  await page.getByRole('button', { name: '편집' }).click()
+  const edit = page.getByRole('button', { name: '편집', exact: true })
+  await edit.click()
+  await page.getByRole('button', { name: '취소', exact: true }).click()
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
+  await edit.click()
   // 편집 중에는 카드 전체가 선택 영역(label)이라 카드를 누르면 체크된다
   const select = page.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' })
   await page.locator('label').filter({ has: select }).click()
