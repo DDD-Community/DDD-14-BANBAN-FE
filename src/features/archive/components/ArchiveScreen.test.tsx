@@ -10,11 +10,16 @@ import { ArchiveScreen } from './ArchiveScreen'
 
 afterEach(() => vi.unstubAllEnvs())
 
-function setup(saved: IdeaCard[], readOnly = false, mode = 'app', firstLoad?: Promise<unknown>) {
+function setup(
+  saved: IdeaCard[] | undefined,
+  readOnly = false,
+  mode = 'app',
+  firstLoad?: Promise<unknown>,
+) {
   vi.stubEnv('MODE', mode)
   const queryClient = createTestQueryClient()
   queryClient.setDefaultOptions({ queries: { staleTime: Infinity } })
-  queryClient.setQueryData(ideaKeys.saved(), saved)
+  if (saved) queryClient.setQueryData(ideaKeys.saved(), saved)
   vi.spyOn(client, 'apiRequest').mockImplementation((path, init) => {
     if (path === '/users/me/comments')
       return Promise.resolve({
@@ -61,6 +66,36 @@ const saved: IdeaCard[] = [
 ]
 
 describe('ArchiveScreen', () => {
+  it('첫 조회 중에도 보관함 헤더와 탭을 유지하고 응답 전에는 빈 상태를 표시하지 않는다', async () => {
+    let finish!: (value: { items: [] }) => void
+    const loading = new Promise((resolve) => {
+      finish = resolve
+    })
+    const { user, onBack } = setup(undefined, false, 'app', loading)
+    const header = screen.getByRole('heading', { name: '보관함' })
+    expect(screen.getByRole('button', { name: '저장한 아이디어' })).toBeVisible()
+    expect(screen.getByRole('button', { name: '내가 쓴 댓글' })).toBeVisible()
+    expect(screen.queryByText('아직 저장한 아이디어가 없어요')).toBeNull()
+    await user.click(screen.getByRole('button', { name: '뒤로 가기' }))
+    expect(onBack).toHaveBeenCalledOnce()
+    finish({ items: [] })
+    expect(await screen.findByText('아직 저장한 아이디어가 없어요')).toBeVisible()
+    expect(screen.getByRole('heading', { name: '보관함' })).toBe(header)
+  })
+
+  it('저장 목록 요청이 실패해도 탭을 유지하고 목록만 다시 불러온다', async () => {
+    let reject!: (reason: Error) => void
+    const loading = new Promise((_, fail) => {
+      reject = fail
+    })
+    const { user } = setup(undefined, false, 'app', loading)
+    reject(new client.ApiError(400))
+    expect(await screen.findByText('보관함을 불러오지 못했어요')).toBeVisible()
+    expect(screen.getByRole('button', { name: '내가 쓴 댓글' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(await screen.findByText('아직 저장한 아이디어가 없어요')).toBeVisible()
+  })
+
   it('조회 전용 목록은 카드를 표시하고 편집 버튼을 숨긴다', () => {
     setup(saved, true)
     expect(screen.getByRole('list', { name: '저장한 아이디어' })).toBeInTheDocument()

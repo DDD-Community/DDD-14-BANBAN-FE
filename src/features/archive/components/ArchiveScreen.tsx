@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { savedIdeasQueryOptions, useDeleteSavedIdeas, type IdeaCard } from '@/features/cardnews'
 import { myCommentsQueryOptions, useDeleteMyComments } from '@/features/community'
 import { LoadError } from '@/shared/ui/load-error/LoadError'
@@ -32,7 +32,9 @@ export function ArchiveScreen({
   onGoHome,
   readOnly = false,
 }: ArchiveScreenProps) {
-  const { data: ideas } = useSuspenseQuery(savedIdeasQueryOptions())
+  // 목록을 기다리는 동안에도 헤더와 탭은 즉시 사용할 수 있게 한다.
+  const saved = useQuery(savedIdeasQueryOptions())
+  const ideas = saved.data ?? []
   const deleteIdeas = useDeleteSavedIdeas()
   const [editing, setEditing] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -127,7 +129,9 @@ export function ArchiveScreen({
             className="min-h-11 border-b-2 border-transparent px-2 pt-2 text-body-2 text-gray-400 aria-pressed:border-black aria-pressed:text-fg-secondary"
           >
             {value === 'ideas'
-              ? `저장한 아이디어 ${ideas.length}`
+              ? saved.data
+                ? `저장한 아이디어 ${ideas.length}`
+                : '저장한 아이디어'
               : mine.data
                 ? `내가 쓴 댓글 ${mine.data.length}`
                 : '내가 쓴 댓글'}
@@ -145,6 +149,17 @@ export function ArchiveScreen({
       ) : comments && mine.isError && !mine.data ? (
         <main>
           <LoadError message="댓글을 불러오지 못했어요" onRetry={() => void mine.refetch()} />
+        </main>
+      ) : !comments && saved.isPending ? (
+        <main
+          role="status"
+          className="motion-safe:animate-fade-in py-10 text-center text-body-2 text-fg-tertiary motion-safe:[animation-delay:300ms] motion-safe:[animation-fill-mode:backwards]"
+        >
+          저장한 아이디어를 불러오는 중이에요
+        </main>
+      ) : !comments && saved.isError && !saved.data ? (
+        <main>
+          <LoadError message="보관함을 불러오지 못했어요" onRetry={() => void saved.refetch()} />
         </main>
       ) : isEmpty ? (
         <main className="flex-1 px-5 pt-[min(12rem,25dvh)] pb-[max(20px,env(safe-area-inset-bottom))]">
@@ -189,24 +204,6 @@ export function ArchiveScreen({
         onClose={() => setNotice(null)}
         className={editing ? undefined : 'bottom-[max(42px,calc(env(safe-area-inset-bottom)+8px))]'}
       />
-    </div>
-  )
-}
-
-/** loader가 보관함을 받는 동안 보여 줄 자리 */
-export function ArchiveScreenSkeleton() {
-  return (
-    <div
-      aria-busy="true"
-      aria-label="불러오는 중"
-      className="flex min-h-dvh flex-col bg-white px-5 pt-[calc(env(safe-area-inset-top)+52px)]"
-    >
-      <div className="h-4 w-24 rounded bg-gray-100" />
-      <div className="mt-6 grid gap-3">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="h-28 rounded-xl bg-real-white" />
-        ))}
-      </div>
     </div>
   )
 }
