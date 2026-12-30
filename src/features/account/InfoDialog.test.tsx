@@ -36,8 +36,8 @@ it('설정에서 의견 보내기를 누르면 구글 설문을 열고 실패 �
   expect(await screen.findByText(/의견 보내기 설문을 열지 못했어요/)).toBeVisible()
 })
 
-it.each(['로그인', '설정'])('%s에서 공개 개인정보처리방침을 연다', async (page) => {
-  vi.mocked(openInAppBrowser).mockResolvedValueOnce(undefined)
+it.each(['로그인', '설정'])('%s에서 개인정보처리방침과 이용약관을 각각 연다', async (page) => {
+  vi.mocked(openInAppBrowser).mockResolvedValueOnce(undefined).mockResolvedValueOnce(undefined)
   const { user } = renderWithProviders(
     page === '로그인' ? <LoginScreen onLogin={vi.fn()} /> : <TestSettings />,
   )
@@ -47,12 +47,17 @@ it.each(['로그인', '설정'])('%s에서 공개 개인정보처리방침을 �
   )
   expect(screen.queryByRole('dialog')).toBeNull()
   await user.click(screen.getByRole('button', { name: '이용약관' }))
-  expect(await screen.findByText('정식 문서를 준비하고 있어요.')).toBeVisible()
+  expect(openInAppBrowser).toHaveBeenLastCalledWith(
+    'https://better-adapter-e80.notion.site/429d3c526b2a80b29a62c7b759e7ada8',
+  )
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-it('브라우저 열기에 실패하면 다시 시도할 수 있도록 안내한다', async () => {
+it.each(['개인정보처리방침', '이용약관'])('%s을 열지 못하면 재시도를 안내한다', async (label) => {
   vi.mocked(openInAppBrowser).mockRejectedValueOnce(new Error('open failed'))
   const { user } = renderWithProviders(<LoginScreen onLogin={vi.fn()} />)
-  await user.click(screen.getByRole('button', { name: '개인정보처리방침' }))
-  expect(await screen.findByText(/개인정보처리방침을 열지 못했어요/)).toBeVisible()
+  await user.click(screen.getByRole('button', { name: label }))
+  expect(
+    await screen.findByText(label + '을 열지 못했어요. 잠시 후 다시 시도해 주세요.'),
+  ).toBeVisible()
 })

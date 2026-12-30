@@ -4,7 +4,7 @@ import type { InfoPage } from './useInfoPage'
 
 const descriptions: Record<InfoPage, string> = {
   '의견 보내기': '의견 보내기 설문을 열지 못했어요. 잠시 후 다시 시도해 주세요.',
-  이용약관: '정식 문서를 준비하고 있어요.',
+  이용약관: '이용약관을 열지 못했어요. 잠시 후 다시 시도해 주세요.',
   개인정보처리방침: '개인정보처리방침을 열지 못했어요. 잠시 후 다시 시도해 주세요.',
 }
 
