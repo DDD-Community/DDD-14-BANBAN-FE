@@ -15,7 +15,6 @@ export function myCommentsQueryOptions() {
   return queryOptions({
     queryKey: communityKeys.mine(),
     queryFn: ({ signal }) => fetchMyComments(signal),
-    enabled: exampleMode(),
     // 상세에서 글을 쓰거나 지운 뒤 보관함을 다시 열면 최신 목록을 받는다.
     gcTime: 0,
     staleTime: 0,
@@ -35,7 +34,11 @@ export function reactionsQueryOptions(ideaId: string) {
 export function commentsQueryOptions(ideaId: string) {
   return queryOptions({
     queryKey: communityKeys.comments(ideaId),
-    queryFn: ({ signal }) => fetchComments(ideaId, signal),
+    queryFn: ({ client, signal }) => {
+      // 보관함에서는 내 댓글에 닉네임이 있어 아이디어마다 따로 요청할 필요가 없다.
+      const mine = client.getQueryData(myCommentsQueryOptions().queryKey)
+      return fetchComments(ideaId, signal, mine?.[0]?.nickname)
+    },
   })
 }
 

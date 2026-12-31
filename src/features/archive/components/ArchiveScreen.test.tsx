@@ -10,6 +10,17 @@ import { ArchiveScreen } from './ArchiveScreen'
 
 afterEach(() => vi.unstubAllEnvs())
 
+const myComment = {
+  id: 'c:2',
+  categoryId: 4,
+  date: '2026-12-27',
+  rank: 1,
+  parentId: null,
+  nickname: '내 닉네임',
+  body: '좋은 생각이에요',
+  heartCount: 12,
+}
+
 function setup(
   saved: IdeaCard[] | undefined,
   readOnly = false,
@@ -21,19 +32,16 @@ function setup(
   queryClient.setDefaultOptions({ queries: { staleTime: Infinity } })
   if (saved) queryClient.setQueryData(ideaKeys.saved(), saved)
   vi.spyOn(client, 'apiRequest').mockImplementation((path, init) => {
-    if (path === '/users/me/comments')
+    if (path === '/users/me/comments') return Promise.resolve([myComment])
+    if (path.startsWith('/trend-ideas/card-news/detail?'))
       return Promise.resolve({
-        items: [
-          {
-            id: 'c:2',
-            ideaId: '4-2026-12-27-1',
-            title: '특별관 비교 서비스',
-            content: '좋은 생각이에요',
-            likeCount: 12,
-            replyCount: 1,
-          },
-        ],
+        ...myComment,
+        card: { aiAnalysis: { rank: 1 } },
+        ideas: [{ idea_name: '특별관 비교 서비스' }],
       })
+    if (path.startsWith('/trend-ideas/card-news/comments?'))
+      return Promise.resolve([myComment, { id: 'reply', parentId: myComment.id }])
+    if (path.startsWith('/comments/') && init?.method === 'DELETE') return Promise.resolve()
     return Promise.resolve(
       path.startsWith('/bookmarks?') && init?.method === 'DELETE' ? undefined : { items: [] },
     )
@@ -74,7 +82,7 @@ describe('ArchiveScreen', () => {
     const { user, onBack } = setup(undefined, false, 'app', loading)
     const header = screen.getByRole('heading', { name: '보관함' })
     expect(screen.getByRole('button', { name: '저장한 아이디어' })).toBeVisible()
-    expect(screen.getByRole('button', { name: '내가 쓴 댓글' })).toBeVisible()
+    expect(screen.getByRole('button', { name: /^내가 쓴 댓글/ })).toBeVisible()
     expect(screen.queryByText('아직 저장한 아이디어가 없어요')).toBeNull()
     await user.click(screen.getByRole('button', { name: '뒤로 가기' }))
     expect(onBack).toHaveBeenCalledOnce()
@@ -91,7 +99,7 @@ describe('ArchiveScreen', () => {
     const { user } = setup(undefined, false, 'app', loading)
     reject(new client.ApiError(400))
     expect(await screen.findByText('보관함을 불러오지 못했어요')).toBeVisible()
-    expect(screen.getByRole('button', { name: '내가 쓴 댓글' })).toBeVisible()
+    expect(screen.getByRole('button', { name: /^내가 쓴 댓글/ })).toBeVisible()
     await user.click(screen.getByRole('button', { name: '다시 시도' }))
     expect(await screen.findByText('아직 저장한 아이디어가 없어요')).toBeVisible()
   })
@@ -146,8 +154,8 @@ describe('ArchiveScreen', () => {
 
   it('삭제가 실패하면 선택이 복구되고 완료 토스트가 뜨지 않는다', async () => {
     const { user } = setup(saved)
-    vi.mocked(client.apiRequest).mockRejectedValueOnce(new Error('offline'))
     await user.click(screen.getByRole('button', { name: '편집' }))
+    vi.mocked(client.apiRequest).mockRejectedValueOnce(new Error('offline'))
     await user.click(screen.getByRole('checkbox', { name: 'MCP 서버 비교 보드 선택' }))
     await user.click(screen.getByRole('button', { name: '1개 삭제' }))
     await user.click(screen.getByRole('button', { name: '확인' }))
@@ -172,7 +180,7 @@ describe('ArchiveScreen', () => {
       reject = fail
     })
     const { user } = setup([], false, 'mock', loading)
-    await user.click(screen.getByRole('button', { name: '내가 쓴 댓글' }))
+    await user.click(screen.getByRole('button', { name: /^내가 쓴 댓글/ }))
     expect(screen.getByText('댓글을 불러오는 중이에요')).toBeVisible()
     reject(new Error('offline'))
     expect(await screen.findByText('댓글을 불러오지 못했어요')).toBeVisible()
@@ -181,10 +189,10 @@ describe('ArchiveScreen', () => {
     expect(await screen.findByText('좋은 생각이에요')).toBeVisible()
   })
 
-  it('목업 댓글만 삭제하고 저장한 아이디어는 유지한다', async () => {
-    const { user } = setup(saved, false, 'mock')
+  it('운영 모드에서 내 댓글을 개별 삭제하고 저장한 아이디어는 유지한다', async () => {
+    const { user } = setup(saved)
     await user.click(await screen.findByRole('button', { name: '내가 쓴 댓글 1' }))
-    expect(screen.getByText('답글 1')).toBeVisible()
+    expect(await screen.findByText('답글 1')).toBeVisible()
     expect(screen.getByRole('link', { name: /특별관 비교 서비스/ })).toHaveAttribute(
       'href',
       '/ideas/4-2026-12-27-1?comment=c%3A2',
@@ -201,13 +209,14 @@ describe('ArchiveScreen', () => {
     expect(screen.getByRole('button', { name: '편집' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: '아이디어 둘러보기' })).not.toBeInTheDocument()
     expect(client.apiRequest).toHaveBeenCalledWith(
-      '/users/me/comments?ids=c%3A2',
+      '/comments/c%3A2',
       expect.objectContaining({ method: 'DELETE' }),
     )
   })
 
   it('마지막 항목을 즉시 숨기고 실패하면 선택을 복구해 다시 시도할 수 있다', async () => {
     const { user } = setup(saved.slice(0, 1))
+    await screen.findByText('내가 쓴 댓글 1')
     let fail!: (reason: Error) => void
     vi.mocked(client.apiRequest).mockReturnValueOnce(
       new Promise((_, reject) => {
@@ -276,13 +285,37 @@ describe('ArchiveScreen', () => {
     sessionStorage.clear()
   })
 
-  it('운영 모드에서는 목업 댓글을 노출하지 않는다', async () => {
-    const { user } = setup(saved, false, 'app')
-    await user.click(screen.getByRole('button', { name: '내가 쓴 댓글' }))
-    expect(client.apiRequest).not.toHaveBeenCalled()
-    expect(screen.getByText('댓글 보관함을 준비 중이에요')).toBeInTheDocument()
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '편집' })).not.toBeInTheDocument()
+  it('일부만 지워지면 실패한 답글만 선택 상태로 남겨 다시 삭제한다', async () => {
+    const reply = { ...myComment, id: 'reply', parentId: myComment.id, body: '내 답글' }
+    const { user } = setup(saved, false, 'app', Promise.resolve([reply, myComment]))
+    await user.click(await screen.findByRole('button', { name: '내가 쓴 댓글 2' }))
+    expect(await screen.findByText('답글 1')).toBeVisible()
+    expect(screen.getAllByRole('link')[0]).toHaveAttribute(
+      'href',
+      '/ideas/4-2026-12-27-1?comment=reply',
+    )
+    expect(
+      vi.mocked(client.apiRequest).mock.calls.filter(([path]) => path.includes('/detail?')),
+    ).toHaveLength(1)
+    expect(client.apiRequest).not.toHaveBeenCalledWith('/users/me/nickname', expect.anything())
+    await user.click(screen.getByRole('button', { name: '편집' }))
+    for (const checkbox of screen.getAllByRole('checkbox')) await user.click(checkbox)
+    await user.click(screen.getByRole('button', { name: '2개 삭제' }))
+    vi.mocked(client.apiRequest).mockRejectedValueOnce(new Error('offline'))
+    await user.click(screen.getByRole('button', { name: '확인' }))
+    expect(await screen.findByText('댓글 1개를 삭제하지 못했어요')).toBeVisible()
+    expect(screen.getByRole('checkbox', { name: '내 답글 선택' })).toBeChecked()
+    expect(screen.queryByText(myComment.body)).toBeNull()
+    await user.click(screen.getByRole('button', { name: '1개 삭제' }))
+    await user.click(screen.getByRole('button', { name: '확인' }))
+    expect(await screen.findByText('댓글 1개를 삭제했어요')).toBeVisible()
+    expect(screen.getByText('내가 쓴 댓글 0')).toBeVisible()
+    expect(
+      vi
+        .mocked(client.apiRequest)
+        .mock.calls.filter(([, init]) => init?.method === 'DELETE')
+        .map(([path]) => path),
+    ).toEqual(['/comments/reply', '/comments/c%3A2', '/comments/reply'])
   })
 
   it('저장한 아이디어가 없으면 편집을 비활성화하고 홈으로 안내한다', async () => {

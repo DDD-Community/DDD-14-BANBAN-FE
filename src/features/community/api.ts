@@ -1,6 +1,6 @@
 import { contentRequest } from '@/features/account/public'
-import { ideaPath } from '@/features/idea'
-import type { CommentResponse, MyCommentsResponse } from '@/shared/api/community-contract'
+import { ideaIdOf, ideaPath } from '@/features/idea'
+import type { AuthoredCommentResponse, CommentResponse } from '@/shared/api/community-contract'
 import { toComment, toComments } from './lib/comments'
 import type { Comment, Reactions, ReactionType, ReportReason } from './model'
 
@@ -9,21 +9,17 @@ export const exampleMode = () =>
   import.meta.env.VITE_ACCOUNT_DEMO === 'true' ||
   (import.meta.env.DEV && import.meta.env.MODE === 'mock')
 
-// 내 댓글 목록·일괄 삭제는 서버 명세가 나오기 전까지 예시 서버에서만 사용한다.
-async function myCommentsRequest(query: string, init: RequestInit) {
-  if (!exampleMode()) throw new Error('댓글 보관함을 준비 중이에요')
-  const { items } = await contentRequest<MyCommentsResponse>('/users/me/comments' + query, init)
-  return items
-}
-
-export function fetchMyComments(signal: AbortSignal) {
-  return myCommentsRequest('', { signal })
-}
-
-export function deleteMyComments(ids: string[]) {
-  const query = new URLSearchParams()
-  for (const id of ids) query.append('ids', id)
-  return myCommentsRequest('?' + query.toString(), { method: 'DELETE' })
+export async function fetchMyComments(signal: AbortSignal) {
+  const comments = await contentRequest<AuthoredCommentResponse[]>('/users/me/comments', { signal })
+  return comments.map((comment) => ({
+    id: comment.id,
+    ideaId: ideaIdOf(comment),
+    date: comment.date,
+    nickname: comment.nickname,
+    content: comment.body,
+    likeCount: comment.heartCount,
+    isReply: comment.parentId != null,
+  }))
 }
 
 // TODO(서버): 유저로·빌더로 하트는 아직 API가 없다. 나오면 아래 두 주소를 맞추고 TryCards의 준비 중 안내를 뺀다
@@ -35,11 +31,19 @@ export function setReaction(ideaId: string, type: ReactionType, on: boolean) {
   return contentRequest(`/ideas/${ideaId}/reactions/${type}`, { method: on ? 'PUT' : 'DELETE' })
 }
 
-export async function fetchComments(ideaId: string, signal?: AbortSignal): Promise<Comment[]> {
+export async function fetchComments(
+  ideaId: string,
+  signal?: AbortSignal,
+  myNickname?: string,
+): Promise<Comment[]> {
   const [comments, me] = await Promise.all([
     contentRequest<CommentResponse[]>(ideaPath(ideaId, 'comments'), { signal }),
     // 닉네임을 못 받아도 댓글은 읽을 수 있게 한다
-    contentRequest<{ nickname: string }>('/users/me/nickname', { signal }).catch(() => undefined),
+    myNickname
+      ? { nickname: myNickname }
+      : contentRequest<{ nickname: string }>('/users/me/nickname', { signal }).catch(
+          () => undefined,
+        ),
   ])
   return toComments(comments, me?.nickname)
 }
@@ -57,6 +61,17 @@ const commentPath = (commentId: string) => `/comments/${encodeURIComponent(comme
 
 export function deleteComment(commentId: string) {
   return contentRequest(commentPath(commentId), { method: 'DELETE' })
+}
+
+// 서버는 한 건씩만 지운다. 동시에 보내는 요청 수를 제한하고, 실패한 항목만 다시 선택한다.
+export async function deleteMyComments(ids: string[]) {
+  const failed: string[] = []
+  for (let start = 0; start < ids.length; start += 4) {
+    const batch = ids.slice(start, start + 4)
+    const results = await Promise.allSettled(batch.map(deleteComment))
+    failed.push(...batch.filter((_, index) => results[index]?.status === 'rejected'))
+  }
+  return failed
 }
 
 export function setCommentLike(commentId: string, on: boolean) {

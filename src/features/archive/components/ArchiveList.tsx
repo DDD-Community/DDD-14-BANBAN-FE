@@ -1,4 +1,8 @@
+import { useCallback, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
+import { commentsQueryOptions } from '@/features/community'
+import { ideaQueryOptions } from '@/features/idea'
 import { Icon } from '@/shared/ui/icon/Icon'
 import { Chip } from '@/shared/ui/chip/Chip'
 import { CheckCircle } from '@/shared/ui/check-circle/CheckCircle'
@@ -9,7 +13,7 @@ interface ArchiveEntry {
   keyword?: string
   description: string
   href: string
-  commentTarget?: { ideaId: string; likeCount: number; replyCount: number }
+  commentTarget?: { ideaId: string; likeCount: number; isReply: boolean }
 }
 
 export function ArchiveList({
@@ -32,18 +36,7 @@ export function ArchiveList({
     <ul aria-label={label} className="grid gap-3">
       {entries.map((entry) => {
         const content = entry.commentTarget ? (
-          <div className="grid min-w-0 gap-2">
-            <p className="truncate text-body-3 text-fg-tertiary">{entry.title}</p>
-            <p className="line-clamp-2 text-head-3 text-fg-primary">{entry.description}</p>
-            <div className="flex items-center gap-3 text-body-3 text-gray-400">
-              <span className="flex items-center gap-1">
-                <Icon name="heart-line" size={14} />
-                <span className="sr-only">좋아요 </span>
-                {entry.commentTarget.likeCount}
-              </span>
-              <span>답글 {entry.commentTarget.replyCount}</span>
-            </div>
-          </div>
+          <ArchiveComment entry={entry} target={entry.commentTarget} />
         ) : (
           <div className="min-w-0 flex-1">
             <Chip
@@ -97,5 +90,55 @@ export function ArchiveList({
         )
       })}
     </ul>
+  )
+}
+
+// 내 댓글 응답에 없는 제목과 답글 수는 화면에 가까워지면 상세와 같은 캐시에서 읽는다.
+function ArchiveComment({
+  entry,
+  target,
+}: {
+  entry: ArchiveEntry
+  target: NonNullable<ArchiveEntry['commentTarget']>
+}) {
+  const [visible, setVisible] = useState(false)
+  const observe = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      ([item]) => {
+        if (!item?.isIntersecting) return
+        setVisible(true)
+        observer.disconnect()
+      },
+      { rootMargin: '160px' },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+  const idea = useQuery({ ...ideaQueryOptions(target.ideaId), enabled: visible })
+  const thread = useQuery({
+    ...commentsQueryOptions(target.ideaId),
+    enabled: visible && !target.isReply,
+    select: (comments) => comments.find(({ id }) => id === entry.id)?.replies.length,
+  })
+  const replyCount = target.isReply ? 0 : thread.data
+
+  return (
+    <div ref={observe} className="grid min-w-0 gap-2">
+      <p className="truncate text-body-3 text-fg-tertiary">{idea.data?.name || entry.title}</p>
+      <p className="line-clamp-2 text-head-3 text-fg-primary">{entry.description}</p>
+      <div className="flex items-center gap-3 text-body-3 text-gray-400">
+        <span className="flex items-center gap-1">
+          <Icon name="heart-line" size={14} />
+          <span className="sr-only">좋아요 </span>
+          {target.likeCount}
+        </span>
+        {replyCount !== undefined && <span>답글 {replyCount}</span>}
+      </div>
+    </div>
   )
 }

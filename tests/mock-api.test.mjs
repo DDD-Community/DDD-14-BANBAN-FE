@@ -133,37 +133,31 @@ test('차단하면 그 사람의 댓글과 거기 달린 답글이 빠지고, �
   assert.ok(after.every(({ id, parentId }) => id !== first.id && parentId !== first.id))
 })
 
-test('내 댓글과 답글을 한 번에 삭제하고 상세와 보관함에 같은 결과를 반영한다', async () => {
+test('내 댓글과 답글을 개별 삭제하고 상세와 보관함에 같은 결과를 반영한다', async () => {
   const api = origin + '/api/v1'
   const mine = api + '/users/me/comments'
   const get = async (url) => (await fetch(url)).json()
-  const remove = (ids) =>
-    fetch(mine + '?' + new URLSearchParams(ids.map((id) => ['ids', id])), { method: 'DELETE' })
-  const {
-    items: [seed],
-  } = await get(mine)
-  const [, categoryId, date, rank] = /^(\d+)-(.+)-(\d+)$/.exec(seed.ideaId)
+  const remove = (id) => fetch(api + '/comments/' + encodeURIComponent(id), { method: 'DELETE' })
+  const before = await get(mine)
+  const seed = before.at(-1)
+  const { categoryId, date, rank } = seed
   const query = new URLSearchParams({ categoryId, date, rank })
   const detail = `${api}/trend-ideas/card-news/comments?${query}`
   const post = async (body) => (await fetch(detail, json('POST', body))).json()
   const other = (await get(detail)).find(({ id }) => id !== seed.id)
   const comment = await post({ body: '보관함 테스트' })
   const reply = await post({ body: '답글 테스트', parentId: seed.id })
-  assert.equal((await remove([])).status, 400)
-  assert.equal((await remove([comment.id, other.id])).status, 403)
-  const { items } = await get(mine)
+  assert.equal((await remove(other.id)).status, 404)
+  const items = await get(mine)
   assert.deepEqual(
     items.slice(0, 2).map((item) => item.id),
     [reply.id, comment.id],
   )
-  assert.equal(items.find((item) => item.id === seed.id).replyCount, seed.replyCount + 1)
-  const deleted = await remove([comment.id, reply.id])
-  assert.equal(deleted.status, 200)
-  assert.deepEqual(await deleted.json(), await get(mine))
-  assert.deepEqual(
-    (await get(mine)).items.find((item) => item.id === seed.id),
-    seed,
-  )
+  assert.equal(items[0].parentId, seed.id)
+  assert.equal(items[1].body, '보관함 테스트')
+  assert.equal((await remove(comment.id)).status, 204)
+  assert.equal((await remove(reply.id)).status, 204)
+  assert.deepEqual(await get(mine), before)
   const after = await get(detail)
   assert.ok(!after.some((item) => item.id === reply.id || item.id === comment.id))
   assert.ok(after.some((item) => item.id === other.id))

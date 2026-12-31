@@ -10,7 +10,7 @@ import {
 } from './api'
 import { insertComment, updateComment } from './lib/comments'
 import type { Comment, Reactions, ReactionType, ReportReason } from './model'
-import { communityKeys } from './queries'
+import { communityKeys, myCommentsQueryOptions } from './queries'
 
 /** 유저로·빌더로 하트. 누르자마자 바꾸고, 실패하면 되돌린다 */
 export function useToggleReaction(ideaId: string, type: ReactionType) {
@@ -86,19 +86,28 @@ export function useDeleteComment(ideaId: string) {
 
 export function useDeleteMyComments() {
   const client = useQueryClient()
-  const queryKey = communityKeys.mine()
+  const { queryKey } = myCommentsQueryOptions()
   return useMutation({
     networkMode: 'always',
     mutationFn: deleteMyComments,
-    onMutate: () => client.cancelQueries({ queryKey }),
-    onSuccess: (remaining, ids) => {
-      const previous = client.getQueryData<typeof remaining>(queryKey) ?? []
+    onMutate: async () => {
+      await client.cancelQueries({ queryKey })
+      return client.getQueryData(queryKey)
+    },
+    onSuccess: async (failed, ids, previous) => {
       const removed = new Set(ids)
-      const affected = previous.filter(({ id }) => removed.has(id)).map(({ ideaId }) => ideaId)
-      for (const ideaId of new Set(affected)) {
-        client.removeQueries({ queryKey: communityKeys.comments(ideaId), type: 'inactive' })
+      for (const id of failed) removed.delete(id)
+      if (!removed.size) return
+      if (client.getQueryData(queryKey)) {
+        await client.cancelQueries({ queryKey })
+        client.setQueryData(queryKey, (items) => items?.filter(({ id }) => !removed.has(id)))
       }
-      client.setQueryData(queryKey, remaining)
+      const affected = previous?.filter(({ id }) => removed.has(id)).map(({ ideaId }) => ideaId)
+      for (const ideaId of new Set(affected)) {
+        const key = communityKeys.comments(ideaId)
+        client.removeQueries({ queryKey: key, type: 'inactive' })
+        void client.invalidateQueries({ queryKey: key })
+      }
     },
   })
 }

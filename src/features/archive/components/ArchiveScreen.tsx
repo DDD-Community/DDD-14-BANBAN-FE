@@ -60,7 +60,7 @@ export function ArchiveScreen({
   const entries = comments
     ? myComments.map((comment) => ({
         id: comment.id,
-        title: comment.title,
+        title: comment.date,
         description: comment.content,
         href: `/ideas/${comment.ideaId}?comment=${encodeURIComponent(comment.id)}`,
         commentTarget: comment,
@@ -90,7 +90,18 @@ export function ArchiveScreen({
     if (deleting || selectedIds.length === 0) return
     const mutation = comments ? deleteComments : deleteIdeas
     mutation.mutate(selectedIds, {
-      onSuccess: () => {
+      onSuccess: (failed) => {
+        if (failed?.length) {
+          setSelectedIds((ids) => ids.filter((id) => failed.includes(id)))
+          setNotice({
+            message:
+              failed.length === selectedIds.length
+                ? '댓글을 삭제하지 못했어요'
+                : `댓글 ${failed.length}개를 삭제하지 못했어요`,
+            failed: true,
+          })
+          return
+        }
         setNotice({ message: `${selection}를 삭제했어요` })
         setEditing(false)
         setSelectedIds([])
@@ -111,8 +122,7 @@ export function ArchiveScreen({
         // 편집 중에 뒤로 가기를 누르면 화면을 나가지 않고 편집만 끝낸다
         onBack={editing ? toggleEditing : onBack}
         actions={
-          !readOnly &&
-          (!comments || mine.isEnabled) && (
+          !readOnly && (
             <HeaderTextButton
               aria-pressed={editing}
               disabled={isEmpty || deleting}
@@ -149,11 +159,7 @@ export function ArchiveScreen({
           </button>
         ))}
       </div>
-      {comments && !mine.isEnabled ? (
-        <main className="flex flex-1 items-center justify-center px-5 pb-20">
-          <p className="text-center text-body-1 text-fg-secondary">댓글 보관함을 준비 중이에요</p>
-        </main>
-      ) : comments && mine.isPending ? (
+      {comments && mine.isPending ? (
         <main role="status" className="py-10 text-center text-body-2 text-fg-tertiary">
           댓글을 불러오는 중이에요
         </main>

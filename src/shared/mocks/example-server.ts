@@ -1,6 +1,6 @@
 import type {
   CommentResponse,
-  MyCommentsResponse,
+  AuthoredCommentResponse,
   ReactionsResponse,
 } from '../api/community-contract.ts'
 import type {
@@ -146,31 +146,23 @@ export function createExampleServer(
     ['categoryId', 'date', 'rank'].map((key) => query.get(key)).join('-')
 
   /** 보관함의 '내가 쓴 댓글'. 방금 쓴 것부터 */
-  const myComments = (): MyCommentsResponse => ({
-    items: [...read().written, ...seeded].flatMap(({ id, ideaId }) => {
+  const myComments = (): AuthoredCommentResponse[] =>
+    [...read().written, ...seeded].flatMap(({ id, ideaId }) => {
       const idea = exampleIdeas(now()).find((item) => idOf(item) === ideaId)
-      const comments = commentsOf(ideaId).filter(({ deleted }) => !deleted)
-      const comment = comments.find((item) => item.id === id)
-      if (!idea || !comment) return []
+      const comment = findComment(id)
+      if (!idea || !comment || !comment.body) return []
+      const { categoryId, date, rank } = idea
       return {
         id,
-        ideaId,
-        title: idea.content.idea_name,
-        content: comment.body ?? '',
-        likeCount: comment.heartCount,
-        replyCount: comments.filter(({ parentId }) => parentId === id).length,
+        categoryId,
+        date,
+        rank,
+        parentId: comment.parentId,
+        nickname: MY_NICKNAME,
+        body: comment.body,
+        heartCount: comment.heartCount,
       }
-    }),
-  })
-
-  const removeComments = (ids: string[]): Reply => {
-    if (!ids.length) return fail(400, 'INVALID_INPUT')
-    const { written, deleted } = read()
-    const owned = [...written, ...seeded].map(({ id }) => id)
-    if (ids.some((id) => !owned.includes(id))) return fail(403, 'NOT_MY_COMMENT')
-    write({ deleted: [...new Set([...deleted, ...ids])] })
-    return ok(myComments())
-  }
+    })
 
   function notifications() {
     if (!seedNotifications) return []
@@ -331,7 +323,6 @@ export function createExampleServer(
     ]),
     ['GET', /^\/users\/me\/nickname$/, () => ok({ nickname: MY_NICKNAME })],
     ['GET', /^\/users\/me\/comments$/, () => ok(myComments())],
-    ['DELETE', /^\/users\/me\/comments$/, ({ query }) => removeComments(query.getAll('ids'))],
     [
       'GET',
       /^\/trend-ideas\/card-news\/comments$/,
@@ -356,7 +347,9 @@ export function createExampleServer(
       'DELETE',
       /^\/comments\/([^/]+)$/,
       ({ params: [commentId = ''] }) => {
-        if (findComment(commentId)?.authorId !== MY_ID) return fail(404)
+        const comment = findComment(commentId)
+        if (!comment || (comment.authorId !== MY_ID && !seeded.some(({ id }) => id === commentId)))
+          return fail(404)
         write({ deleted: toggled(read().deleted, commentId, true) })
         return done
       },
