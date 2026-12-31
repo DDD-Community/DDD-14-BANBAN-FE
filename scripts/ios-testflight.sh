@@ -123,6 +123,25 @@ for key in application-identifier $(grep -o '<key>[^<]*' "$ENTITLEMENTS" | cut -
   echo "앱 권한 확인: $key"
 done
 
+# 배포용으로 내보낸 앱에서 Firebase 설정과 실제 APNs 서명 환경을 확인한다.
+python3 - "$CHECK_DIR/Payload/App.app" "$SIGNED_ENTITLEMENTS" <<'PYTHON'
+from pathlib import Path
+import plistlib
+import sys
+
+app = Path(sys.argv[1])
+config = plistlib.loads((app / "GoogleService-Info.plist").read_bytes())
+source = plistlib.loads(Path("ios/App/App/GoogleService-Info.plist").read_bytes())
+info = plistlib.loads((app / "Info.plist").read_bytes())
+if config != source or config.get("BUNDLE_ID") != info["CFBundleIdentifier"]:
+    sys.exit("Firebase 설정 또는 앱 번들 ID가 일치하지 않습니다.")
+if not config.get("IS_GCM_ENABLED") or not all(config.get(k) for k in ("GOOGLE_APP_ID", "GCM_SENDER_ID", "PROJECT_ID", "API_KEY")):
+    sys.exit("Firebase 메시징 설정을 확인하세요.")
+if plistlib.loads(sys.argv[2].encode()).get("aps-environment") != "production":
+    sys.exit("배포용 APNs 권한이 없습니다.")
+print("Firebase plist verified, APNs production")
+PYTHON
+
 if [[ "${CHECK_ONLY:-false}" == true ]]; then
   echo "확인 완료: 서명과 앱 권한에 문제가 없습니다. 올리지는 않았습니다."
   exit 0
