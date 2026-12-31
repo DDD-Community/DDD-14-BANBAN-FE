@@ -12,7 +12,7 @@ interface StoryArgs {
 /** 버튼을 누르면 토스트가 화면 아래에 떴다가 사라진다 */
 const meta = {
   title: 'shared/ui/Toast',
-  args: { message: '보관함에 저장했어요', failed: false, duration: 3000 },
+  args: { message: '보관함에 저장했어요', failed: false, duration: 1500 },
   argTypes: {
     message: { name: '문구' },
     failed: { name: '실패' },

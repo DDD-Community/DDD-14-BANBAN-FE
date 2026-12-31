@@ -23,7 +23,7 @@ describe('Toast', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('문구를 띄우고 3초 뒤에 닫는다', () => {
+  it('문구를 띄우고 튀어 오른 뒤 1초 머물다 닫는다', () => {
     renderWithProviders(<Demo />)
 
     act(() => {
@@ -32,7 +32,7 @@ describe('Toast', () => {
     expect(screen.getByText('보관함에 저장했어요')).toBeInTheDocument()
 
     act(() => {
-      vi.advanceTimersByTime(3000)
+      vi.advanceTimersByTime(1500)
     })
     expect(screen.queryByText('보관함에 저장했어요')).not.toBeInTheDocument()
   })

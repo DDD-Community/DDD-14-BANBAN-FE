@@ -13,7 +13,7 @@ interface ToastProps {
   onClose: () => void
   /** 실패를 알릴 때 true. 완료를 뜻하는 체크를 뺀다 */
   failed?: boolean
-  /** 떠 있는 시간(ms). 피그마 메모 기준 3초 */
+  /** 떠 있는 시간(ms). 피그마 proto-toast-bounce: 튀어 오르는 0.5초 + 머무름 1초 */
   duration?: number
   /** 위치 조정용. 기본은 상세 하단 버튼 위(피그마 기준 43px 위) */
   className?: string
@@ -33,7 +33,7 @@ export function Toast({
   message,
   onClose,
   failed = false,
-  duration = 3000,
+  duration = 1500,
   className,
 }: ToastProps) {
   const open = message !== null
