@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Icon } from '@/shared/ui/icon/Icon'
 import type { Notify } from '@/shared/ui/toast/Toast'
-import { revealReply } from '../lib/revealReply'
+import { revealAboveKeyboard } from '../lib/revealAboveKeyboard'
 import { MAX_COMMENT_LENGTH } from '../model'
 import { useWriteComment } from '../mutations'
 
@@ -17,6 +17,7 @@ interface CommentFormProps {
 export function CommentForm({ ideaId, parentId, onNotify, onWritten }: CommentFormProps) {
   const [text, setText] = useState('')
   const field = useRef<HTMLTextAreaElement>(null)
+  const stopReveal = useRef<() => void>(undefined)
   const write = useWriteComment(ideaId, parentId)
   const kind = parentId ? '답글' : '댓글'
 
@@ -24,9 +25,16 @@ export function CommentForm({ ideaId, parentId, onNotify, onWritten }: CommentFo
   useLayoutEffect(() => {
     if (!parentId) return
     field.current?.focus({ preventScroll: true })
-    const item = field.current?.closest('li')
-    if (item) return revealReply(item)
   }, [parentId])
+
+  useEffect(() => () => stopReveal.current?.(), [])
+
+  const handleFocus = () => {
+    // 답글이면 어떤 댓글에 다는지 보이게 그 댓글부터 올린다
+    const item = field.current?.closest<HTMLElement>(parentId ? 'li' : 'form')
+    stopReveal.current?.()
+    stopReveal.current = item ? revealAboveKeyboard(item) : undefined
+  }
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -46,7 +54,11 @@ export function CommentForm({ ideaId, parentId, onNotify, onWritten }: CommentFo
   }
 
   return (
-    <form onSubmit={handleSubmit} className="-mr-1 flex items-center gap-1">
+    <form
+      onSubmit={handleSubmit}
+      // 헤더 아래에 '여러분의 생각은?'까지 보이는 높이
+      className="-mr-1 flex scroll-mt-[calc(env(safe-area-inset-top)+104px)] items-center gap-1"
+    >
       {/* 글이 길어지면 5줄까지 늘어난다. 같은 글을 뒤에 겹쳐 그려 높이를 맞춘다 */}
       <div className="grid min-w-0 flex-1 rounded-lg border border-gray-300 bg-real-white text-body-2 focus-within:border-gray-700 *:col-start-1 *:row-start-1 *:max-h-[122px] *:px-4 *:py-3 *:wrap-anywhere *:whitespace-pre-wrap">
         <span aria-hidden className="invisible overflow-hidden">
@@ -56,6 +68,8 @@ export function CommentForm({ ideaId, parentId, onNotify, onWritten }: CommentFo
           ref={field}
           rows={1}
           value={text}
+          onFocus={handleFocus}
+          onBlur={() => stopReveal.current?.()}
           onChange={(event) => setText(event.target.value)}
           // 보내는 동안 고친 글은 등록되지 않고 지워져서 잠깐 막는다
           readOnly={write.isPending}
