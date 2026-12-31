@@ -31,7 +31,8 @@ export function getRouter() {
   return createRouter({
     routeTree,
     context: { queryClient } satisfies RouterContext,
-    scrollRestoration: true,
+    // ?comment= 로 열면 그 댓글로 가야 해서, 받아 둔 댓글이 먼저 그려져도 맨 위로 되돌리지 않는다
+    scrollRestoration: ({ location }) => !('comment' in location.search),
     defaultPreload: 'intent',
     defaultViewTransition: canPush && {
       types: ({ fromLocation, toLocation }) =>

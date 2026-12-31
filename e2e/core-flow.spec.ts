@@ -252,6 +252,14 @@ test('답글 알림을 열면 그 답글이 보이고 돌아오면 읽음으로 
   await expect(page).toHaveURL(/\/notifications$/)
   await expect(notification).toBeVisible()
   await expect(notification).not.toContainText('읽지 않음')
+
+  // 같은 알림을 다시 열어도 받아 둔 댓글에서 그 답글로 간다
+  await notification.click()
+  await expect(reply).toBeFocused()
+  await page.waitForTimeout(1000)
+  await expect(reply).toBeInViewport({ ratio: 0.9 })
+  await page.getByRole('button', { name: '뒤로 가기' }).click()
+  await expect(page).toHaveURL(/\/notifications$/)
   await page.getByRole('link', { name: /오늘의 새 아이디어/ }).click()
   await expect(page).toHaveURL(/\/home\?date=/)
   await expect(page.getByRole('button', { name: '알림함', exact: true })).toBeVisible()
@@ -361,7 +369,7 @@ test('보관함에서 작성한 댓글과 답글을 지우고 마지막 댓글�
   await expect(page.getByText('아이디어에 댓글을 남기면 여기에 모여요')).toBeVisible()
 })
 
-test('답글달기를 누르면 맨 아래 댓글도 키보드에 가리지 않는다', async ({ page }) => {
+test('댓글과 답글을 쓸 때 입력칸이 키보드에 가리지 않는다', async ({ page }) => {
   // 테스트 브라우저에는 화면 키보드가 없어, 글을 쓰는 동안 보이는 높이를 아이폰처럼 줄인다
   await page.addInitScript(() => {
     const viewport = window.visualViewport!
@@ -378,6 +386,17 @@ test('답글달기를 누르면 맨 아래 댓글도 키보드에 가리지 않�
 
   const comments = page.getByRole('article', { name: /님의 댓글$/ })
   await expect(comments.first()).toBeVisible()
+  // 화면 맨 아래에 걸친 댓글 입력칸을 누른다
+  const form = page.getByRole('textbox', { name: '댓글 쓰기' })
+  await form.evaluate((element) => element.scrollIntoView({ block: 'end' }))
+  await form.click()
+  await expect(async () => {
+    const box = (await form.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(
+      (await page.evaluate(() => window.innerHeight)) * 0.55,
+    )
+  }).toPass()
+
   const count = await comments.count()
   for (const index of [count - 1, 0]) {
     const comment = comments.nth(index)
