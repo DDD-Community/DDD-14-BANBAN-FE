@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/shared/ui/button/Button'
+import { CheckCircle } from '@/shared/ui/check-circle/CheckCircle'
 import { Header } from '@/shared/ui/header/Header'
 import { Icon } from '@/shared/ui/icon/Icon'
 import { ConfirmModal, Modal, ModalClose, ModalContent } from '@/shared/ui/modal/Modal'
@@ -24,6 +25,18 @@ import { changeMessage, nextDeliveryDate, editLabels, type EditField } from './s
 
 type Persist = (changes: Partial<Preferences>) => Promise<void>
 
+function animateTimeNotice(node: HTMLDivElement | null) {
+  if (!node?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const animation = node.animate(
+    [{ transform: 'translateY(calc(100% + 42px))' }, { transform: 'translateY(0)' }],
+    {
+      duration: 400,
+      easing: 'cubic-bezier(0.2, 1.5, 0.4, 1)',
+    },
+  )
+  return () => animation.cancel()
+}
+
 function Row({
   label,
   value,
@@ -43,7 +56,7 @@ function Row({
       onClick={onClick}
     >
       <span className={logout ? 'text-fg-secondary' : undefined}>{label}</span>
-      <span className="flex items-center gap-2 text-fg-tertiary">
+      <span className="flex items-center gap-2 text-body-2 text-fg-tertiary">
         {value}
         {onClick && !logout && <Icon name="chevron-forward" className="text-gray-300" />}
       </span>
@@ -74,9 +87,9 @@ function NotificationSwitch({
 }) {
   return (
     <div className="flex min-h-14 items-center justify-between gap-3 py-2">
-      <div>
-        <p className="text-body-1">{label}</p>
-        <p className="text-body-3 text-fg-tertiary">{description}</p>
+      <div className="space-y-1">
+        <p className="text-head-3">{label}</p>
+        <p className="text-body-3-r text-fg-tertiary">{description}</p>
       </div>
       <button
         type="button"
@@ -328,7 +341,7 @@ export function SettingsScreen({
   const client = useQueryClient()
   const [logoutOpen, setLogoutOpen] = useState(false)
   const { info, openInfo, closeInfo } = useInfoPage()
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<{ text: string; field: EditField | 'nickname' } | null>(null)
   const [editingNickname, setEditingNickname] = useState(false)
   const save = useMutation({
     mutationFn: async (changes: Partial<Preferences>) => {
@@ -340,7 +353,7 @@ export function SettingsScreen({
   const end = useAccountMutation(signOut)
   useEffect(() => {
     if (!notice) return
-    const timer = setTimeout(() => setNotice(''), 3000)
+    const timer = setTimeout(() => setNotice(null), 3000)
     return () => clearTimeout(timer)
   }, [notice])
   const editor = edit && (
@@ -351,7 +364,7 @@ export function SettingsScreen({
       persist={persist}
       onBack={() => onEdit()}
       onSaved={(text) => {
-        setNotice(text)
+        setNotice({ text, field: edit })
         onEdit()
       }}
     />
@@ -365,7 +378,7 @@ export function SettingsScreen({
         persist={persistNickname}
         onSaved={() => {
           setEditingNickname(false)
-          setNotice('닉네임을 변경했어요')
+          setNotice({ text: '닉네임을 변경했어요', field: 'nickname' })
         }}
       />
     )
@@ -444,19 +457,31 @@ export function SettingsScreen({
         </button>
       </div>
       {editor}
-      {notice && (
+      {notice?.field === 'hour' ? (
         <div
+          key={notice.text}
+          ref={animateTimeNotice}
           role="status"
-          className="fixed inset-x-0 bottom-[calc(2.75rem+env(safe-area-inset-bottom))] mx-auto w-fit max-w-full rounded-lg bg-gray-900 px-4 py-3 text-body-2 text-real-white"
+          className="pointer-events-none fixed inset-x-0 bottom-[42px] z-50 mx-auto flex h-[54px] w-fit max-w-full items-center gap-2 rounded-2xl bg-black pr-6 pl-5 text-head-3 text-fg-white"
         >
-          <span
-            aria-hidden="true"
-            className="mr-3 inline-grid size-5 place-items-center rounded-full bg-lime text-fg-primary"
-          >
-            ✓
-          </span>
-          {notice}
+          <CheckCircle checked size={20} />
+          {notice.text}
         </div>
+      ) : (
+        notice && (
+          <div
+            role="status"
+            className="fixed inset-x-0 bottom-[calc(2.75rem+env(safe-area-inset-bottom))] mx-auto w-fit max-w-full rounded-lg bg-gray-900 px-4 py-3 text-body-2 text-real-white"
+          >
+            <span
+              aria-hidden="true"
+              className="mr-3 inline-grid size-5 place-items-center rounded-full bg-lime text-fg-primary"
+            >
+              ✓
+            </span>
+            {notice.text}
+          </div>
+        )
       )}
       <InfoDialog page={info} onClose={closeInfo} />
       <ConfirmModal
