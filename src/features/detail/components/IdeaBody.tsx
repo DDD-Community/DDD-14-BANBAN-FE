@@ -124,7 +124,7 @@ function Features({ features }: Pick<Idea, 'features'>) {
               <StepNumber step={index + 1} />
               <span aria-hidden className="w-1 flex-1 bg-gray-900 group-last:hidden" />
             </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1 pb-6 group-last:pb-0">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5 pb-[26px] group-last:pb-0">
               <h3 className="text-head-2 text-fg-primary">{name}</h3>
               <p className="text-body-2 text-fg-tertiary">{reason}</p>
             </div>

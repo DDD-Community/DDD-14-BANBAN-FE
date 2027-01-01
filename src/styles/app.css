@@ -222,6 +222,8 @@
   --shadow-drop-2: 0 2px 4px 0 rgb(39 39 39 / 0.1);
   /* 피그마 Shadow/Card — 홈 설명 카드, 상세의 흰 카드 */
   --shadow-card: 0 4px 16px 0 rgb(0 0 0 / 0.06);
+  /* 피그마 Shadow/Card Light — 유저로·빌더로 카드 */
+  --shadow-card-light: 0 2px 8px 0 rgb(0 0 0 / 0.05);
 
   /* 모달이 떴다가 사라질 때 (Radix data-state=open/closed에 붙여 쓴다) */
   --animate-fade-in: fade-in 200ms ease-out;
@@ -234,6 +236,8 @@
   --animate-toast-out: toast-out 180ms ease-in forwards;
   /* 하트·북마크를 눌러 채웠을 때 톡 튄다 */
   --animate-pop: pop 350ms ease-out;
+  /* 유저로·빌더로 카드를 고르면 눌린 크기에서 튀어 떠오른다(피그마 proto-card-select). 스프링 값은 토스트와 같다 */
+  --animate-lift: lift 500ms linear;
   /* 새로 나타난 댓글이 위에서 살짝 내려온다 */
   --animate-slide-down: slide-down 300ms ease-out;
   /*
@@ -329,6 +333,68 @@
     }
     45% {
       transform: scale(1.25);
+    }
+  }
+  @keyframes lift {
+    0% {
+      translate: 0 0px;
+      scale: 0.96;
+    }
+    5% {
+      translate: 0 -0.7px;
+      scale: 0.964;
+    }
+    10% {
+      translate: 0 -2.1px;
+      scale: 0.974;
+    }
+    15% {
+      translate: 0 -3.8px;
+      scale: 0.985;
+    }
+    20% {
+      translate: 0 -5.3px;
+      scale: 0.995;
+    }
+    25% {
+      translate: 0 -6.3px;
+      scale: 1.002;
+    }
+    30% {
+      translate: 0 -6.9px;
+      scale: 1.006;
+    }
+    35% {
+      translate: 0 -7px;
+      scale: 1.007;
+    }
+    40% {
+      translate: 0 -6.9px;
+      scale: 1.006;
+    }
+    45% {
+      translate: 0 -6.7px;
+      scale: 1.005;
+    }
+    50% {
+      translate: 0 -6.4px;
+      scale: 1.003;
+    }
+    60% {
+      translate: 0 -5.9px;
+      scale: 1;
+    }
+    70% {
+      translate: 0 -5.8px;
+      scale: 0.999;
+    }
+    80% {
+      translate: 0 -5.9px;
+      scale: 0.999;
+    }
+    100% {
+      translate: 0 -6px;
+      scale: 1;
     }
   }
   @keyframes slide-down {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { cn } from '@/shared/lib/cn'
 import type { Notify } from '@/shared/ui/toast/Toast'
 import builderImage from '../assets/try-builder.png'
 import userImage from '../assets/try-user.png'
@@ -23,7 +24,7 @@ interface TryCardsProps {
 export function TryCards({ ideaId, onNotify }: TryCardsProps) {
   return (
     <section className="flex flex-col gap-4 bg-real-white p-7">
-      <h2 className="text-head-2-s text-fg-primary">이렇게 해보고 싶어요.</h2>
+      <h2 className="text-head-2-s text-fg-primary">이렇게 해보고 싶어요</h2>
       <div className="flex gap-4">
         {cards.map((card) => (
           <TryCard key={card.type} {...card} ideaId={ideaId} onNotify={onNotify} />
@@ -61,7 +62,12 @@ function TryCard({
           onError: () => onNotify('하트를 남기지 못했어요', true),
         })
       }}
-      className="flex h-[202px] min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-2xl bg-real-white px-3 py-4 shadow-card outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+      className={cn(
+        'flex h-[202px] min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-2xl bg-real-white px-3 py-4 shadow-card-light outline-none focus-visible:ring-2 focus-visible:ring-gray-900',
+        'transition-transform duration-200 ease-out active:scale-96 active:duration-100 motion-reduce:transition-none',
+        reacted && '-translate-y-1.5',
+        reacted && pressed && 'animate-lift motion-reduce:animate-none',
+      )}
     >
       <img src={image} alt="" className="size-20" />
       <span className="flex flex-col items-center">

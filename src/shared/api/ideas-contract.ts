@@ -142,7 +142,7 @@ export interface IdeaSourceResponse {
   excerpt?: string | null
   /** 참고한 글 창에 나오는 언론사 이름 */
   press?: string | null
-  /** 글이 나온 날 'YYYY-MM-DD'. TODO(서버): 아직 안 온다. 오기 전에는 언론사만 보여 준다 */
+  /** 글이 나온 날 'YYYY-MM-DD'. 12/29 전 아이디어에는 없어 언론사만 보여 준다 */
   publishedAt?: string | null
 }
 
