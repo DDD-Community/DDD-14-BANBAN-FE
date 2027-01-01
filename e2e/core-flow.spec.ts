@@ -91,11 +91,13 @@ test('상세에서 저장한 아이디어를 보관함에서 다시 열고, 저�
   await expect(page.getByRole('heading', { level: 1, name: '특별관 비교 서비스' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '듄3, 무슨 일이야?' })).toBeVisible()
 
-  // 아래 버튼으로 저장 → 토스트 → 헤더 북마크도 같이 바뀐다
-  await page.getByRole('button', { name: '보관함에 저장' }).last().click()
+  // 저장 → 토스트의 취소 → 다시 저장
+  await page.getByRole('button', { name: '저장하기' }).click()
+  await page.getByRole('button', { name: '취소' }).click()
+  await expect(page.getByText('보관함에서 삭제했어요', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '저장하기' }).click()
   await expect(page.getByText('보관함에 저장했어요', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '저장했어요' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '보관함에서 빼기' })).toBeVisible()
 
   await page.getByRole('button', { name: '뒤로 가기' }).click()
   await page.getByRole('button', { name: '보관함', exact: true }).click()
@@ -103,7 +105,7 @@ test('상세에서 저장한 아이디어를 보관함에서 다시 열고, 저�
   await page.getByRole('link', { name: /특별관 비교 서비스/ }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: '특별관 비교 서비스' })).toBeVisible()
-  await page.getByRole('button', { name: '보관함에서 빼기' }).click()
+  await page.getByRole('button', { name: '저장했어요' }).click()
   await expect(page.getByText('보관함에서 삭제했어요', { exact: true })).toBeVisible()
   await page.goBack()
   await expect(page.getByText('아직 저장한 아이디어가 없어요')).toBeVisible()
@@ -139,6 +141,13 @@ test('댓글과 답글을 남기고 내 댓글을 지운다', async ({ page }) =
   await page.getByRole('textbox', { name: '답글 쓰기' }).fill('저도요')
   await page.getByRole('button', { name: '답글 등록' }).click()
   await expect(comments.filter({ hasText: '저도요' }).last()).toBeVisible()
+  // 하단 버튼에 가리지 않고 보인다
+  await expect(async () => {
+    const reply = (await page.getByRole('article', { name: '뜰각러님의 답글' }).boundingBox())!
+    const cta = (await page.getByRole('button', { name: '저장하기' }).boundingBox())!
+    expect(reply.y).toBeGreaterThan(40)
+    expect(reply.y + reply.height).toBeLessThan(cta.y)
+  }).toPass({ timeout: 5000 })
 
   await comments
     .filter({ hasText: '지금 당장 만들어 보고 싶어요' })
@@ -164,7 +173,7 @@ test('답글 주소로 들어오면 그 답글을 펼쳐서 보여 준다', asyn
 test('보관함에서 골라 삭제하면 목록에서 빠지고 알림이 뜬다', async ({ page }) => {
   await page.goto('/home')
   await page.getByRole('link', { name: '아이디어 보기' }).click()
-  await page.getByRole('button', { name: '보관함에 저장' }).first().click()
+  await page.getByRole('button', { name: '저장하기' }).click()
   await expect(page.getByRole('button', { name: '저장했어요' })).toBeVisible()
   await page.goto('/archive')
   await expect(page.getByRole('button', { name: '저장한 아이디어 1' })).toBeVisible()

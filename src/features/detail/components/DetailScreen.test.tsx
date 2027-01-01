@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ideaKeys, type Idea } from '@/features/idea'
 import { createTestQueryClient, renderWithProviders } from '@/shared/test/render'
@@ -47,6 +47,33 @@ function setup(data: Partial<Idea> = {}) {
   )
 }
 
+/** 저장 요청에는 answer()를 부를 때까지 답하지 않는 보관함 */
+function fakeBookmarks() {
+  let saved = false
+  let answer = () => {}
+  const answered = new Promise<void>((resolve) => (answer = resolve))
+  const item = {
+    id: 'bookmark-1',
+    categoryId: 4,
+    date: '2026-12-27',
+    card: { keyword: '듄3', aiAnalysis: { rank: 1 } },
+  }
+  request.mockImplementation(async (_path: string, init?: RequestInit) => {
+    if (!init?.method) return { items: saved ? [item] : [] }
+    if (init.method === 'POST') await answered
+    saved = init.method === 'POST'
+    return { id: item.id }
+  })
+  return {
+    answer: () => answer(),
+    methods: () =>
+      request.mock.calls.flatMap(([, init]) => (init as RequestInit | undefined)?.method ?? []),
+  }
+}
+
+// 토스트 안을 누르면 Radix가 부르는데 jsdom에는 없다
+Element.prototype.hasPointerCapture = () => false
+
 beforeEach(() => {
   request.mockReset()
   openInAppBrowser.mockReset().mockResolvedValue(undefined)
@@ -92,50 +119,51 @@ describe('DetailScreen', () => {
     expect(screen.queryByRole('button', { name: /참고한 글/ })).not.toBeInTheDocument()
   })
 
-  it('저장하면 위아래 버튼이 같이 바뀌고, 다시 누르면 풀린다', async () => {
+  it('저장하면 결과를 기다리지 않고 바로 알리고, 다시 누르면 풀린다', async () => {
     const { user } = setup()
-    request.mockImplementation((_path: string, init?: RequestInit) =>
-      Promise.resolve(
-        init?.method
-          ? { id: 'bookmark-1' }
-          : {
-              items: [
-                {
-                  id: 'bookmark-1',
-                  categoryId: 4,
-                  date: '2026-12-27',
-                  card: { keyword: '듄3', aiAnalysis: { rank: 1 } },
-                },
-              ],
-            },
-      ),
-    )
+    const server = fakeBookmarks()
 
-    const [, bottom] = screen.getAllByRole('button', { name: '보관함에 저장' })
-    await user.click(bottom!)
+    await user.click(screen.getByRole('button', { name: '저장하기' }))
+    // 아직 서버가 답하지 않았다
     expect(await screen.findByText('보관함에 저장했어요')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '저장했어요' })).toBeInTheDocument()
+    server.answer()
+    await user.click(screen.getByRole('button', { name: '저장했어요' }))
 
-    await user.click(screen.getByRole('button', { name: '보관함에서 빼기' }))
     expect(await screen.findByText('보관함에서 삭제했어요')).toBeInTheDocument()
-    expect(request).toHaveBeenCalledWith('/bookmarks?ids=bookmark-1', { method: 'DELETE' })
+    expect(screen.getByRole('button', { name: '저장하기' })).toBeInTheDocument()
+  })
+
+  it('저장하자마자 토스트의 취소를 눌러도 저장한 뒤 차례로 푼다', async () => {
+    const { user } = setup()
+    const server = fakeBookmarks()
+
+    await user.click(screen.getByRole('button', { name: '저장하기' }))
+    await user.click(await screen.findByRole('button', { name: '취소' }))
+
+    expect(await screen.findByText('보관함에서 삭제했어요')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '취소' })).not.toBeInTheDocument()
+    expect(server.methods()).toEqual(['POST'])
+    server.answer()
+    await waitFor(() => expect(server.methods()).toEqual(['POST', 'DELETE']))
+    expect(screen.getByRole('button', { name: '저장하기' })).toBeInTheDocument()
   })
 
   it('저장에 실패하면 버튼을 되돌리고 알린다', async () => {
     const { user } = setup()
     request.mockRejectedValue(new Error('network'))
 
-    await user.click(screen.getAllByRole('button', { name: '보관함에 저장' })[0]!)
+    await user.click(screen.getByRole('button', { name: '저장하기' }))
 
     expect(await screen.findByText('보관함에 저장하지 못했어요')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: '보관함에 저장' })).toHaveLength(2)
+    expect(screen.getByRole('button', { name: '저장하기' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '취소' })).not.toBeInTheDocument()
   })
 
   it('공유 창에 이름과 한 줄 소개를 넘기고, 복사로 대신했으면 알린다', async () => {
     openShareSheet.mockResolvedValue('copied')
     const { user } = setup()
 
-    await user.click(screen.getAllByRole('button', { name: '공유하기' })[1]!)
+    await user.click(screen.getByRole('button', { name: '공유하기' }))
 
     expect(openShareSheet).toHaveBeenCalledWith(
       expect.objectContaining({ text: '특별관 비교 서비스\n남은 자리 중 어디가 나을까?' }),

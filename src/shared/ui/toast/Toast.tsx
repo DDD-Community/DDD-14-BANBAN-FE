@@ -13,6 +13,8 @@ interface ToastProps {
   onClose: () => void
   /** 실패를 알릴 때 true. 완료를 뜻하는 체크를 뺀다 */
   failed?: boolean
+  /** 문구 뒤에 붙는 밑줄 버튼. 예: 저장 직후의 '취소'. 누를 시간이 있게 duration도 늘린다 */
+  action?: { label: string; onClick: () => void }
   /** 떠 있는 시간(ms). 피그마 proto-toast-bounce: 튀어 오르는 0.5초 + 머무름 1초 */
   duration?: number
   /** 위치 조정용. 기본은 상세 하단 버튼 위(피그마 기준 43px 위) */
@@ -33,12 +35,14 @@ export function Toast({
   message,
   onClose,
   failed = false,
+  action,
   duration = 1500,
   className,
 }: ToastProps) {
   const open = message !== null
   const shownMessage = useContentWhileClosing(open, message)
   const shownFailed = useContentWhileClosing(open, failed)
+  const shownAction = useContentWhileClosing(open, action ?? null)
 
   return (
     <ToastPrimitive.Provider duration={duration} swipeDirection="down">
@@ -57,6 +61,15 @@ export function Toast({
       >
         {!shownFailed && <CheckCircle checked size={20} />}
         <ToastPrimitive.Title>{shownMessage}</ToastPrimitive.Title>
+        {shownAction && (
+          <button
+            type="button"
+            onClick={shownAction.onClick}
+            className="relative rounded-sm text-body-1 underline underline-offset-4 outline-none before:absolute before:-inset-3 before:content-[''] focus-visible:ring-2 focus-visible:ring-real-white"
+          >
+            {shownAction.label}
+          </button>
+        )}
       </ToastPrimitive.Root>
       <ToastPrimitive.Viewport
         className={cn(

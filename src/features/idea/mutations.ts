@@ -5,7 +5,11 @@ import { ideaKeys } from './queries'
 /** 저장·해제. 누르자마자 화면을 바꾸고, 실패하면 되돌린다 */
 export function useToggleSaveIdea(id: string) {
   const client = useQueryClient()
+  const mutationKey = [...ideaKeys.savedIds(), id]
   return useMutation({
+    mutationKey,
+    // 저장하자마자 취소해도 누른 순서대로 보낸다
+    scope: { id: `save-${id}` },
     mutationFn: (saved: boolean) => (saved ? saveIdea(id) : unsaveIdea(id)),
     onMutate: async (saved) => {
       await client.cancelQueries({ queryKey: ideaKeys.savedIds() })
@@ -21,6 +25,8 @@ export function useToggleSaveIdea(id: string) {
       client.setQueryData(ideaKeys.savedIds(), context?.previous)
     },
     onSettled: async () => {
+      // 뒤에 보낼 취소가 남아 있으면 그게 끝난 뒤 한 번만 받는다. 먼저 받으면 버튼이 잠깐 되돌아간다
+      if (client.isMutating({ mutationKey }) > 1) return
       // 보관함 화면이 받아 둔 목록은 지운다. 남겨 두면 보관함을 열 때 예전 목록이 잠깐 보인다
       client.removeQueries({ queryKey: ideaKeys.saved(), exact: true, type: 'inactive' })
       await client.invalidateQueries({ queryKey: ideaKeys.saved() })

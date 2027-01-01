@@ -12,7 +12,6 @@ import { openShareSheet } from '@/shared/platform/share'
 import { Button } from '@/shared/ui/button/Button'
 import { Header } from '@/shared/ui/header/Header'
 import { IconButton } from '@/shared/ui/icon-button/IconButton'
-import { Icon } from '@/shared/ui/icon/Icon'
 import { Toast, type Notify } from '@/shared/ui/toast/Toast'
 import { Cover, IdeaBody } from './IdeaBody'
 import { SourcesSheet } from './SourcesSheet'
@@ -22,6 +21,9 @@ import { SourcesSheet } from './SourcesSheet'
  * TODO(공유 링크): 앱스토어·웹 주소가 정해지면 넣는다. 그 전에는 열리지 않는 주소를 보내지 않게 글만 공유한다.
  */
 const SHARE_URL: string | undefined = undefined
+
+/** 저장 토스트는 '취소'를 누를 수 있게 더 오래 띄운다(디자인 QA: 3~4초) */
+const SAVED_TOAST_MS = 3500
 
 interface DetailScreenProps {
   ideaId: string
@@ -42,16 +44,19 @@ export function DetailScreen({ ideaId, bloomed = false, onBack, children }: Deta
   // 끝나면 꺼 둔다. 켜 둔 채면 댓글을 쓰고 아래 버튼이 다시 보일 때마다 나타나는 움직임이 되풀이된다
   const [blooming, setBlooming] = useState(bloomed)
   const [sourcesOpen, setSourcesOpen] = useState(false)
-  const [toast, setToast] = useState<{ message: string; failed: boolean } | null>(null)
+  const [toast, setToast] = useState<{
+    message: string
+    failed: boolean
+    undo?: boolean
+  } | null>(null)
   const notify: Notify = (message, failed = false) => setToast({ message, failed })
 
-  const handleToggleSave = () => {
-    // 빠르게 두 번 눌러 저장하자마자 풀리는 일을 막는다
-    if (toggleSave.isPending) return
+  // 결과를 기다리지 않고 바로 알리고, 실패했을 때만 다시 알린다
+  const save = (next: boolean) => {
     setSaveTouched(true)
-    toggleSave.mutate(!saved, {
-      onSuccess: () => notify(saveToastMessage(!saved)),
-      onError: () => notify(saveToastMessage(!saved, true), true),
+    setToast({ message: saveToastMessage(next), failed: false, undo: next })
+    toggleSave.mutate(next, {
+      onError: () => notify(saveToastMessage(next, true), true),
     })
   }
 
@@ -81,17 +86,7 @@ export function DetailScreen({ ideaId, bloomed = false, onBack, children }: Deta
           titleAs="div"
           className="blooming:animate-bloom-appear"
           onBack={onBack}
-          actions={
-            <>
-              <IconButton
-                icon={saved ? 'bookmark-filled' : 'bookmark-line'}
-                label={saved ? '보관함에서 빼기' : '보관함에 저장'}
-                onClick={handleToggleSave}
-                className={cn(saved && saveTouched && 'animate-pop motion-reduce:animate-none')}
-              />
-              <IconButton icon="share" label="공유하기" onClick={handleShare} />
-            </>
-          }
+          actions={<IconButton icon="share" label="공유하기" onClick={handleShare} />}
         />
       </div>
       <main>
@@ -102,24 +97,17 @@ export function DetailScreen({ ideaId, bloomed = false, onBack, children }: Deta
         </div>
       </main>
       {/* 피그마 BottomCTA. 댓글을 쓰는 동안에는 키보드 위로 올라오지 않게 숨긴다 */}
-      <div className="sticky bottom-0 z-10 flex gap-2.5 bg-real-white px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] group-has-[textarea:focus]/detail:hidden blooming:*:animate-bloom-appear">
+      <div className="sticky bottom-0 z-10 bg-real-white px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] group-has-[textarea:focus]/detail:hidden blooming:*:animate-bloom-appear">
         <Button
-          onClick={handleToggleSave}
+          variant={saved ? 'outline' : 'primary'}
+          leftIcon={saved ? 'bookmark-filled' : 'bookmark-line'}
+          onClick={() => save(!saved)}
           className={cn(
-            'h-[54px] flex-1 transition-colors duration-200',
-            saved && 'bg-gray-100 active:bg-gray-200',
+            'h-[54px] transition-colors duration-200',
+            saved && saveTouched && '[&_svg]:animate-pop motion-reduce:[&_svg]:animate-none',
           )}
         >
-          {saved ? '저장했어요' : '보관함에 저장'}
-        </Button>
-        <Button
-          variant="outline"
-          fullWidth={false}
-          className="size-[54px] px-0 text-navy"
-          aria-label="공유하기"
-          onClick={handleShare}
-        >
-          <Icon name="share" />
+          {saved ? '저장했어요' : '저장하기'}
         </Button>
       </div>
       <SourcesSheet
@@ -133,6 +121,8 @@ export function DetailScreen({ ideaId, bloomed = false, onBack, children }: Deta
       <Toast
         message={toast?.message ?? null}
         failed={toast?.failed}
+        action={toast?.undo ? { label: '취소', onClick: () => save(false) } : undefined}
+        duration={toast?.undo ? SAVED_TOAST_MS : undefined}
         onClose={() => setToast(null)}
       />
     </div>

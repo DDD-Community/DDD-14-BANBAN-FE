@@ -7,6 +7,7 @@ interface StoryArgs {
   message: string
   failed: boolean
   duration: number
+  action?: { label: string; onClick: () => void }
 }
 
 /** 버튼을 누르면 토스트가 화면 아래에 떴다가 사라진다 */
@@ -21,12 +22,18 @@ const meta = {
       control: { type: 'range', min: 1000, max: 8000, step: 500 },
     },
   },
-  render: function Render({ message, failed, duration }) {
+  render: function Render({ message, failed, duration, action }) {
     const [toast, setToast] = useState<string | null>(null)
     return (
       <div className="w-[353px]">
         <Button onClick={() => setToast(message)}>토스트 띄우기</Button>
-        <Toast message={toast} failed={failed} duration={duration} onClose={() => setToast(null)} />
+        <Toast
+          message={toast}
+          failed={failed}
+          duration={duration}
+          action={action && { ...action, onClick: () => setToast(null) }}
+          onClose={() => setToast(null)}
+        />
       </div>
     )
   },
@@ -41,4 +48,10 @@ export const Default: Story = { name: '저장 완료 (피그마 비교)' }
 export const Failed: Story = {
   name: '실패 안내',
   args: { message: '보관함에 저장하지 못했어요', failed: true },
+}
+
+/** 상세에서 저장한 직후. '취소'를 누를 수 있게 3.5초 떠 있다 */
+export const WithAction: Story = {
+  name: '취소 버튼',
+  args: { duration: 3500, action: { label: '취소', onClick: () => {} } },
 }
