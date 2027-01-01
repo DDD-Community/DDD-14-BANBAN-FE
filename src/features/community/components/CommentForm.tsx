@@ -10,7 +10,7 @@ interface CommentFormProps {
   /** 있으면 이 댓글의 답글을 쓴다. 열리자마자 키보드를 올린다 */
   parentId?: string
   onNotify: Notify
-  onWritten?: () => void
+  onWritten?: (commentId: string) => void
 }
 
 /** 피그마 place holder(Text Field + register button). 댓글과 답글이 같이 쓴다 */
@@ -44,10 +44,10 @@ export function CommentForm({ ideaId, parentId, onNotify, onWritten }: CommentFo
     // 키보드에 토스트가 가리지 않게 먼저 내린다
     field.current?.blur()
     write.mutate(content, {
-      onSuccess: () => {
+      onSuccess: ({ id }) => {
         setText('')
         onNotify('댓글을 등록했어요')
-        onWritten?.()
+        onWritten?.(id)
       },
       onError: () => onNotify(`${kind}을 등록하지 못했어요`, true),
     })

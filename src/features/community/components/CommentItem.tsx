@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Icon } from '@/shared/ui/icon/Icon'
 import type { Notify } from '@/shared/ui/toast/Toast'
@@ -12,6 +12,9 @@ export const commentElementId = (commentId: string) => `comment-${commentId}`
 
 const smallButton =
   'relative rounded-sm outline-none before:absolute before:-inset-x-2 before:-inset-y-1.5 before:content-[""] focus-visible:ring-2 focus-visible:ring-gray-900'
+
+/** 답글이 펼쳐지는 시간(ms). 아래 duration-250과 맞춘다 */
+const EXPAND_MS = 250
 
 interface CommentActions {
   ideaId: string
@@ -37,7 +40,20 @@ export function CommentItem({
   ...actions
 }: CommentItemProps) {
   const [expanded, setExpanded] = useState(defaultExpanded)
+  const [writtenId, setWrittenId] = useState<string>()
   const { replies } = comment
+
+  // 방금 쓴 답글은 맨 아래에 붙어 하단 버튼에 가리거나 화면 밖에 있으므로, 다 펼쳐진 뒤 찾아간다
+  useEffect(() => {
+    if (!writtenId) return
+    const timer = window.setTimeout(() => {
+      const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      document
+        .getElementById(commentElementId(writtenId))
+        ?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
+    }, EXPAND_MS)
+    return () => window.clearTimeout(timer)
+  }, [writtenId])
 
   return (
     <li
@@ -121,10 +137,11 @@ export function CommentItem({
           ideaId={actions.ideaId}
           parentId={comment.id}
           onNotify={actions.onNotify}
-          onWritten={() => {
+          onWritten={(replyId) => {
             onReplyingChange(false)
             // 방금 쓴 답글이 바로 보이게 펼친다
             setExpanded(true)
+            setWrittenId(replyId)
           }}
         />
       )}
