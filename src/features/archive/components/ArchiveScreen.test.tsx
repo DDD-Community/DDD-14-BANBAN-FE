@@ -26,6 +26,7 @@ function setup(
   readOnly = false,
   mode = 'app',
   firstLoad?: Promise<unknown>,
+  parent = { ...myComment, deleted: false },
 ) {
   vi.stubEnv('MODE', mode)
   const queryClient = createTestQueryClient()
@@ -40,7 +41,7 @@ function setup(
         ideas: [{ idea_name: '특별관 비교 서비스' }],
       })
     if (path.startsWith('/trend-ideas/card-news/comments?'))
-      return Promise.resolve([myComment, { id: 'reply', parentId: myComment.id }])
+      return Promise.resolve([parent, { id: 'reply', parentId: myComment.id }])
     if (path.startsWith('/comments/') && init?.method === 'DELETE') return Promise.resolve()
     return Promise.resolve(
       path.startsWith('/bookmarks?') && init?.method === 'DELETE' ? undefined : { items: [] },
@@ -204,7 +205,7 @@ describe('ArchiveScreen', () => {
     expect(await screen.findByText('댓글 1개를 삭제했어요')).toBeVisible()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('아직 작성한 댓글이 없어요')).toBeInTheDocument()
-    expect(screen.getByText('저장한 아이디어 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '저장한 아이디어 2' })).toBeInTheDocument()
     expect(screen.getByText('아이디어에 댓글을 남기면 여기에 모여요')).toBeVisible()
     expect(screen.getByRole('button', { name: '편집' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: '아이디어 둘러보기' })).not.toBeInTheDocument()
@@ -216,7 +217,7 @@ describe('ArchiveScreen', () => {
 
   it('마지막 항목을 즉시 숨기고 실패하면 선택을 복구해 다시 시도할 수 있다', async () => {
     const { user } = setup(saved.slice(0, 1))
-    await screen.findByText('내가 쓴 댓글 1')
+    await screen.findByRole('button', { name: '내가 쓴 댓글 1' })
     let fail!: (reason: Error) => void
     vi.mocked(client.apiRequest).mockReturnValueOnce(
       new Promise((_, reject) => {
@@ -229,12 +230,12 @@ describe('ArchiveScreen', () => {
     await user.click(screen.getByRole('button', { name: '1개 삭제' }))
     await user.click(screen.getByRole('button', { name: '확인' }))
     expect(await screen.findByText('아직 저장한 아이디어가 없어요')).toBeVisible()
-    expect(screen.getByText('저장한 아이디어 0')).toBeVisible()
+    expect(screen.getByRole('button', { name: '저장한 아이디어 0' })).toBeVisible()
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(screen.queryByText('아이디어 1개를 삭제했어요')).toBeNull()
     fail(new Error('offline'))
     expect(await screen.findByText('아이디어를 삭제하지 못했어요')).toBeVisible()
-    expect(screen.getByText('저장한 아이디어 1')).toBeVisible()
+    expect(screen.getByRole('button', { name: '저장한 아이디어 1' })).toBeVisible()
     expect(screen.getByRole('checkbox')).toBeChecked()
     expect(screen.getByRole('button', { name: '1개 삭제' })).toBeEnabled()
   })
@@ -253,14 +254,14 @@ describe('ArchiveScreen', () => {
     await user.click(screen.getByRole('button', { name: '1개 삭제' }))
     await user.click(screen.getByRole('button', { name: '확인' }))
     expect(await screen.findByText('아직 작성한 댓글이 없어요')).toBeVisible()
-    expect(screen.getByText('내가 쓴 댓글 0')).toBeVisible()
-    await user.click(screen.getByText('저장한 아이디어 2'))
+    expect(screen.getByRole('button', { name: '내가 쓴 댓글 0' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: '저장한 아이디어 2' }))
     expect(screen.getByRole('list', { name: '저장한 아이디어' })).toBeVisible()
     expect(screen.getByRole('button', { name: '편집' })).toBeDisabled()
     fail(new Error('offline'))
     expect(await screen.findByText('댓글을 삭제하지 못했어요')).toBeVisible()
     expect(screen.queryByRole('checkbox')).toBeNull()
-    await user.click(screen.getByText('내가 쓴 댓글 1'))
+    await user.click(screen.getByRole('button', { name: '내가 쓴 댓글 1' }))
     expect(screen.getByText('좋은 생각이에요')).toBeVisible()
   })
 
@@ -285,6 +286,29 @@ describe('ArchiveScreen', () => {
     sessionStorage.clear()
   })
 
+  it('답글 카드에는 원댓글과 내 답글, 좋아요만 표시한다', async () => {
+    const reply = { ...myComment, id: 'reply', parentId: myComment.id, body: '내 답글' }
+    const { user } = setup(saved, false, 'app', Promise.resolve([reply]))
+    await user.click(await screen.findByRole('button', { name: '내가 쓴 댓글 1' }))
+    const card = within(await screen.findByRole('link', { name: /내 답글/ }))
+    expect(await card.findByText(myComment.body)).toBeVisible()
+    expect(card.getByText('내 답글')).toBeVisible()
+    expect(card.getByText('12')).toBeVisible()
+    expect(card.queryByText(/^답글 /)).toBeNull()
+  })
+
+  it('원댓글이 삭제된 경우 본문을 숨기고 내 답글은 유지한다', async () => {
+    const reply = { ...myComment, id: 'reply', parentId: myComment.id, body: '내 답글' }
+    const { user } = setup(saved, false, 'app', Promise.resolve([reply]), {
+      ...myComment,
+      deleted: true,
+    })
+    await user.click(await screen.findByRole('button', { name: '내가 쓴 댓글 1' }))
+    expect(await screen.findByText('삭제된 댓글이에요')).toBeVisible()
+    expect(screen.queryByText(myComment.body)).toBeNull()
+    expect(screen.getByText('내 답글')).toBeVisible()
+  })
+
   it('일부만 지워지면 실패한 답글만 선택 상태로 남겨 다시 삭제한다', async () => {
     const reply = { ...myComment, id: 'reply', parentId: myComment.id, body: '내 답글' }
     const { user } = setup(saved, false, 'app', Promise.resolve([reply, myComment]))
@@ -305,11 +329,11 @@ describe('ArchiveScreen', () => {
     await user.click(screen.getByRole('button', { name: '확인' }))
     expect(await screen.findByText('댓글 1개를 삭제하지 못했어요')).toBeVisible()
     expect(screen.getByRole('checkbox', { name: '내 답글 선택' })).toBeChecked()
-    expect(screen.queryByText(myComment.body)).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: '좋은 생각이에요 선택' })).toBeNull()
     await user.click(screen.getByRole('button', { name: '1개 삭제' }))
     await user.click(screen.getByRole('button', { name: '확인' }))
     expect(await screen.findByText('댓글 1개를 삭제했어요')).toBeVisible()
-    expect(screen.getByText('내가 쓴 댓글 0')).toBeVisible()
+    expect(screen.getByRole('button', { name: '내가 쓴 댓글 0' })).toBeVisible()
     expect(
       vi
         .mocked(client.apiRequest)

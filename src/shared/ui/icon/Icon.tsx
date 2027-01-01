@@ -539,6 +539,19 @@ const icons = {
       </g>
     ),
   },
+  reply: {
+    size: 16,
+    body: (
+      <path
+        d="M3 2.5v6a2 2 0 0 0 2 2h8m-3-3 3 3-3 3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
   comment: {
     size: 24,
     body: (

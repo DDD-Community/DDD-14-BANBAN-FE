@@ -127,7 +127,7 @@ export function ArchiveScreen({
               aria-pressed={editing}
               disabled={isEmpty || deleting}
               onClick={toggleEditing}
-              className="text-fg-tertiary disabled:text-fg-disabled"
+              className="text-body-2-r text-fg-tertiary disabled:text-fg-disabled"
             >
               {editing ? '취소' : '편집'}
             </HeaderTextButton>
@@ -135,29 +135,33 @@ export function ArchiveScreen({
         }
       />
       <div role="group" aria-label="보관함 목록" className="grid grid-cols-2 pt-1">
-        {(['ideas', 'comments'] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={tab === value}
-            onClick={() => {
-              if (tab === value) return
-              setNotice(null)
-              onTabChange(value)
-              setEditing(false)
-              setSelectedIds([])
-            }}
-            className="min-h-11 border-b-2 border-transparent px-2 pt-2 text-body-2 text-gray-400 aria-pressed:border-black aria-pressed:text-fg-secondary"
-          >
-            {value === 'ideas'
-              ? saved.data
-                ? `저장한 아이디어 ${ideas.length}`
-                : '저장한 아이디어'
-              : mine.data
-                ? `내가 쓴 댓글 ${myComments.length}`
-                : '내가 쓴 댓글'}
-          </button>
-        ))}
+        {(['ideas', 'comments'] as const).map((value) => {
+          const count =
+            value === 'ideas' ? saved.data && ideas.length : mine.data && myComments.length
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={tab === value}
+              onClick={() => {
+                if (tab === value) return
+                setNotice(null)
+                onTabChange(value)
+                setEditing(false)
+                setSelectedIds([])
+              }}
+              className="min-h-11 border-b-2 border-transparent px-2 pt-2 text-body-2 text-gray-400 aria-pressed:border-black aria-pressed:text-fg-secondary"
+            >
+              {value === 'ideas' ? '저장한 아이디어' : '내가 쓴 댓글'}
+              {count !== undefined && (
+                <>
+                  {' '}
+                  <span className="text-body-2-sb">{count}</span>
+                </>
+              )}
+            </button>
+          )
+        })}
       </div>
       {comments && mine.isPending ? (
         <main role="status" className="py-10 text-center text-body-2 text-fg-tertiary">

@@ -18,7 +18,7 @@ export async function fetchMyComments(signal: AbortSignal) {
     nickname: comment.nickname,
     content: comment.body,
     likeCount: comment.heartCount,
-    isReply: comment.parentId != null,
+    parentId: comment.parentId,
   }))
 }
 

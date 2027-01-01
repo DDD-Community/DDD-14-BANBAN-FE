@@ -13,7 +13,7 @@ interface ArchiveEntry {
   keyword?: string
   description: string
   href: string
-  commentTarget?: { ideaId: string; likeCount: number; isReply: boolean }
+  commentTarget?: { ideaId: string; likeCount: number; parentId: string | null }
 }
 
 export function ArchiveList({
@@ -33,7 +33,7 @@ export function ArchiveList({
 }) {
   const router = useRouter({ warn: false })
   return (
-    <ul aria-label={label} className="grid gap-3">
+    <ul aria-label={label} className="grid grid-cols-1 gap-3">
       {entries.map((entry) => {
         const content = entry.commentTarget ? (
           <ArchiveComment entry={entry} target={entry.commentTarget} />
@@ -93,7 +93,7 @@ export function ArchiveList({
   )
 }
 
-// 내 댓글 응답에 없는 제목과 답글 수는 화면에 가까워지면 상세와 같은 캐시에서 읽는다.
+// 내 댓글 응답에 없는 제목, 원댓글과 답글 수는 화면에 가까워지면 상세와 같은 캐시에서 읽는다.
 function ArchiveComment({
   entry,
   target,
@@ -122,22 +122,41 @@ function ArchiveComment({
   const idea = useQuery({ ...ideaQueryOptions(target.ideaId), enabled: visible })
   const thread = useQuery({
     ...commentsQueryOptions(target.ideaId),
-    enabled: visible && !target.isReply,
-    select: (comments) => comments.find(({ id }) => id === entry.id)?.replies.length,
+    enabled: visible,
+    select: (comments) => comments.find(({ id }) => id === (target.parentId ?? entry.id)),
   })
-  const replyCount = target.isReply ? 0 : thread.data
+  const isReply = target.parentId != null
+  const parent = thread.data
 
   return (
-    <div ref={observe} className="grid min-w-0 gap-2">
-      <p className="truncate text-body-3 text-fg-tertiary">{idea.data?.name || entry.title}</p>
-      <p className="line-clamp-2 text-head-3 text-fg-primary">{entry.description}</p>
+    <div ref={observe} className="grid min-w-0 grid-cols-1 gap-2">
+      <p className="truncate text-body-3-sb text-fg-tertiary">{idea.data?.name || entry.title}</p>
+      {isReply ? (
+        <>
+          {thread.isPending ? (
+            <div aria-hidden className="h-4 w-2/3 rounded bg-gray-100" />
+          ) : (
+            <p className="truncate text-body-3-r text-fg-tertiary">
+              {parent?.deleted
+                ? '삭제된 댓글이에요'
+                : parent?.content || '원래 댓글을 볼 수 없어요'}
+            </p>
+          )}
+          <p className="flex items-center gap-1 text-head-3 text-fg-primary">
+            <Icon name="reply" size={16} />
+            <span className="truncate">{entry.description}</span>
+          </p>
+        </>
+      ) : (
+        <p className="line-clamp-2 text-head-3 text-fg-primary">{entry.description}</p>
+      )}
       <div className="flex items-center gap-3 text-body-3 text-gray-400">
         <span className="flex items-center gap-1">
           <Icon name="heart-line" size={14} />
           <span className="sr-only">좋아요 </span>
           {target.likeCount}
         </span>
-        {replyCount !== undefined && <span>답글 {replyCount}</span>}
+        {!isReply && thread.data && <span>답글 {thread.data.replies.length}</span>}
       </div>
     </div>
   )

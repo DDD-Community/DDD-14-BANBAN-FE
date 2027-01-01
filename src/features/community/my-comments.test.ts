@@ -41,7 +41,7 @@ it('앱 세션으로 내가 작성한 답글을 조회하고 같은 인증 헤�
   vi.stubGlobal('fetch', request)
   const signal = new AbortController().signal
   await expect(fetchMyComments(signal)).resolves.toMatchObject([
-    { id, ideaId: '18-2026-12-27-2', content: reply.body, likeCount: 3, isReply: true },
+    { id, ideaId: '18-2026-12-27-2', content: reply.body, likeCount: 3, parentId: reply.parentId },
   ])
   await expect(deleteMyComments([id])).resolves.toEqual([])
   const headers = { Authorization: 'Bearer access' }
