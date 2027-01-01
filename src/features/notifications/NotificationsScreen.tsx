@@ -23,10 +23,10 @@ function InboxSkeleton() {
     <div role="status" aria-label="알림 불러오는 중" className="motion-safe:animate-pulse">
       {[1, 2, 3, 4].map((row) => (
         <div key={row} aria-hidden className="flex min-h-[88px] items-start gap-4 px-6 py-5">
-          <span className="mt-1 size-4 shrink-0 rounded-full bg-gray-150" />
+          <span className="size-6 shrink-0 rounded-full bg-gray-150" />
           <div className="flex-1 space-y-2 pt-1">
             <div className="h-4 w-2/3 rounded bg-gray-150" />
-            <div className="h-3 rounded bg-gray-100" />
+            <div className="h-4 rounded bg-gray-100" />
           </div>
           <span className="mt-1 h-3 w-10 rounded bg-gray-100" />
         </div>
@@ -79,24 +79,17 @@ export function NotificationsScreen({
                   !item.read && 'bg-lime/15',
                 )}
               >
-                {item.type === 'REPLY' ? (
-                  <span
-                    aria-hidden
-                    className="relative mt-1 size-4 shrink-0 rounded-full bg-gray-400 after:absolute after:bottom-0 after:left-0 after:size-1.5 after:bg-inherit"
-                  />
-                ) : (
-                  <Icon name="lightbulb" className="mt-0.5 size-4 shrink-0 text-gray-400" />
-                )}
-                <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-body-2 font-bold text-fg-primary">
+                <Icon name={item.type === 'REPLY' ? 'comment' : 'fire'} className="text-gray-400" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <p className="text-body-2-sb text-fg-primary">
                     {!item.read && <span className="sr-only">읽지 않음. </span>}
                     {item.title}
                   </p>
-                  <p className="break-words text-body-3 text-fg-secondary">
+                  <p className="break-words text-body-2-r text-fg-secondary">
                     {item.type === 'REPLY' ? '“' + item.body + '”' : item.body}
                   </p>
                 </div>
-                <time dateTime={item.createdAt} className="shrink-0 text-body-3 text-fg-tertiary">
+                <time dateTime={item.createdAt} className="shrink-0 text-body-3-r text-gray-400">
                   {receivedAt(item.createdAt)}
                 </time>
               </Link>
