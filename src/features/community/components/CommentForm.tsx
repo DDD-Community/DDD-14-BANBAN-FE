@@ -17,7 +17,7 @@ interface CommentFormProps {
 export function CommentForm({ ideaId, parentId, onNotify, onWritten }: CommentFormProps) {
   const [text, setText] = useState('')
   const field = useRef<HTMLTextAreaElement>(null)
-  const stopReveal = useRef<() => void>(undefined)
+  const [focused, setFocused] = useState(false)
   const write = useWriteComment(ideaId, parentId)
   const kind = parentId ? '답글' : '댓글'
 
@@ -27,14 +27,11 @@ export function CommentForm({ ideaId, parentId, onNotify, onWritten }: CommentFo
     field.current?.focus({ preventScroll: true })
   }, [parentId])
 
-  useEffect(() => () => stopReveal.current?.(), [])
-
-  const handleFocus = () => {
-    // 답글이면 어떤 댓글에 다는지 보이게 그 댓글부터 올린다
-    const item = field.current?.closest<HTMLElement>(parentId ? 'li' : 'form')
-    stopReveal.current?.()
-    stopReveal.current = item ? revealAboveKeyboard(item) : undefined
-  }
+  useEffect(() => {
+    // 답글이면 어떤 댓글에 다는지 보이게 그 댓글째로 올린다
+    const item = focused && field.current?.closest<HTMLElement>(parentId ? 'li' : 'form')
+    if (item) return revealAboveKeyboard(item)
+  }, [focused, parentId])
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -68,8 +65,13 @@ export function CommentForm({ ideaId, parentId, onNotify, onWritten }: CommentFo
           ref={field}
           rows={1}
           value={text}
-          onFocus={handleFocus}
-          onBlur={() => stopReveal.current?.()}
+          // 아이폰이 스스로 하는 스크롤과 겹치면 화면이 떨려서, 누른 자리에 바로 포커스를 주지 않고 스크롤 없이 준다
+          onMouseDown={(event) => {
+            if (document.activeElement !== event.currentTarget) event.preventDefault()
+          }}
+          onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onChange={(event) => setText(event.target.value)}
           // 보내는 동안 고친 글은 등록되지 않고 지워져서 잠깐 막는다
           readOnly={write.isPending}
